@@ -3,7 +3,8 @@
 /* Риси обличчя k (необов'язкові): sq — квадратна щелепа, long — довжина нижньої частини, bone — вилиці, hollow — запалі щоки,
    ridge — надбрів'я, nw — ширина носа, np — наскільки ніс стирчить, lw — ширина губ, cleft — ямка на підборідді, lid/lid2 — верхня й нижня повіка,
    brows — форма брів, browW — товщина, blush — рум'янець */
-function headPoint(d,k){ // d — напрям на одиничній сфері
+function headPoint(d,k){ // d — напрям на одиничній сфері; k.shape і k.build — власна голова персонажа
+  if(k.shape)return k.shape(d);
   let x=d.x*k.w,y=d.y,z=d.z*.9;const f=smooth(.05,.45,d.z);
   const low=sin(PI*clamp(-y))*k.jaw;x*=1+low;z*=1+low*.35;
   if(k.sq&&y<0){x*=1+k.sq*smooth(-.1,-.7,y);z*=1+k.sq*.25*smooth(-.3,-.8,y);if(y<-.8)y=-.8+(y+.8)*.5;y*=1+(k.long||0)}
@@ -17,6 +18,7 @@ function headPoint(d,k){ // d — напрям на одиничній сфер�
   if(k.dbl){const q=exp(-(((y+.86)/.13)**2))*smooth(-.3,.6,d.z);z+=q*k.dbl;y-=q*k.dbl*.5}
   return [x,y,z,G,G2,f]}
 function makeHead(k){
+  if(k.build)return k.build();
   const g=new T.SphereGeometry(1,112,112),p=g.attributes.position,col=[],d=new T.Vector3(),c=new T.Color(),
     skin=new T.Color(k.skin),lip=new T.Color(k.lip),red=new T.Color(0xd8735c),stub=new T.Color(0x8d7264),dark=new T.Color(0x6b2f2a);
   for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const [x,y,z,G,G2,f]=headPoint(d,k);p.setXYZ(i,x,y,z);
