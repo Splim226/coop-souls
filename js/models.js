@@ -1,25 +1,31 @@
 // Моделі: голова, зачіска, тіло, кисті рук від першої особи
 /* ============ ГОЛОВА ============ */
-function headPoint(d,k){ // d — напрям на одиничній сфері, k — риси обличчя
+/* Риси обличчя k (необов'язкові): sq — квадратна щелепа, long — довжина нижньої частини, bone — вилиці, hollow — запалі щоки,
+   ridge — надбрів'я, nw — ширина носа, np — наскільки ніс стирчить, lw — ширина губ, cleft — ямка на підборідді, lid/lid2 — верхня й нижня повіка,
+   brows — форма брів, browW — товщина, blush — рум'янець */
+function headPoint(d,k){ // d — напрям на одиничній сфері
   let x=d.x*k.w,y=d.y,z=d.z*.9;const f=smooth(.05,.45,d.z);
   const low=sin(PI*clamp(-y))*k.jaw;x*=1+low;z*=1+low*.35;
+  if(k.sq&&y<0){x*=1+k.sq*smooth(-.1,-.7,y);z*=1+k.sq*.25*smooth(-.3,-.8,y);if(y<-.8)y=-.8+(y+.8)*.5;y*=1+(k.long||0)}
   const u=x,v=y,G=(cx,cy,sx,sy)=>exp(-(((u-cx)/sx)**2)-(((v-cy)/sy)**2)),G2=(cx,cy,sx,sy)=>G(cx,cy,sx,sy)+G(-cx,cy,sx,sy);
   const ch=G2(.5,-.3,.28,.28)*k.cheek*f;x+=Math.sign(u)*ch*.7;z+=ch*.6;
-  z+=f*(-.05*exp(-((u/.6)**2))+.20*G(0,-.13,.10,.10)+.115*G(0,.06,.07,.17)+.07*G2(.095,-.165,.055,.055)
+  if(k.bone){const b=G2(.6,.0,.2,.12)*k.bone,h=G2(.6,-.36,.2,.17)*(k.hollow||0);x+=Math.sign(u)*(b-h)*.8;z+=(b-h)*.6*f}
+  const lw=k.lw||1;z+=f*(.05*(k.ridge||0)*G2(.27,.25,.26,.055)+.05*(k.nw||0)*(G2(.13,-.17,.065,.06)+G(0,-.12,.13,.09))+(k.cleft||0)*(.05*G2(.15,-.8,.15,.12)-.035*G(0,-.8,.035,.08))+(lw>1?.022*(G(0,-.38,.2,.04)+G(0,-.49,.17,.05)):0));
+  z+=f*(-.05*exp(-((u/.6)**2))+.20*(k.np||1)*G(0,-.13,.10,.10)+.115*G(0,.06,.07,.17)+.07*G2(.095,-.165,.055,.055)
     -.085*G2(.29,.13,.17,.10)+.05*G2(.28,.29,.24,.07)
-    +.055*G(0,-.375,.17,.04)+.07*G(0,-.485,.14,.05)-.045*G(0,-.43,.2,.02)+.07*G(0,-.72,.2,.13));
+    +.055*G(0,-.375,.17*lw,.04)+.07*G(0,-.485,.14*lw,.05)-.045*G(0,-.43,.2*lw,.02)+.07*G(0,-.72,.2,.13));
   if(k.dbl){const q=exp(-(((y+.86)/.13)**2))*smooth(-.3,.6,d.z);z+=q*k.dbl;y-=q*k.dbl*.5}
   return [x,y,z,G,G2,f]}
 function makeHead(k){
   const g=new T.SphereGeometry(1,112,112),p=g.attributes.position,col=[],d=new T.Vector3(),c=new T.Color(),
     skin=new T.Color(k.skin),lip=new T.Color(k.lip),red=new T.Color(0xd8735c),stub=new T.Color(0x8d7264),dark=new T.Color(0x6b2f2a);
   for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const [x,y,z,G,G2,f]=headPoint(d,k);p.setXYZ(i,x,y,z);
-    c.copy(skin).lerp(red,f*(.26*G2(.46,-.2,.24,.2)+.25*G(0,-.13,.12,.1))+.12*(abs(d.x)>.93?1:0));
+    c.copy(skin).lerp(red,f*(k.blush??1)*(.26*G2(.46,-.2,.24,.2)+.25*G(0,-.13,.12,.1))+.12*(abs(d.x)>.93?1:0));
     c.lerp(stub,k.stubble*f*clamp(G(0,-.68,.5,.2)+.7*G(0,-.29,.24,.045)+.5*G2(.5,-.55,.2,.25)));
     c.lerp(red,f*.18*G2(.29,.05,.16,.06));
-    const w=.215,m=f*(abs(x)<w?1:0)*smooth(w,w*.55,abs(x)),up=smooth(-.335,-.36,y)*smooth(-.45,-.43,y),lo=smooth(-.42,-.44,y)*smooth(-.545,-.52,y);
+    const lw=k.lw||1,w=.215*lw,m=f*(abs(x)<w?1:0)*smooth(w,w*.55,abs(x)),up=smooth(-.335,-.36,y)*smooth(-.45,-.43,y),lo=smooth(-.42,-.44,y)*smooth(-.545,-.52,y);
     c.lerp(lip,clamp(m*1.6)*clamp((abs(x)<w?(smooth(-.45,-.44,y)*(1-smooth(-.375,-.35,y)))+((1-smooth(-.44,-.43,y))*smooth(-.55,-.52,y)):0)));
-    c.lerp(dark,f*.85*clamp(1.4*exp(-(((y+.432)/.013)**2))*smooth(.22,.14,abs(x))||0)*(abs(x)<.22?1:0));
+    c.lerp(dark,f*.85*clamp(1.4*exp(-(((y+.432)/.013)**2))*smooth(.22*lw,.14*lw,abs(x))||0)*(abs(x)<.22*lw?1:0));
     c.lerp(dark,f*.6*G2(.075,-.225,.032,.02));
     col.push(c.r,c.g,c.b)}
   g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();
@@ -31,11 +37,11 @@ function makeHead(k){
   for(const s of [-1,1]){const e=new T.Group();e.position.set(s*.29,.115,.635);e.rotation.y=s*.14;H.add(e);
     const b=mesh(new T.SphereGeometry(.135,28,20),new T.MeshStandardMaterial({map:eyeT,roughness:.18}),0,0,0,e);b.rotation.y=0;b.castShadow=false;b.scale.x=1.12;
     const l=mesh(new T.SphereGeometry(.148,28,14,0,PI*2,0,PI/2),lid,0,0,0,e);l.scale.x=1.14;l.rotation.x=k.lid;l.castShadow=false;
-    const l2=mesh(new T.SphereGeometry(.146,28,14,0,PI*2,0,PI/2),lid,0,0,0,e);l2.scale.x=1.14;l2.rotation.x=PI+.46;l2.castShadow=false;
+    const l2=mesh(new T.SphereGeometry(.146,28,14,0,PI*2,0,PI/2),lid,0,0,0,e);l2.scale.x=1.14;l2.rotation.x=PI+(k.lid2??.46);l2.castShadow=false;
     const la=mesh(new T.TorusGeometry(.149,.0095,6,24,PI),ink,0,0,0,e);la.scale.x=1.14;la.rotation.x=PI/2+k.lid;la.castShadow=false;
-    const pts=[[.08,.285],[.2,.335],[.34,.345],[.50,.265]].map(([x,y])=>new T.Vector3(s*x,y+(k.angry?(x-.3)*.35:0),0));
+    const pts=(k.brows||[[.08,.285],[.2,.335],[.34,.345],[.50,.265]]).map(([x,y])=>new T.Vector3(s*x,y+(k.angry?(x-.3)*.35:0),0));
     const dd=new T.Vector3();for(const q of pts){let zz=.5;for(let i=0;i<8;i++){dd.set(q.x/k.w,q.y,zz).normalize();const h=headPoint(dd,k);zz*=1+ (hypot(q.x,q.y)/max(.05,hypot(h[0],h[1]))-1)*-1*.6;zz=clamp(zz,.2,3)}const h=headPoint(dd,k);q.z=h[2]+.012}
-    const tg=new T.TubeGeometry(new T.CatmullRomCurve3(pts),18,.033,7),tp=tg.attributes.position;
+    const tg=new T.TubeGeometry(new T.CatmullRomCurve3(pts),18,k.browW||.033,7),tp=tg.attributes.position;
     for(let i=0;i<tp.count;i++){const j=(i/8|0)/18,cv=new T.CatmullRomCurve3(pts).getPoint(j),w=.45+.75*sin(PI*clamp(j*.8+.2));tp.setXYZ(i,lerp(cv.x,tp.getX(i),w),lerp(cv.y,tp.getY(i),w*1.15),lerp(cv.z,tp.getZ(i),w*.7))}tg.computeVertexNormals();mesh(tg,ink,0,0,0,H).castShadow=false;
     const ear=merge([[new T.TorusGeometry(.13,.042,8,20),M4([0,0,0],[0,0,0],[.72,1.12,1]),k.skin],[new T.SphereGeometry(.12,12,10),M4([0,0,-.02],[0,0,0],[.7,1.1,.35]),0xc98a70],[new T.SphereGeometry(.05,8,8),M4([-.03*s,-.14,0]),k.skin]]);
     const eo=mesh(ear,new T.MeshStandardMaterial({vertexColors:true,roughness:.65}),s*(k.w+.035),-.03,-.02,H);eo.rotation.y=s*1.15}
@@ -79,7 +85,7 @@ function human(o){
   mesh(loft(o.torso,{seg:64,rows:72,tile:o.tile,fold}),o.top,0,0,0,spine);
   mesh(loft(o.pelvis,{seg:40,rows:24}),o.pants,0,0,0,inner);
   const nk=mesh(loft(o.neck,{seg:28,rows:12}),mat(o.k.skin,{roughness:.65}),0,0,0,spine);
-  const col=mesh(new T.TorusGeometry(o.collar[1],.017,10,36),o.trim,0,o.collar[0],o.collar[2],spine);col.rotation.x=PI/2+.2;col.scale.set(1,1.02,1.1);
+  const col=mesh(new T.TorusGeometry(o.collar[1],.017,10,36),o.trim,0,o.collar[0],o.collar[2],spine);col.rotation.x=PI/2+.2;col.scale.set(1,o.collar[3]||1.02,1.1);
   const neck=new T.Group();neck.position.set(0,o.headY,.012);spine.add(neck);
   const hd=makeHead(o.k);hd.scale.setScalar(o.headS);hd.position.set(0,o.headS*.86,.022);neck.add(hd);if(o.hair)hd.add(o.hair);
   const arm=s=>{const l=limb(o.arm,.285,o.shortSleeve?mat(o.k.skin,{roughness:.62}):o.sleeve||o.top,{tile:o.tile,fold:o.shortSleeve?null:(t,a)=>.035*sin(t*46+a*2)*smooth(.25,.6,t)});l.m.position.set(s*o.shX,o.shY,-.005);spine.add(l.m);
