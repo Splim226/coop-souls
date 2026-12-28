@@ -1,4 +1,4 @@
-// ПЕРСОНАЖ 1 (за фото)
+// ГЛУХІ (за фото)
 {
 /* --- одяг героя за фото: темний лонгслів у синьо-білу смужку --- */
 const stripes=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#2a201f';g.fillRect(0,0,w,h);const L=(y,t,c)=>{g.fillStyle=c;g.fillRect(0,y,w,t)};L(48,20,'#5676d6');L(74,9,'#dfe4f4');L(170,9,'#dfe4f4');L(186,20,'#5676d6');for(let y=0;y<h;y+=4){g.fillStyle='rgba(0,0,0,.10)';g.fillRect(0,y,w,1)}grain(g,w,h,2600,.05)},true);
@@ -11,7 +11,7 @@ const heroFold=(t,a,y)=>.012*sin(y*42+cos(a)*3)*smooth(.2,-.05,.1*0+abs(y-.33)-.
 const puckTop=canvasTex(256,256,(g)=>{g.fillStyle='#fff6ea';g.fillRect(0,0,256,256);g.fillStyle='#3c5bd0';g.beginPath();g.arc(128,128,112,0,7);g.fill();g.fillStyle='#ff8f1f';g.beginPath();g.arc(128,128,94,0,7);g.fill();g.fillStyle='#1d1614';g.font='900 58px Arial Black,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('СНЮС',128,130,170)});
 
 addChar({
-  id:'hero1', name:'Персонаж 1',
+  id:'hero1', name:'Глухі',
   hp:100, walk:3.6, run:5.6, scale:1, belly:1,
   attack:{name:'Снюс',about:'постріл пальцями з шайби',icon:'pouch',item:'pouch',dmg:15,cd:.62,speed:22,size:2.8},
   charged:{name:'Вторяк',about:'тримай атаку й виплюнь',item:'pouch',dmg:30,charge:2,speed:29,size:4.2},
