@@ -55,6 +55,7 @@ input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 #tags3d{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .tag{position:absolute;left:0;top:0;font-weight:700;font-size:14px;text-shadow:0 1px 3px #000e;white-space:nowrap;text-align:center}
 .tag i{display:block;height:4px;border-radius:2px;background:var(--blue);margin-top:2px}.tag.down{color:#ffb09f}
+.tag.foe{width:64px;opacity:.75;font-size:13px}.tag.foe i{background:var(--red)}.tag.foe.cur{opacity:1}
 .tag.say b{display:block;background:var(--ink);color:var(--dark);text-shadow:none;border-radius:11px;padding:6px 11px;white-space:normal;width:max-content;max-width:210px;line-height:1.25}
 #toasts{position:fixed;left:50%;top:112px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;pointer-events:none}.toast{background:var(--ink);color:var(--dark);font-weight:700;padding:8px 16px;border-radius:9px}
 #me .bar{position:relative}#me .bar i{background:var(--blue)}#me #meS{position:absolute;left:0;top:0;background:#ffcf5a;height:7px}
