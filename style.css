@@ -64,6 +64,9 @@ input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 #edit{position:absolute;inset:0;display:none;border:solid #000;border-width:7vh 0;--b:0;background:radial-gradient(circle,rgba(190,110,255,calc(var(--b)*.35)) 0,#0000 45%,#2a0650d0 100%)}
 .edit #edit{display:block}.edit #c{filter:contrast(1.1) brightness(1.18) saturate(.6)}.edit #aim{display:none}
 .tag.ally{color:#a6f08e}.tag.ally i{background:#6fd257}
+#wheel{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);width:min(230px,52vw);aspect-ratio:1;text-align:center}#wheel svg{width:100%;height:100%;display:block}
+#wheel b{position:absolute;left:0;right:0;top:36%;font:400 32px "Dela Gothic One",sans-serif;color:#b7ee3a}#wheel span{position:absolute;left:0;right:0;top:56%;font-size:13px;font-weight:700;color:#c9ccd6}
+#wheel.win svg{filter:drop-shadow(0 0 14px #b7ee3a)}#wheel.lose b{color:#ff6a50}#wheel.lose svg{filter:drop-shadow(0 0 14px #ff3b1f)}
 #skills{position:absolute;right:20px;bottom:20px;display:flex;gap:12px;align-items:flex-end}
 .sk{position:relative;width:78px;height:78px;border-radius:16px;background:var(--dark);padding:0;pointer-events:auto;touch-action:none;box-shadow:0 4px 0 #0007}
 .sk svg{width:46px;height:46px;position:absolute;left:16px;top:9px}

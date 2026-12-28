@@ -1,7 +1,7 @@
 /* ============ МЕРЕЖА ============
    «Один гравець — головний»: браузер того, хто створив гру, є сервером. Усі інші з'єднуються напряму з ним (WebRTC).
    PeerJS лише знаходить гру за кодом. Два канали: ev — події (надійно й по порядку), st — позиції (без черги). */
-const NET_VER=7,NET_PREFIX='coop-test-splim-',cleanName=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,14)||'Гравець';
+const NET_VER=8,NET_PREFIX='coop-test-splim-',cleanName=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,14)||'Гравець';
 const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,ping:0,
   make(id){return id?new Peer(id,{debug:0,...(window.PEER_OPTS||{})}):new Peer({debug:0,...(window.PEER_OPTS||{})})},
   send(c,m){if(c?.open)try{c.send(m)}catch{}},

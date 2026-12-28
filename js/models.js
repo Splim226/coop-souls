@@ -60,8 +60,8 @@ function paintedHead(shape,paint){
   const H=new T.Group();mesh(g,new T.MeshStandardMaterial({map:canvasTex(1024,1024,paint),roughness:.58}),0,0,0,H);return H}
 const hairLine=a=>{const f=(cos(a)+1)/2;return f>.75?lerp(.12,.5,(f-.75)/.25):f>.4?lerp(.1,.16,(f-.4)/.35):lerp(-.42,.1,f/.4)}; // a=0 перед
 function hairCap(k,off,m){const g=new T.SphereGeometry(1,72,56),p=g.attributes.position,d=new T.Vector3();for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const h=headPoint(d,k),ln=hairLine(atan2(d.x,d.z)),s=lerp(.9,off,smooth(ln-.05,ln+.09,d.y));p.setXYZ(i,h[0]*s,h[1]*s,h[2]*s)}g.computeVertexNormals();return mesh(g,m)}
-function messyHair(k,o={}){ // o: cap, colors, front/side/back — де закінчуються пасма (від і до), lift — об'єм
-  const fr=o.front||[.2,.4],sd=o.side||[.02,.3],bk=o.back||[-.42,.05],lf=o.lift||1,cs=o.colors||[0x2a1d18,0x211613,0x35261f,0x1a1210];
+function messyHair(k,o={}){ // o: cap, colors, front/side/back — де закінчуються пасма (від і до), lift — об'єм, curl — кучерявість
+  const fr=o.front||[.2,.4],sd=o.side||[.02,.3],bk=o.back||[-.42,.05],lf=o.lift||1,cu=o.curl||0,cs=o.colors||[0x2a1d18,0x211613,0x35261f,0x1a1210];
   const list=[],H=new T.Group();H.add(hairCap(k,1.05,mat(o.cap??0x1b1311,{roughness:.6})));
   const N=230;
   for(let n=0;n<N;n++){
@@ -69,7 +69,7 @@ function messyHair(k,o={}){ // o: cap, colors, front/side/back — де закі
       endY=front>.55?rnd(...fr):cos(a0)>0?rnd(...sd):rnd(...bk),
       startT=lerp(.75,.08,layer)*rnd(.8,1.1),endT=Math.acos(clamp(endY,-1,1)),sw=rnd(-.5,.5)+(front>.5?-.2:0),
       lift=lerp(.05,.17,layer)*rnd(.6,1.5)*lf,w=rnd(.075,.13),S=9,Q=6,P=[],I=[],pts=[];
-    for(let j=0;j<=S;j++){const t=j/S,th=lerp(startT,endT,t),a=a0+sw*t*t+.09*sin(t*6+n)*t,d=new T.Vector3(sin(th)*sin(a),cos(th),sin(th)*cos(a)),h=headPoint(d,k),r=1.03+lift*sin(PI*min(1,.18+t*.78))+(front>.55?.05*t:.045*t*t*(n%3));pts.push(new T.Vector3(h[0]*r,h[1]*r,h[2]*r))}
+    for(let j=0;j<=S;j++){const t=j/S,th=lerp(startT,endT,t),a=a0+sw*t*t+.09*sin(t*6+n)*t+cu*sin(t*13+n*1.7)*smooth(.15,.6,t),d=new T.Vector3(sin(th)*sin(a),cos(th),sin(th)*cos(a)),h=headPoint(d,k),r=1.03+lift*sin(PI*min(1,.18+t*.78))+(front>.55?.05*t:.045*t*t*(n%3))+cu*.45*cos(t*13+n*1.7)*smooth(.1,.5,t);pts.push(new T.Vector3(h[0]*r,h[1]*r,h[2]*r))}
     for(let j=0;j<=S;j++){const t=j/S,p=pts[j],tan=pts[min(S,j+1)].clone().sub(pts[max(0,j-1)]).normalize(),nor=p.clone().normalize(),b=tan.clone().cross(nor).normalize(),nn=b.clone().cross(tan),ww=w*(t<.3?lerp(.45,1,t/.3):Math.sqrt(max(0,1-((t-.3)/.7)**2.2)))+.002;
       for(let i=0;i<Q;i++){const q=i/Q*2*PI;P.push(...p.clone().addScaledVector(b,cos(q)*ww).addScaledVector(nn,sin(q)*ww*.42).toArray())}}
     for(let j=0;j<S;j++)for(let i=0;i<Q;i++){const a=j*Q+i,b=j*Q+(i+1)%Q,c=a+Q,d=b+Q;I.push(a,b,d,a,d,c)}
@@ -104,7 +104,7 @@ function human(o){
     if(o.shortSleeve)mesh(loft(o.sleeveRings,{seg:32,rows:36,fold:(t,a)=>.02*sin(a*4+t*9)*t}),o.top,0,0,0,l.a);
     else{const c=mesh(new T.TorusGeometry(.04,.011,8,22),o.trim,0,-.262,0,l.b);c.rotation.x=PI/2}
     const h=hand(o.k.skin,s,true);h.position.y=-.258;h.scale.setScalar(1.18);l.b.add(h);return {...l,h}};
-  const leg=s=>{const l=limb(o.leg,.43,o.pants,{rows:60,fold:(t,a)=>.03*sin(t*38+a*2.2*s)*smooth(.3,.9,t)});l.m.position.set(s*o.legX,-.02,0);inner.add(l.m);const f=shoe(o.shoe,o.sole,s);f.position.set(0,-.48,0);f.rotation.y=s*.12;l.b.add(f);return {...l,f}};
+  const leg=s=>{const l=limb(o.leg,.43,o.legMat||o.pants,{rows:60,fold:(t,a)=>.03*sin(t*38+a*2.2*s)*smooth(.3,.9,t)});l.m.position.set(s*o.legX,-.02,0);inner.add(l.m);const f=shoe(o.shoe,o.sole,s);f.position.set(0,-.48,0);f.rotation.y=s*.12;l.b.add(f);return {...l,f}};
   const J={aL:arm(1),aR:arm(-1),lL:leg(1),lR:leg(-1)};
   const pose={};const Z=['aL','aR','eL','eR','lL','lR','kL','kR','sp','hd','bd','by'];for(const z of Z)pose[z]=[0,0,0];
   const rest={aL:[.05,0,o.armOut],aR:[.05,0,-o.armOut],eL:[-.25,0,0],eR:[-.25,0,0],lL:[0,0,.06],lR:[0,0,-.06],kL:[.04,0,0],kR:[.04,0,0],sp:[0,0,0],hd:[0,0,0],bd:[0,0,0],by:[0,0,0]};
