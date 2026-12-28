@@ -9,7 +9,7 @@ addChar({
   id:'koliados', name:'Колядос',
   hp:150, walk:3.4, run:5.2, scale:1.1,
   attack:{name:'Сендвіч',about:'кидок здалеку',icon:'sandwich',style:'throw',item:'sandwich',dmg:15,cd:.7,speed:20,size:1.7},
-  q:{name:'Голі руки',about:'підійди впритул: хапає ворога й добиває кулаками',icon:'fist',type:'kill',cd:40,range:3.2,blow:10},
+  q:{name:'Голі руки',about:'атака стає ударами кулаків по всіх ворогах перед тобою',icon:'fist',type:'fists',time:8,dmg:30,rate:.45,reach:2.4,arc:1.05,cd:40},
   e:{name:'Тушонка',about:'щит собі й усім союзникам',icon:'jar',type:'shield',shield:50,time:5,cd:16},
   hands:{skin:K.skin,bare:true},
   body(){
@@ -30,7 +30,7 @@ addChar({
       leg:[[.0,.001,.001],[-.02,.1,.115],[-.1,.132,.146],[-.22,.126,.138],[-.36,.1,.108],[-.45,.092,.1],[-.58,.096,.106,-.01],[-.72,.086,.095,-.006],[-.82,.084,.094],[-.862,.086,.097],[-.866,.06,.07]],
       shX:.298,shY:.468,legX:.112,armOut:.3,shoe:0x2f9e4a,sole:0xf0eee6});
     const sw=ITEMS.sandwich(),jar=ITEMS.stew();sw.position.set(.045,-.1,.02);sw.rotation.set(0,0,PI/2-.2);h.J.aR.h.add(sw);jar.position.set(-.03,-.1,.05);jar.rotation.set(1.35,0,0);jar.scale.setScalar(.9);h.J.aL.h.add(jar);
-    h.show=pl=>{sw.visible=!(pl.act=='throw'&&pl.fired)&&pl.act!='kill';jar.visible=pl.act=='shield'};
+    h.show=pl=>{sw.visible=!(pl.act=='throw'&&pl.fired)&&!(pl.fist>0)&&pl.act!='punch';jar.visible=pl.act=='shield'};
     return h}
 });
 }

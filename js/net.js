@@ -1,7 +1,7 @@
 /* ============ МЕРЕЖА ============
    «Один гравець — головний»: браузер того, хто створив гру, є сервером. Усі інші з'єднуються напряму з ним (WebRTC).
    PeerJS лише знаходить гру за кодом. Два канали: ev — події (надійно й по порядку), st — позиції (без черги). */
-const NET_VER=4,NET_PREFIX='coop-test-splim-',cleanName=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,14)||'Гравець';
+const NET_VER=5,NET_PREFIX='coop-test-splim-',cleanName=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,14)||'Гравець';
 const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,ping:0,
   make(id){return id?new Peer(id,{debug:0,...(window.PEER_OPTS||{})}):new Peer({debug:0,...(window.PEER_OPTS||{})})},
   send(c,m){if(c?.open)try{c.send(m)}catch{}},
@@ -25,13 +25,13 @@ const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,p
         if(S.mode=='play'||S.mode=='over'){p.pos.set(-9,0,0);const sp={};for(const q of all())sp[q.id]=[+q.pos.x.toFixed(2),+q.pos.z.toFixed(2)];this.send(c,{t:'start',round:S.round,sp,n:ES.length,max:ES[0].max});for(const q of all())if(q.down)this.send(c,{t:'down',id:q.id});if(S.mode=='over')this.send(c,{t:'over',win:S.win})}
         ui.toast(p.name+' у грі');return}
       const p=PLS.get(l.id);if(!p)return;
-      if(m.t=='char'&&S.mode=='lobby'){setChar(p,m.ch);this.sync()}else if(m.t=='anim'||m.t=='fire'&&Array.isArray(m.o)&&Array.isArray(m.v)&&m.o.length==3&&m.v.length==3||m.t=='q'||m.t=='e')intent(p,m)});
+      if(m.t=='char'&&S.mode=='lobby'){setChar(p,m.ch);this.sync()}else if(m.t=='anim'||m.t=='punch'||m.t=='fire'&&Array.isArray(m.o)&&Array.isArray(m.v)&&m.o.length==3&&m.v.length==3||m.t=='q'||m.t=='e')intent(p,m)});
     const bye=()=>{if(l.id==null||this.links.get(c.peer)!==l)return;this.links.delete(c.peer);const p=PLS.get(l.id);if(p)ui.toast(p.name+' вийшов з гри');dropPL(l.id);this.sync();if(S.mode=='play'&&!all().some(alive))emit({t:'over',win:false})};
     c.on('close',bye);c.on('error',bye);l.bye=bye},
   // позиція гостя: головний перевіряє, що ніхто не рухається швидше, ніж може
   pose(l,m){l.last=performance.now();const p=PLS.get(l.id);if(!p||!Array.isArray(m)||m.length<8||!m.every(Number.isFinite))return;if(S.mode!='play'||p.down||m[7]!==S.round)return;
     const [ct,x,y,z,ry,ch,f]=m,now=performance.now()/1000,dt=min(1,now-(l.pt??now));if(l.pt!=null&&ct<=l.ct)return;l.pt=now;l.ct=ct;
-    const lim=p.sk?.type=='leap'||p.sk?.type=='kill'?16:p.ch.run*1.1*dt*1.6+1.2,b={x:p.hx??p.pos.x,z:p.hz??p.pos.z};
+    const lim=p.sk?.type=='leap'?16:p.ch.run*1.1*dt*1.6+1.2,b={x:p.hx??p.pos.x,z:p.hz??p.pos.z};
     if(l.r!==S.round){l.r=S.round;b.x=p.pos.x;b.z=p.pos.z}
     if(hypot(x-b.x,z-b.z)>lim){this.send(l.ev,{t:'fix',x:b.x,z:b.z});return}
     const q={x,z};bound(q);p.hx=q.x;p.hz=q.z;p.buf.push(ct,[q.x,clamp(y,0,3),q.z,ry]);p.fKey=!!f;if(ch<0)p.charge=-1;else if(p.charge<0)p.charge=0},

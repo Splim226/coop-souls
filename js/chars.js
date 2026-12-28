@@ -5,7 +5,7 @@
    Готові типи скілів (нові додаються в js/game.js: skillTick — результат, actTick — рух, pose і handsTick — анімація):
      leap   стрибок на ворога (dmg, stun, range, radius)
      rap    ворог отримує більше урону (bonus, time)
-     kill   впритул: хапає ворога й добиває (range)
+     fists  на time секунд звичайна атака стає ударами кулаків по всіх ворогах перед тобою (dmg, rate — пауза між ударами, reach, arc)
      shield щит собі й усім союзникам (shield, time)
    attack.style:'throw' — кидок рукою; без нього — постріл пальцями з шайби. charged можна не вказувати. */
 const CHARS=[],addChar=c=>CHARS.push(c),charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
