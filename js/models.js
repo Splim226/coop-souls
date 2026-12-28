@@ -42,20 +42,21 @@ function makeHead(k){
   return H}
 const hairLine=a=>{const f=(cos(a)+1)/2;return f>.75?lerp(.12,.5,(f-.75)/.25):f>.4?lerp(.1,.16,(f-.4)/.35):lerp(-.42,.1,f/.4)}; // a=0 перед
 function hairCap(k,off,m){const g=new T.SphereGeometry(1,72,56),p=g.attributes.position,d=new T.Vector3();for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const h=headPoint(d,k),ln=hairLine(atan2(d.x,d.z)),s=lerp(.9,off,smooth(ln-.05,ln+.09,d.y));p.setXYZ(i,h[0]*s,h[1]*s,h[2]*s)}g.computeVertexNormals();return mesh(g,m)}
-function messyHair(k){
-  const list=[],H=new T.Group();H.add(hairCap(k,1.05,mat(0x1b1311,{roughness:.6})));
+function messyHair(k,o={}){ // o: cap, colors, front/side/back — де закінчуються пасма (від і до), lift — об'єм
+  const fr=o.front||[.2,.4],sd=o.side||[.02,.3],bk=o.back||[-.42,.05],lf=o.lift||1,cs=o.colors||[0x2a1d18,0x211613,0x35261f,0x1a1210];
+  const list=[],H=new T.Group();H.add(hairCap(k,1.05,mat(o.cap??0x1b1311,{roughness:.6})));
   const N=230;
   for(let n=0;n<N;n++){
     const a0=rnd(-PI,PI),front=max(0,cos(a0)),side=abs(sin(a0)),layer=n/N, // чубчик, боки, потилиця
-      endY=front>.55?rnd(.2,.4):cos(a0)>0?rnd(.02,.3):rnd(-.42,.05),
+      endY=front>.55?rnd(...fr):cos(a0)>0?rnd(...sd):rnd(...bk),
       startT=lerp(.75,.08,layer)*rnd(.8,1.1),endT=Math.acos(clamp(endY,-1,1)),sw=rnd(-.5,.5)+(front>.5?-.2:0),
-      lift=lerp(.05,.17,layer)*rnd(.6,1.5),w=rnd(.075,.13),S=9,Q=6,P=[],I=[],pts=[];
+      lift=lerp(.05,.17,layer)*rnd(.6,1.5)*lf,w=rnd(.075,.13),S=9,Q=6,P=[],I=[],pts=[];
     for(let j=0;j<=S;j++){const t=j/S,th=lerp(startT,endT,t),a=a0+sw*t*t+.09*sin(t*6+n)*t,d=new T.Vector3(sin(th)*sin(a),cos(th),sin(th)*cos(a)),h=headPoint(d,k),r=1.03+lift*sin(PI*min(1,.18+t*.78))+(front>.55?.05*t:.045*t*t*(n%3));pts.push(new T.Vector3(h[0]*r,h[1]*r,h[2]*r))}
     for(let j=0;j<=S;j++){const t=j/S,p=pts[j],tan=pts[min(S,j+1)].clone().sub(pts[max(0,j-1)]).normalize(),nor=p.clone().normalize(),b=tan.clone().cross(nor).normalize(),nn=b.clone().cross(tan),ww=w*(t<.3?lerp(.45,1,t/.3):Math.sqrt(max(0,1-((t-.3)/.7)**2.2)))+.002;
       for(let i=0;i<Q;i++){const q=i/Q*2*PI;P.push(...p.clone().addScaledVector(b,cos(q)*ww).addScaledVector(nn,sin(q)*ww*.42).toArray())}}
     for(let j=0;j<S;j++)for(let i=0;i<Q;i++){const a=j*Q+i,b=j*Q+(i+1)%Q,c=a+Q,d=b+Q;I.push(a,b,d,a,d,c)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();
-    list.push([g,null,[0x2a1d18,0x211613,0x35261f,0x1a1210][n%4]])}
+    list.push([g,null,cs[n%4]])}
   mesh(merge(list),new T.MeshStandardMaterial({vertexColors:true,roughness:.5,side:T.DoubleSide}),0,0,0,H);return H}
 
 /* ============ ПЕРСОНАЖ ============ */
@@ -81,8 +82,9 @@ function human(o){
   const col=mesh(new T.TorusGeometry(o.collar[1],.017,10,36),o.trim,0,o.collar[0],o.collar[2],spine);col.rotation.x=PI/2+.2;col.scale.set(1,1.02,1.1);
   const neck=new T.Group();neck.position.set(0,o.headY,.012);spine.add(neck);
   const hd=makeHead(o.k);hd.scale.setScalar(o.headS);hd.position.set(0,o.headS*.86,.022);neck.add(hd);if(o.hair)hd.add(o.hair);
-  const arm=s=>{const l=limb(o.arm,.285,o.sleeve||o.top,{tile:o.tile,fold:(t,a)=>.035*sin(t*46+a*2)*smooth(.25,.6,t)});l.m.position.set(s*o.shX,o.shY,-.005);spine.add(l.m);
-    const c=mesh(new T.TorusGeometry(.04,.011,8,22),o.trim,0,-.262,0,l.b);c.rotation.x=PI/2;
+  const arm=s=>{const l=limb(o.arm,.285,o.shortSleeve?mat(o.k.skin,{roughness:.62}):o.sleeve||o.top,{tile:o.tile,fold:o.shortSleeve?null:(t,a)=>.035*sin(t*46+a*2)*smooth(.25,.6,t)});l.m.position.set(s*o.shX,o.shY,-.005);spine.add(l.m);
+    if(o.shortSleeve)mesh(loft(o.sleeveRings,{seg:32,rows:36,fold:(t,a)=>.02*sin(a*4+t*9)*t}),o.top,0,0,0,l.a);
+    else{const c=mesh(new T.TorusGeometry(.04,.011,8,22),o.trim,0,-.262,0,l.b);c.rotation.x=PI/2}
     const h=hand(o.k.skin,s,true);h.position.y=-.258;h.scale.setScalar(1.18);l.b.add(h);return {...l,h}};
   const leg=s=>{const l=limb(o.leg,.43,o.pants,{rows:60,fold:(t,a)=>.03*sin(t*38+a*2.2*s)*smooth(.3,.9,t)});l.m.position.set(s*o.legX,-.02,0);inner.add(l.m);const f=shoe(o.shoe,o.sole,s);f.position.set(0,-.48,0);f.rotation.y=s*.12;l.b.add(f);return {...l,f}};
   const J={aL:arm(1),aR:arm(-1),lL:leg(1),lR:leg(-1)};
@@ -102,8 +104,9 @@ function vmHand(side,parent,o){
   const sk=mat(o.skin,{roughness:.6}),nail=mat(0xf3cdbb,{roughness:.35}),turn=g=>g.rotateX(-PI/2);
   mesh(turn(loft([[-.03,.001,.001],[-.03,.027,.021],[.0,.028,.0205],[.03,.037,.0205],[.065,.043,.0185],[.09,.0425,.0145],[.1,.037,.0105],[.103,.001,.001]],{seg:30,rows:30})),sk,0,0,0,H);
   const th=mesh(new T.SphereGeometry(1,16,12),sk,-.026,-.011,-.03,H);th.scale.set(.018,.014,.03);th.rotation.y=.35;
-  mesh(turn(loft([[-.36,.066,.066],[-.27,.063,.062],[-.17,.055,.052],[-.08,.045,.039],[-.025,.039,.032],[-.018,.035,.028]],{seg:36,rows:36,tile:.092,fold:(t,a)=>.035*sin(t*30+a*2)*t})),o.sleeve,0,0,0,H);
-  const cf=mesh(new T.TorusGeometry(.034,.0075,10,30),mat(o.cuff),0,0,.02,H);cf.scale.set(1.08,.88,2.2);
+  if(o.bare)mesh(turn(loft([[-.86,.001,.001],[-.85,.07,.07],[-.6,.085,.085],[-.42,.068,.066],[-.31,.074,.069],[-.22,.07,.062],[-.13,.052,.045],[-.06,.036,.029],[-.02,.03,.0225],[.012,.031,.0215],[.02,.024,.016]],{seg:36,rows:36})),sk,0,0,0,H); // голе передпліччя
+  else mesh(turn(loft([[-.36,.066,.066],[-.27,.063,.062],[-.17,.055,.052],[-.08,.045,.039],[-.025,.039,.032],[-.018,.035,.028]],{seg:36,rows:36,tile:.092,fold:(t,a)=>.035*sin(t*30+a*2)*t})),o.sleeve,0,0,0,H);
+  if(!o.bare){const cf=mesh(new T.TorusGeometry(.034,.0075,10,30),mat(o.cuff),0,0,.02,H);cf.scale.set(1.08,.88,2.2)}
   const finger=(x,y,z,L,rad)=>{const j=[];let par=H;for(let i=0;i<L.length;i++){const g=new T.Group();if(i)g.position.z=-L[i-1];else g.position.set(x,y,z);par.add(g);const r=rad*(1-.09*i),c=mesh(new T.CapsuleGeometry(r,L[i],6,14),sk,0,0,-L[i]/2,g);c.rotation.x=PI/2;j.push(g);par=g}
     const n=mesh(new T.SphereGeometry(1,12,8),nail,0,rad*.56,-L[L.length-1]*.8,par);n.scale.set(rad*.62,rad*.36,rad*.85);const tip=new T.Object3D();tip.position.set(0,-rad*.7,-L[L.length-1]);par.add(tip);return {j,tip}};
   const f=[finger(-.031,-.001,-.09,[.041,.026,.018],.0108),finger(-.0105,.001,-.095,[.045,.029,.019],.0112),finger(.0105,0,-.092,[.041,.027,.018],.0107),finger(.03,-.002,-.083,[.032,.02,.016],.0096)];

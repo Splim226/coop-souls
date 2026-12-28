@@ -1,7 +1,7 @@
 /* ============ МЕРЕЖА ============
    «Один гравець — головний»: браузер того, хто створив гру, є сервером. Усі інші з'єднуються напряму з ним (WebRTC).
    PeerJS лише знаходить гру за кодом. Два канали: ev — події (надійно й по порядку), st — позиції (без черги). */
-const NET_VER=2,NET_PREFIX='coop-test-splim-',cleanName=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,14)||'Гравець';
+const NET_VER=3,NET_PREFIX='coop-test-splim-',cleanName=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,14)||'Гравець';
 const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,ping:0,
   make(id){return id?new Peer(id,{debug:0,...(window.PEER_OPTS||{})}):new Peer({debug:0,...(window.PEER_OPTS||{})})},
   send(c,m){if(c?.open)try{c.send(m)}catch{}},
@@ -31,7 +31,7 @@ const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,p
   // позиція гостя: головний перевіряє, що ніхто не рухається швидше, ніж може
   pose(l,m){l.last=performance.now();const p=PLS.get(l.id);if(!p||!Array.isArray(m)||m.length<8||!m.every(Number.isFinite))return;if(S.mode!='play'||p.down||m[7]!==S.round)return;
     const [ct,x,y,z,ry,ch,f]=m,now=performance.now()/1000,dt=min(1,now-(l.pt??now));if(l.pt!=null&&ct<=l.ct)return;l.pt=now;l.ct=ct;
-    const lim=p.sk?.type=='leap'?16:p.ch.run*1.1*dt*1.6+1.2,b={x:p.hx??p.pos.x,z:p.hz??p.pos.z};
+    const lim=p.sk?.type=='leap'||p.sk?.type=='kill'?16:p.ch.run*1.1*dt*1.6+1.2,b={x:p.hx??p.pos.x,z:p.hz??p.pos.z};
     if(l.r!==S.round){l.r=S.round;b.x=p.pos.x;b.z=p.pos.z}
     if(hypot(x-b.x,z-b.z)>lim){this.send(l.ev,{t:'fix',x:b.x,z:b.z});return}
     const q={x,z};bound(q);p.hx=q.x;p.hz=q.z;p.buf.push(ct,[q.x,clamp(y,0,3),q.z,ry]);p.fKey=!!f;if(ch<0)p.charge=-1;else if(p.charge<0)p.charge=0},
@@ -51,7 +51,7 @@ const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,p
       ev.on('close',()=>{if(this.host===h)this.fail('Головний гравець вийшов, гру закрито.')})})},
   snap(m){if(!m||m.t!='s'||S.mode!='play'&&S.mode!='over'||m.r!==S.round)return;if(m.h<=(this.lastH??0))return;this.lastH=m.h;
     const e=m.e;E.buf.push(m.h,[e[0],0,e[1],e[2]]);E.hp=e[3];E.max=e[4];if(E.st!==e[5]){if(e[5]=='strike')noise(.1,1300,.35);E.st=e[5]}E.stun=e[6];E.side=e[7];E.speed=e[8];
-    for(const q of m.p){const p=PLS.get(q[0]);if(!p)continue;p.hp=q[5];p.rev=q[7];if(p!==P){p.buf.push(m.h,[q[1],q[2],q[3],q[4]]);if(q[6]<0)p.charge=-1;else if(p.charge<0)p.charge=q[6];p.fKey=!!q[8];if(!q[9]&&p.down){p.down=false}}}},
+    for(const q of m.p){const p=PLS.get(q[0]);if(!p)continue;p.hp=q[5];p.rev=q[7];p.sh=min(p.sh,q[10]??p.sh);if(p!==P){p.buf.push(m.h,[q[1],q[2],q[3],q[4]]);if(q[6]<0)p.charge=-1;else if(p.charge<0)p.charge=q[6];p.fKey=!!q[8];if(!q[9]&&p.down){p.down=false}}}},
   why(e){return e.type=='peer-unavailable'?'Гри з таким кодом немає. Перевір цифри або попроси новий код.':e.type=='browser-incompatible'?'Цей браузер не підтримує гру з друзями.':'Немає зв’язку із сервером PeerJS. Якщо гру відкрито всередині Claude, кооператив тут заблоковано: грайте з окремого сайту.'},
   fail(t){this.close();toMenu();ui.note(t)},
   close(){const pe=this.peer;this.peer=this.host=null;this.links.clear();this.role='solo';this.code='';S.host=true;this.lastH=0;if(pe)try{pe.destroy()}catch{}},
@@ -60,5 +60,5 @@ const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,p
     if(this.ping>1){this.ping=0;if(this.role=='host'){this.broadcast({t:'k'});for(const l of [...this.links.values()])if(now-l.last>12000){l.bye();try{l.ev.close()}catch{}}}else if(this.host){this.send(this.host.ev,{t:'k'});if(now-this.host.last>12000&&S.mode!='menu')this.fail('Зв’язок із головним гравцем утрачено.')}}
     if(this.acc<.05)return;this.acc%=.05;const f=x=>+x.toFixed(3);
     if(this.role=='guest'){if(S.mode=='play'&&!P.down)this.send(this.host?.st,[f(now/1000),f(P.pos.x),f(P.pos.y),f(P.pos.z),f(P.ry),P.charge>=0?1:-1,P.fKey?1:0,S.round])}
-    else if(S.mode=='play'||S.mode=='over'){const m={t:'s',r:S.round,h:f(now/1000),e:[f(E.pos.x),f(E.pos.z),f(E.ry),E.hp,E.max,E.st,f(E.stun),E.side,f(E.speed)],p:all().map(p=>[p.id,f(p.pos.x),f(p.pos.y),f(p.pos.z),f(p.ry),round2(p.hp),p.charge>=0?f(p.charge):-1,f(p.rev),p.fKey?1:0,p.down?1:0])};for(const l of this.links.values())this.send(l.st,m)}}
+    else if(S.mode=='play'||S.mode=='over'){const m={t:'s',r:S.round,h:f(now/1000),e:[f(E.pos.x),f(E.pos.z),f(E.ry),E.hp,E.max,E.st,f(E.stun),E.side,f(E.speed)],p:all().map(p=>[p.id,f(p.pos.x),f(p.pos.y),f(p.pos.z),f(p.ry),round2(p.hp),p.charge>=0?f(p.charge):-1,f(p.rev),p.fKey?1:0,p.down?1:0,p.shT>0?p.sh:0])};for(const l of this.links.values())this.send(l.st,m)}}
 };

@@ -57,7 +57,8 @@ input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 .tag i{display:block;height:4px;border-radius:2px;background:var(--blue);margin-top:2px}.tag.down{color:#ffb09f}
 .tag.say b{display:block;background:var(--ink);color:var(--dark);text-shadow:none;border-radius:11px;padding:6px 11px;white-space:normal;width:max-content;max-width:210px;line-height:1.25}
 #toasts{position:fixed;left:50%;top:112px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;pointer-events:none}.toast{background:var(--ink);color:var(--dark);font-weight:700;padding:8px 16px;border-radius:9px}
-#me .bar i{background:var(--blue)}
+#me .bar{position:relative}#me .bar i{background:var(--blue)}#me #meS{position:absolute;left:0;top:0;background:#ffcf5a;height:7px}
+#shield{position:absolute;inset:0;box-shadow:inset 0 0 90px 14px #ffbd3d;opacity:0}#team .shd i{box-shadow:0 0 0 2px #ffcf5a}
 #skills{position:absolute;right:20px;bottom:20px;display:flex;gap:12px;align-items:flex-end}
 .sk{position:relative;width:78px;height:78px;border-radius:16px;background:var(--dark);padding:0;pointer-events:auto;touch-action:none;box-shadow:0 4px 0 #0007}
 .sk svg{width:46px;height:46px;position:absolute;left:16px;top:9px}

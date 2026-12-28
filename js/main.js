@@ -2,6 +2,9 @@
 const ICON={
   pouch:'<g transform="rotate(-24 24 24)"><rect x="5" y="14" width="38" height="20" rx="8" fill="#fff6ea"/><path d="M12 15v18M36 15v18" stroke="#c9bfae" stroke-width="2" stroke-dasharray="3 2"/></g>',
   down:'<path d="M24 40 8 22h9V6h14v16h9z" fill="#ff8f1f"/><path d="M4 43h40" stroke="#fff6ea" stroke-width="4" stroke-linecap="round"/>',
+  sandwich:'<path d="M7 17q0-9 17-9t17 9l-2 4H9z" fill="#e2b26e"/><path d="M5 24q5 5 9 1t10 1 10-1 9-1l-3-4H8z" fill="#9ccb52"/><path d="M9 27h30v4H9z" fill="#e2552c"/><path d="M8 32h32l-2 8H10z" fill="#d39c55"/>',
+  fist:'<path d="M10 19q0-5 5-5t4-3 5 0 5 1 5 2q6 1 6 8v7q0 11-12 11H22Q11 40 10 29z" fill="#e3ae8d"/><path d="M19 14v9M26 14v9M33 16v8M12 27q9 3 14-2" fill="none" stroke="#8a5a42" stroke-width="2.4" stroke-linecap="round"/>',
+  jar:'<rect x="12" y="6" width="24" height="7" rx="2.5" fill="#d6ab3c"/><path d="M13 15h22q3 3 3 7v15q0 5-5 5H15q-5 0-5-5V22q0-4 3-7z" fill="#a8604f"/><path d="M10 23q7-4 14 0t14 0v-2q0-4-3-6H13q-3 2-3 6z" fill="#e3c98d"/><path d="M16 31h7M27 29l5 3M19 37h9" stroke="#e0b0a0" stroke-width="3" stroke-linecap="round"/>',
   mic:'<path d="m20 25 5 5-15 15-6-6z" fill="#7f9cf0"/><circle cx="30" cy="17" r="12" fill="#fff6ea"/><path d="m21 10 16 16M27 6l14 14M19 17l12 12" stroke="#1d1614" stroke-width="1.6"/>',
 };
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
@@ -17,19 +20,19 @@ const ui={
   // картки персонажів
   chars(){const box=$('chars');box.replaceChildren(...CHARS.map(c=>{const b=el('button','ch');b.type='button';b.dataset.id=c.id;b.setAttribute('aria-pressed',c.id===P.ch.id);b.append(el('b','',c.name));b.onclick=()=>pick(c.id);return b}));
     const c=P.ch;
-    const d=s=>s.dmg?`${num(s.dmg)} урону`:s.bonus?`+${Math.round(s.bonus*100)}% урону, ${s.time} с`:'';
-    $('kit').replaceChildren(...[[touch?'Дотик':'ЛКМ',c.attack],[num(c.charged.charge)+' с',c.charged],[touch?'Скіл':'Q',c.q],[touch?'Скіл':'E',c.e]].flatMap(([k,s])=>{const dd=el('dd');dd.append(el('b','',s.name),` ${s.about}. `,el('em','',d(s)+(s.stun?`, оглушення ${num(s.stun)} с`:'')));return [el('dt','',k),dd]}))},
+    const d=s=>s.dmg?`${num(s.dmg)} урону`:s.bonus?`+${Math.round(s.bonus*100)}% урону, ${s.time} с`:s.shield?`щит ${s.shield} на ${s.time} с`:s.type=='kill'?`перезарядка ${s.cd} с`:'';
+    $('kit').replaceChildren(...[[touch?'Дотик':'ЛКМ',c.attack],...(c.charged?[[num(c.charged.charge)+' с',c.charged]]:[]),[touch?'Скіл':'Q',c.q],[touch?'Скіл':'E',c.e]].flatMap(([k,s])=>{const dd=el('dd');dd.append(el('b','',s.name),` ${s.about}. `,el('em','',d(s)+(s.stun?`, оглушення ${num(s.stun)} с`:'')));return [el('dt','',k),dd]}))},
   lobby(){if(S.mode!='lobby')return;const L=all(),h=S.host;$('roster').replaceChildren(...Array.from({length:CFG.maxPlayers},(_,i)=>{const p=L[i],li=el('li',p?(p===P?'me':''):'free');li.append(el('b','',p?p.name:'Вільне місце'),el('span','',p?p.ch.name+(p.id===0?' · головний':''):''));return li}));
     put('count',`${L.length} з ${CFG.maxPlayers}`);$('begin').hidden=!h;$('wait').hidden=h;put('begin',L.length>1?'Почати бій':'Почати без друзів')},
   skills(){const c=P.ch;for(const [id,k,s] of [['sA','ЛКМ',c.attack],['sQ','Q',c.q],['sE','E',c.e]]){const b=$(id);b.innerHTML=`<kbd>${k}</kbd>${svg(s.icon)}<b></b><u></u><em></em>`;b.querySelector('b').textContent=s.name;b.setAttribute('aria-label',s.name)}},
   hud(){
     put('foeN',num(max(0,E.hp))+' / '+num(E.max));$('foeB').style.width=max(0,E.hp)/E.max*100+'%';put('meN',num(max(0,P.hp))+' / '+P.ch.hp);$('meB').style.width=clamp(P.hp/P.ch.hp)*100+'%';
-    const tg=[];if(E.stun>0&&E.hp>0)tg.push('Оглушений '+num(E.stun)+' с');if(E.db>0)tg.push(`+${Math.round(E.db*100)}% урону`);const T_=$('tags'),k=tg.join('|');if(T_.dataset.k!==k){T_.dataset.k=k;T_.replaceChildren(...tg.map(x=>el('span','',x)))}
+    const tg=[];if(E.stun>0&&E.hp>0)tg.push('Оглушений '+num(E.stun)+' с');if(E.db>0)tg.push(`+${Math.round(E.db*100)}% урону`);if(P.sh>0)tg.push(`Щит ${num(P.sh)}, ${num(P.shT)} с`);const T_=$('tags'),k=tg.join('|');if(T_.dataset.k!==k){T_.dataset.k=k;T_.replaceChildren(...tg.map(x=>el('span','',x)))}
     for(const [id,v,m] of [['sQ',P.q,P.ch.q.cd],['sE',P.e,P.ch.e.cd]]){const b=$(id),u=b.querySelector('u');if(!u)continue;u.style.display=v>0?'block':'none';u.style.clipPath=`inset(${100-v/m*100}% 0 0 0 round 16px)`;const e=b.querySelector('em'),x=v>0?String(Math.ceil(v)):'';if(e.textContent!==x)e.textContent=x}
-    $('sE').classList.toggle('on',P.rap>0);const c=P.charge,C=P.ch.charged.charge,n=P.ch.charged.name;$('sA').classList.toggle('on',c>=C);$('charge').hidden=c<.2;if(c>=.2){$('chB').style.width=min(1,c/C)*100+'%';$('charge').classList.toggle('full',c>=C);put('chT',c>=C?n+': відпускай!':n)}
+    $('sE').classList.toggle('on',P.rap>0);const c=P.charge,C=P.ch.charged?.charge??1e9,n=P.ch.charged?.name;$('meS').style.width=clamp(P.sh/P.ch.hp)*100+'%';$('shield').style.opacity=P.sh>0?min(1,P.shT*2)*.8:0;$('sA').classList.toggle('on',c>=C);$('charge').hidden=c<.2;if(c>=.2){$('chB').style.width=min(1,c/C)*100+'%';$('charge').classList.toggle('full',c>=C);put('chT',c>=C?n+': відпускай!':n)}
     $('hurt').style.opacity=max(0,P.inv)*2;
     // команда
-    const mates=all().filter(p=>p!==P),tm=$('team');if(tm.children.length!==mates.length)tm.replaceChildren(...mates.map(()=>{const li=el('li');li.append(el('span'),el('i'));return li}));mates.forEach((p,i)=>{const li=tm.children[i],t=p.name+(p.down?' лежить':'');if(li.firstChild.textContent!==t)li.firstChild.textContent=t;li.classList.toggle('down',p.down);li.lastChild.style.width=(p.down?p.rev/CFG.revive.time:clamp(p.hp/p.ch.hp))*100+'%'});
+    const mates=all().filter(p=>p!==P),tm=$('team');if(tm.children.length!==mates.length)tm.replaceChildren(...mates.map(()=>{const li=el('li');li.append(el('span'),el('i'));return li}));mates.forEach((p,i)=>{const li=tm.children[i],t=p.name+(p.down?' лежить':'');if(li.firstChild.textContent!==t)li.firstChild.textContent=t;li.classList.toggle('down',p.down);li.classList.toggle('shd',p.sh>0);li.lastChild.style.width=(p.down?p.rev/CFG.revive.time:clamp(p.hp/p.ch.hp))*100+'%'});
     // підняти друга
     const nd=P.down?null:nearDown(),h=$('help'),txt=P.down?(P.rev>0?'Тебе піднімають…':'Ти лежиш. Друг може підняти тебе.'):nd?(P.fKey?`Піднімаєш: ${nd.name}`:touch?'':`Тримай F, щоб підняти: ${nd.name}`):'';h.hidden=!txt;put('helpT',txt);$('helpB').style.width=(P.down?P.rev:nd?.rev||0)/CFG.revive.time*100+'%';$('sF').hidden=!(touch&&nd);
     $('clickme').hidden=touch||S.noLock||locked()||S.mode!='play'},
