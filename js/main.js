@@ -1,0 +1,91 @@
+/* ============ МЕНЮ, КНОПКИ, ЦИКЛ ============ */
+const ICON={
+  pouch:'<g transform="rotate(-24 24 24)"><rect x="5" y="14" width="38" height="20" rx="8" fill="#fff6ea"/><path d="M12 15v18M36 15v18" stroke="#c9bfae" stroke-width="2" stroke-dasharray="3 2"/></g>',
+  down:'<path d="M24 40 8 22h9V6h14v16h9z" fill="#ff8f1f"/><path d="M4 43h40" stroke="#fff6ea" stroke-width="4" stroke-linecap="round"/>',
+  mic:'<path d="m20 25 5 5-15 15-6-6z" fill="#7f9cf0"/><circle cx="30" cy="17" r="12" fill="#fff6ea"/><path d="m21 10 16 16M27 6l14 14M19 17l12 12" stroke="#1d1614" stroke-width="1.6"/>',
+};
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const svg=k=>`<svg viewBox="0 0 48 48" aria-hidden="true">${ICON[k]||''}</svg>`; // лише власні іконки гри
+const put=(id,v)=>{const e=$(id);if(e.textContent!==v)e.textContent=v};
+const store={get:k=>{try{return localStorage.getItem('coop.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('coop.'+k,v)}catch{}}};
+
+const ui={
+  note(t){put('note',t||'')},
+  toast(t){const e=el('div','toast',t);$('toasts').append(e);setTimeout(()=>e.remove(),3200)},
+  show(m){$('menu').hidden=!(m=='menu'||m=='lobby');$('home').hidden=m!='menu';$('lobby').hidden=m!='lobby';$('hud').hidden=!(m=='play');$('end').hidden=true;$('tags3d').hidden=m=='menu';document.body.dataset.m=m;
+    if(m=='lobby'){ui.note('');put('code',Net.code.slice(0,3)+' '+Net.code.slice(3));ui.lobby()}if(m=='play'){ui.skills();document.activeElement?.blur()}},
+  // картки персонажів
+  chars(){const box=$('chars');box.replaceChildren(...CHARS.map(c=>{const b=el('button','ch');b.type='button';b.dataset.id=c.id;b.setAttribute('aria-pressed',c.id===P.ch.id);b.append(el('b','',c.name));b.onclick=()=>pick(c.id);return b}));
+    const c=P.ch;
+    const d=s=>s.dmg?`${num(s.dmg)} урону`:s.bonus?`+${Math.round(s.bonus*100)}% урону, ${s.time} с`:'';
+    $('kit').replaceChildren(...[[touch?'Дотик':'ЛКМ',c.attack],[num(c.charged.charge)+' с',c.charged],[touch?'Скіл':'Q',c.q],[touch?'Скіл':'E',c.e]].flatMap(([k,s])=>{const dd=el('dd');dd.append(el('b','',s.name),` ${s.about}. `,el('em','',d(s)+(s.stun?`, оглушення ${num(s.stun)} с`:'')));return [el('dt','',k),dd]}))},
+  lobby(){if(S.mode!='lobby')return;const L=all(),h=S.host;$('roster').replaceChildren(...Array.from({length:CFG.maxPlayers},(_,i)=>{const p=L[i],li=el('li',p?(p===P?'me':''):'free');li.append(el('b','',p?p.name:'Вільне місце'),el('span','',p?p.ch.name+(p.id===0?' · головний':''):''));return li}));
+    put('count',`${L.length} з ${CFG.maxPlayers}`);$('begin').hidden=!h;$('wait').hidden=h;put('begin',L.length>1?'Почати бій':'Почати без друзів')},
+  skills(){const c=P.ch;for(const [id,k,s] of [['sA','ЛКМ',c.attack],['sQ','Q',c.q],['sE','E',c.e]]){const b=$(id);b.innerHTML=`<kbd>${k}</kbd>${svg(s.icon)}<b></b><u></u><em></em>`;b.querySelector('b').textContent=s.name;b.setAttribute('aria-label',s.name)}},
+  hud(){
+    put('foeN',num(max(0,E.hp))+' / '+num(E.max));$('foeB').style.width=max(0,E.hp)/E.max*100+'%';put('meN',num(max(0,P.hp))+' / '+P.ch.hp);$('meB').style.width=clamp(P.hp/P.ch.hp)*100+'%';
+    const tg=[];if(E.stun>0&&E.hp>0)tg.push('Оглушений '+num(E.stun)+' с');if(E.db>0)tg.push(`+${Math.round(E.db*100)}% урону`);const T_=$('tags'),k=tg.join('|');if(T_.dataset.k!==k){T_.dataset.k=k;T_.replaceChildren(...tg.map(x=>el('span','',x)))}
+    for(const [id,v,m] of [['sQ',P.q,P.ch.q.cd],['sE',P.e,P.ch.e.cd]]){const b=$(id),u=b.querySelector('u');if(!u)continue;u.style.display=v>0?'block':'none';u.style.clipPath=`inset(${100-v/m*100}% 0 0 0 round 16px)`;const e=b.querySelector('em'),x=v>0?String(Math.ceil(v)):'';if(e.textContent!==x)e.textContent=x}
+    $('sE').classList.toggle('on',P.rap>0);const c=P.charge,C=P.ch.charged.charge,n=P.ch.charged.name;$('sA').classList.toggle('on',c>=C);$('charge').hidden=c<.2;if(c>=.2){$('chB').style.width=min(1,c/C)*100+'%';$('charge').classList.toggle('full',c>=C);put('chT',c>=C?n+': відпускай!':n)}
+    $('hurt').style.opacity=max(0,P.inv)*2;
+    // команда
+    const mates=all().filter(p=>p!==P),tm=$('team');if(tm.children.length!==mates.length)tm.replaceChildren(...mates.map(()=>{const li=el('li');li.append(el('span'),el('i'));return li}));mates.forEach((p,i)=>{const li=tm.children[i],t=p.name+(p.down?' лежить':'');if(li.firstChild.textContent!==t)li.firstChild.textContent=t;li.classList.toggle('down',p.down);li.lastChild.style.width=(p.down?p.rev/CFG.revive.time:clamp(p.hp/p.ch.hp))*100+'%'});
+    // підняти друга
+    const nd=P.down?null:nearDown(),h=$('help'),txt=P.down?(P.rev>0?'Тебе піднімають…':'Ти лежиш. Друг може підняти тебе.'):nd?(P.fKey?`Піднімаєш: ${nd.name}`:touch?'':`Тримай F, щоб підняти: ${nd.name}`):'';h.hidden=!txt;put('helpT',txt);$('helpB').style.width=(P.down?P.rev:nd?.rev||0)/CFG.revive.time*100+'%';$('sF').hidden=!(touch&&nd);
+    $('clickme').hidden=touch||S.noLock||locked()||S.mode!='play'},
+  tags(){for(const p of all()){const d=p.tag,on=p!==P&&S.mode!='menu'||S.mode=='lobby';if(!on){d.style.display='none';continue}const [x,y,v]=toScreen(p.pos,p.down?.7:1.98*p.ch.scale);const say=p.rap>0&&p.ch.e.lines?p.ch.e.lines[min(p.ch.e.lines.length-1,(p.ch.e.time-p.rap)/p.ch.e.time*p.ch.e.lines.length|0)]:null,t=say&&p!==P?say:p.name;d.style.display=v?'':'none';d.classList.toggle('say',!!say&&p!==P);d.classList.toggle('down',p.down);d.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;if(d.firstChild.textContent!==t)d.firstChild.textContent=t;d.lastChild.style.width=S.mode=='play'?clamp(p.hp/p.ch.hp)*100+'%':'0'}
+    const say=P.rap>0?P.ch.e.lines[min(P.ch.e.lines.length-1,(P.ch.e.time-P.rap)/P.ch.e.time*P.ch.e.lines.length|0)]:'';$('rap').hidden=!say||S.mode!='play';if(say)put('rap',say)},
+  end(){$('end').hidden=false;$('hud').hidden=true;put('endT',S.win?'Перемога':'Поразка');put('endP',S.win?`${CFG.enemy.name} переможений.`:`У ворога лишилось ${num(E.hp)} здоров’я.`);const h=S.host;$('again').hidden=$('change').hidden=!h;$('endW').hidden=h;put('change',Net.role=='host'?'До лобі':'Змінити персонажа');document.exitPointerLock?.();if(h)$('again').focus()}
+};
+function pick(id){setChar(P,id);store.set('char',id);ui.chars();if(Net.role=='guest')Net.send(Net.host?.ev,{t:'char',ch:id});else if(Net.role=='host')Net.sync();ui.lobby()}
+function toLobby(){S.mode='lobby';clearField();ui.show('lobby')}
+function clearField(){for(const s of shots)scene.remove(s.o);shots.length=hShots.length=0;for(const p of all()){freshPL(p);p.pos.y=0;ghost(p.body,false)}if(V)V.g.visible=false;menuRy=.35;document.exitPointerLock?.()}
+function toMenu(){const {name,ch}=P;for(const p of all())dropPL(p.id);P=addPL(0,name,ch.id);S.mode='menu';clearField();ui.show('menu');ui.chars()}
+function leave(){Net.close();toMenu();ui.note('')}
+
+/* --- керування --- */
+const turn=(dx,dy,k)=>{if(S.mode=='menu'||S.mode=='lobby'){menuRy+=dx*.01;return}S.yaw-=dx*k;S.pitch=clamp(S.pitch+dy*k,-1.1,1.2)};
+function lock(){if(touch||S.noLock||locked())return;try{const p=cv.requestPointerLock?.();if(!cv.requestPointerLock)S.noLock=true;p?.catch?.(()=>{})}catch{S.noLock=true}}
+let lockFails=0;document.addEventListener('pointerlockerror',()=>{if(S.clicked&&++lockFails>=2)S.noLock=true});document.addEventListener('pointerlockchange',()=>{if(locked())lockFails=0;else{P.charge=-1;P.held=false}});
+const typing=e=>/^(INPUT|TEXTAREA)$/.test(e.target.tagName);
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||typing(e))return;if(/^(Arrow|Space)/.test(e.code)&&S.mode=='play')e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(S.mode!='play')return;if(e.code=='KeyQ')useSkill('q');if(e.code=='KeyE')useSkill('e');if(e.code=='Space')pressA()});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code=='Space'&&S.mode=='play')releaseA()});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;P.charge=-1;P.held=false;stick.x=stick.y=0;stick.id=null});
+addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{audio();if(e.pointerType=='mouse'&&S.mode=='play'&&e.button==0){if(!locked()&&!S.noLock){S.clicked=true;lock();return}pressA();return}if(drag.on)return;Object.assign(drag,{on:true,id:e.pointerId,x:e.clientX,y:e.clientY})});
+addEventListener('pointermove',e=>{if(locked())return turn(e.movementX,e.movementY,.0024);if(drag.on&&e.pointerId===drag.id){turn(e.clientX-drag.x,e.clientY-drag.y,.006);drag.x=e.clientX;drag.y=e.clientY}});
+const up=e=>{if(drag.id===e.pointerId){drag.on=false;drag.id=null}if(e.pointerType=='mouse'&&e.button==0&&P.held)releaseA()};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+{const a=$('sA');a.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType!='mouse')a.setPointerCapture(e.pointerId);pressA()});for(const n of ['pointerup','pointercancel'])a.addEventListener(n,e=>{if(e.pointerType!='mouse')releaseA()});
+$('sQ').addEventListener('pointerdown',()=>useSkill('q'));$('sE').addEventListener('pointerdown',()=>useSkill('e'));
+const f=$('sF');f.addEventListener('pointerdown',e=>{f.setPointerCapture(e.pointerId);S.fBtn=true});for(const n of ['pointerup','pointercancel'])f.addEventListener(n,()=>{S.fBtn=false});
+const st=$('stick'),kn=st.firstElementChild,mv=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46;const l=max(1,hypot(x,y));stick.x=x/l;stick.y=y/l;kn.style.transform=`translate(${stick.x*40}px,${stick.y*40}px)`};
+st.addEventListener('pointerdown',e=>{stick.id=e.pointerId;st.setPointerCapture(e.pointerId);mv(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===stick.id)mv(e)});for(const n of ['pointerup','pointercancel'])st.addEventListener(n,()=>{stick.id=null;stick.x=stick.y=0;kn.style.transform=''})}
+
+/* --- кнопки меню --- */
+const saveName=()=>{P.name=cleanName($('name').value);store.set('name',P.name)};
+$('solo').onclick=()=>{audio();saveName();Net.close();hostStart()};
+$('host').onclick=()=>{audio();saveName();Net.create()};
+$('joinF').onsubmit=e=>{e.preventDefault();audio();saveName();Net.join($('joinC').value)};
+$('begin').onclick=()=>{audio();hostStart()};
+$('again').onclick=()=>{audio();hostStart()};
+$('change').onclick=()=>{if(Net.role=='host'){Net.broadcast({t:'tolobby'});toLobby();Net.sync()}else leave()};
+for(const i of ['leave','exit','endX'])$(i).onclick=leave;
+$('copy').onclick=async()=>{const u=location.href.split('#')[0]+'#'+Net.code;try{await navigator.clipboard.writeText(u);ui.toast('Посилання скопійовано')}catch{ui.toast('Не вдалося скопіювати. Продиктуй код.')}};
+
+/* ============ ЦИКЛ ============ */
+function step(dt){S.time+=dt;
+  for(const p of all())if(p===P)localTick(dt);else remoteTick(p,dt);
+  E.db=0;for(const p of all())if(p.rap>0)E.db=max(E.db,p.ch.e.bonus);
+  const field=S.mode=='play'||S.mode=='over';dummy.root.visible=field;
+  if(field){if(S.host)hostTick(dt);else{const g=E.buf.get();if(g){E.pos.set(g[0],0,g[2]);E.ry=g[3]}}enemyPose(dt)}else stars.visible=debuff.visible=false;
+  handsTick(dt);fxTick(dt);cameraTick(dt);cam.updateMatrixWorld();
+  if(S.mode=='play')ui.hud();if(S.mode=='over'){S.overT+=dt;if(S.overT>1.5&&$('end').hidden)ui.end()}ui.tags();Net.tick(dt)}
+let last=performance.now();const advance=()=>{const n=performance.now();let d=clamp((n-last)/1000,0,.5);last=n;while(d>0){const q=min(d,.05);step(q);d-=q}};
+function frame(){requestAnimationFrame(frame);advance();R.render(scene,cam)}
+// коли вкладка згорнута, браузер зупиняє кадри; таймер у Worker не дає грі завмерти для інших
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'})));w.onmessage=()=>{if(document.hidden&&Net.role!='solo')advance()}}catch{}
+
+const code0=/^#(\d{6})$/.exec(location.hash)?.[1];
+P=addPL(0,cleanName(store.get('name')),store.get('char'));$('name').value=store.get('name')||'';if(code0){$('joinC').value=code0;ui.note('Друг кличе в гру: введи ім’я, обери персонажа й натисни «Приєднатися».')}
+S.mode='menu';ui.show('menu');ui.chars();$('loading').hidden=true;requestAnimationFrame(frame);
+window.game={S,E,CFG,Net,PLS,cam,step,ui,get P(){return P},draw:()=>R.render(scene,cam)};

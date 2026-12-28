@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Тестова арена</title>
+<meta name="claude:search" content="A first-person 3D browser co-op prototype in Ukrainian for up to 7 players. Pick a character, create a game with a six-digit code or play solo, and test attacks and skills against a training dummy on a plain grid floor. Also known as: co-op test arena, action game prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Ігрове поле"></canvas>
+<div id="tags3d"></div>
+
+<div id="hud" hidden>
+  <div id="hurt"></div><div id="aim"></div>
+  <div id="foe"><div class="row"><span>Тестовий противник</span><span id="foeN"></span></div><div class="bar"><i id="foeB"></i></div><div id="tags"></div></div>
+  <button id="exit" type="button">Вийти</button>
+  <div id="me"><ul id="team"></ul><div class="row"><span>Ти</span><span id="meN"></span></div><div class="bar"><i id="meB"></i></div></div>
+  <div id="charge" hidden><span id="chT"></span><div class="bar"><i id="chB"></i></div></div>
+  <div id="help" hidden><span id="helpT"></span><div class="bar"><i id="helpB"></i></div></div>
+  <div id="clickme" hidden>Клікни по полю, щоб керувати мишею</div>
+  <div id="rap" hidden></div>
+  <div id="stick"><i></i></div>
+  <div id="skills"><button class="sk" id="sA"></button><button class="sk" id="sQ"></button><button class="sk" id="sE"></button></div>
+  <button id="sF" type="button" hidden>Підняти</button>
+</div>
+
+<div id="menu">
+  <div id="panel">
+    <h1>Тестова арена</h1>
+    <p id="loading">Завантаження…</p>
+    <div id="chars" role="group" aria-label="Персонаж"></div>
+    <dl id="kit"></dl>
+    <div id="home">
+      <label for="name">Твоє ім’я</label><input id="name" maxlength="14" autocomplete="off" placeholder="Гравець">
+      <div class="btns"><button class="go" id="solo" type="button">Грати самому</button><button class="go alt" id="host" type="button">Створити гру</button></div>
+      <form id="joinF"><input id="joinC" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="Код гри" aria-label="Код гри"><button class="go alt" type="submit">Приєднатися</button></form>
+    </div>
+    <div id="lobby" hidden>
+      <div class="codeRow"><div><span>Код гри</span><strong id="code"></strong></div><button class="go alt" id="copy" type="button">Копіювати посилання</button></div>
+      <div class="row"><span>Гравці</span><span id="count"></span></div><ul id="roster"></ul>
+      <p id="wait">Бій почне головний гравець.</p>
+      <div class="btns"><button class="go" id="begin" type="button">Почати бій</button><button class="go alt" id="leave" type="button">Вийти</button></div>
+    </div>
+    <p id="note" role="status"></p>
+  </div>
+</div>
+<div id="end" hidden><h2 id="endT"></h2><p id="endP"></p><p id="endW">Чекаємо на рішення головного гравця.</p><div class="btns"><button class="go" id="again" type="button">Ще раз</button><button class="go alt" id="change" type="button"></button><button class="go alt" id="endX" type="button">Вийти</button></div></div>
+<div id="toasts" role="status"></div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/models.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/dummy.js"></script>
+<script src="js/chars.js"></script>
+<!-- персонажі: щоб додати нового, підключи його файл тут -->
+<script src="js/chars/hero1.js"></script>
+<script src="js/game.js"></script>
+<script src="js/net.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
