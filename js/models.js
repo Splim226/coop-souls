@@ -48,6 +48,16 @@ function makeHead(k){
     const ear=merge([[new T.TorusGeometry(.13,.042,8,20),M4([0,0,0],[0,0,0],[.72,1.12,1]),k.skin],[new T.SphereGeometry(.12,12,10),M4([0,0,-.02],[0,0,0],[.7,1.1,.35]),0xc98a70],[new T.SphereGeometry(.05,8,8),M4([-.03*s,-.14,0]),k.skin]]);
     const eo=mesh(ear,new T.MeshStandardMaterial({vertexColors:true,roughness:.65}),s*(k.w+.035),-.03,-.02,H);eo.rotation.y=s*1.15}
   return H}
+// Голова з намальованим обличчям: shape(d) — форма, paint(g) — риси на текстурі, вид спереду
+const FPX=465,FX=x=>512+x*FPX,FY=y=>(1.06-y)*FPX;
+function faceKit(g){return {X:FX,Y:FY,
+  blob(x,y,rx,ry,c,a){g.save();g.translate(FX(x),FY(y));g.scale(rx*FPX,ry*FPX);const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,c+a);q.addColorStop(1,c+'00');g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()},
+  path(P,close){g.beginPath();g.moveTo(FX(P[0][0]),FY(P[0][1]));for(const q of P.slice(1))q.length==6?g.bezierCurveTo(FX(q[0]),FY(q[1]),FX(q[2]),FY(q[3]),FX(q[4]),FY(q[5])):q.length==4?g.quadraticCurveTo(FX(q[0]),FY(q[1]),FX(q[2]),FY(q[3])):g.lineTo(FX(q[0]),FY(q[1]));if(close)g.closePath()}}}
+function paintedHead(shape,paint){
+  const N=150,g=new T.SphereGeometry(1,N,N),p=g.attributes.position,uv=g.attributes.uv,d=new T.Vector3();
+  for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const [x,y,z]=shape(d);p.setXYZ(i,x,y,z);const u=d.z<0?(Math.sign(x)||1)*max(.76,abs(x)):x;uv.setXY(i,FX(u)/1024,1-FY(y)/1024)}
+  g.computeVertexNormals();const n=g.attributes.normal;for(let j=0;j<=N;j++){const a=j*(N+1),b=a+N,v=new T.Vector3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)}
+  const H=new T.Group();mesh(g,new T.MeshStandardMaterial({map:canvasTex(1024,1024,paint),roughness:.58}),0,0,0,H);return H}
 const hairLine=a=>{const f=(cos(a)+1)/2;return f>.75?lerp(.12,.5,(f-.75)/.25):f>.4?lerp(.1,.16,(f-.4)/.35):lerp(-.42,.1,f/.4)}; // a=0 перед
 function hairCap(k,off,m){const g=new T.SphereGeometry(1,72,56),p=g.attributes.position,d=new T.Vector3();for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const h=headPoint(d,k),ln=hairLine(atan2(d.x,d.z)),s=lerp(.9,off,smooth(ln-.05,ln+.09,d.y));p.setXYZ(i,h[0]*s,h[1]*s,h[2]*s)}g.computeVertexNormals();return mesh(g,m)}
 function messyHair(k,o={}){ // o: cap, colors, front/side/back — де закінчуються пасма (від і до), lift — об'єм
@@ -113,7 +123,7 @@ function vmHand(side,parent,o){
   mesh(turn(loft([[-.03,.001,.001],[-.03,.027,.021],[.0,.028,.0205],[.03,.037,.0205],[.065,.043,.0185],[.09,.0425,.0145],[.1,.037,.0105],[.103,.001,.001]],{seg:30,rows:30})),sk,0,0,0,H);
   const th=mesh(new T.SphereGeometry(1,16,12),sk,-.026,-.011,-.03,H);th.scale.set(.018,.014,.03);th.rotation.y=.35;
   if(o.bare)mesh(turn(loft([[-.86,.001,.001],[-.85,.07,.07],[-.6,.085,.085],[-.42,.068,.066],[-.31,.074,.069],[-.22,.07,.062],[-.13,.052,.045],[-.06,.036,.029],[-.02,.03,.0225],[.012,.031,.0215],[.02,.024,.016]].map(q=>[q[0],...q.slice(1).map(x=>x*(q[0]<-.1?o.arm||1:1))]),{seg:36,rows:36})),sk,0,0,0,H); // голе передпліччя
-  else mesh(turn(loft([[-.36,.066,.066],[-.27,.063,.062],[-.17,.055,.052],[-.08,.045,.039],[-.025,.039,.032],[-.018,.035,.028]],{seg:36,rows:36,tile:.092,fold:(t,a)=>.035*sin(t*30+a*2)*t})),o.sleeve,0,0,0,H);
+  else mesh(turn(loft([[-.86,.001,.001],[-.85,.08,.08],[-.6,.085,.085],[-.4,.07,.07],[-.27,.063,.062],[-.17,.055,.052],[-.08,.045,.039],[-.025,.039,.032],[-.018,.035,.028]],{seg:36,rows:56,tile:.092,fold:(t,a)=>.035*sin(t*52+a*2)*t})),o.sleeve,0,0,0,H);
   if(!o.bare){const cf=mesh(new T.TorusGeometry(.034,.0075,10,30),mat(o.cuff),0,0,.02,H);cf.scale.set(1.08,.88,2.2)}
   const finger=(x,y,z,L,rad)=>{const j=[];let par=H;for(let i=0;i<L.length;i++){const g=new T.Group();if(i)g.position.z=-L[i-1];else g.position.set(x,y,z);par.add(g);const r=rad*(1-.09*i),c=mesh(new T.CapsuleGeometry(r,L[i],6,14),sk,0,0,-L[i]/2,g);c.rotation.x=PI/2;j.push(g);par=g}
     const n=mesh(new T.SphereGeometry(1,12,8),nail,0,rad*.56,-L[L.length-1]*.8,par);n.scale.set(rad*.62,rad*.36,rad*.85);const tip=new T.Object3D();tip.position.set(0,-rad*.7,-L[L.length-1]);par.add(tip);return {j,tip}};

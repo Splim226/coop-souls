@@ -17,3 +17,5 @@ const makeDummy=(()=>{
 // зірочки під час оглушення та кільце, коли діє «Фристайл»
 const makeStars=(()=>{const stars=new T.Group();const s=new T.Shape();for(let i=0;i<10;i++){const r=i%2?.045:.1,a=i/10*2*PI;s[i?'lineTo':'moveTo'](sin(a)*r,cos(a)*r)}const g=new T.ExtrudeGeometry(s,{depth:.03,bevelEnabled:false}),m=mat(0xffd23a,{emissive:0xffa000,emissiveIntensity:.7});for(let i=0;i<5;i++){const a=i/5*2*PI;mesh(g,m,sin(a)*.36,0,cos(a)*.36,stars)}return ()=>{const c=stars.clone();scene.add(c);return c}})();
 const makeDebuff=()=>{const debuff=new T.Mesh(new T.RingGeometry(.62,.78,48),new T.MeshBasicMaterial({color:0x7f9cf0,transparent:true,opacity:.85,side:T.DoubleSide,depthWrite:false}));debuff.rotation.x=-PI/2;scene.add(debuff);return debuff};
+// жовте кільце: ворог атакує повільніше
+const makeSlow=()=>{const m=new T.Mesh(new T.RingGeometry(.86,.96,48),new T.MeshBasicMaterial({color:0xf0b429,transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false}));m.rotation.x=-PI/2;m.visible=false;scene.add(m);return m};

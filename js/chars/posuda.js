@@ -1,7 +1,7 @@
 // ПОСУДА — підтримка (за фото): довге темне волосся, вільна чорна футболка, широкі чорні штани, шльопанці
 {
 const tee=mat(0x17171a,{roughness:.95}),teeTrim=mat(0x101012,{roughness:.95}),pants=mat(0x1c1c20,{roughness:.88});
-const K={skin:0xe9c0a9,shape,build:face};
+const K={skin:0xe9c0a9,shape,build:()=>face()};
 /* --- обличчя за фото: м'який овал, форма — тут, риси намальовано на текстурі (вид спереду) --- */
 function shape(d){
   let x=d.x*.705,y=d.y,z=d.z*.87;const f=smooth(.05,.5,d.z),lo=smooth(0,-1,y);
@@ -11,11 +11,9 @@ function shape(d){
     +.055*G(0,.04,.075,.18)+.085*G(0,-.15,.085,.13)+.125*G(0,-.262,.098,.082)+.06*G2(.095,-.285,.05,.046)
     +.03*G2(.42,-.2,.18,.17)+.055*G(0,-.53,.23,.13)+.034*G(0,-.485,.14,.036)+.05*G(0,-.575,.12,.04)-.022*G(0,-.665,.13,.04)+.17*G(0,-.93,.24,.2));
   return [x,y,z]}
-const PX=465,X=x=>512+x*PX,Y=y=>(1.06-y)*PX;
 function paint(g){
   g.fillStyle='#f0c5aa';g.fillRect(0,0,1024,1024);
-  const blob=(x,y,rx,ry,c,a)=>{g.save();g.translate(X(x),Y(y));g.scale(rx*PX,ry*PX);const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,c+a);q.addColorStop(1,c+'00');g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()};
-  const path=(P,close)=>{g.beginPath();g.moveTo(X(P[0][0]),Y(P[0][1]));for(const q of P.slice(1))q.length==6?g.bezierCurveTo(X(q[0]),Y(q[1]),X(q[2]),Y(q[3]),X(q[4]),Y(q[5])):q.length==4?g.quadraticCurveTo(X(q[0]),Y(q[1]),X(q[2]),Y(q[3])):g.lineTo(X(q[0]),Y(q[1]));if(close)g.closePath()};
+  const {X,Y,blob,path}=faceKit(g);
   for(const s of [-1,1]){blob(s*.42,-.24,.27,.2,'#e08a7c','70');blob(s*.25,.06,.2,.12,'#a86f5e','48');blob(s*.09,-.02,.06,.22,'#b57d68','40');blob(s*.62,-.55,.22,.4,'#c08a72','50')}
   blob(0,-.27,.12,.09,'#dd8c7c','58');blob(0,-.345,.13,.035,'#94594b','70');blob(0,-.675,.15,.045,'#b27562','60');blob(0,-.41,.035,.06,'#c58d79','50');blob(0,-.22,.028,.1,'#fff1e6','58');blob(0,.42,.4,.2,'#fbe3d3','50');
   for(const s of [-1,1]){
@@ -41,11 +39,7 @@ function paint(g){
   g.save();g.shadowBlur=10;g.shadowColor='#cf8276';g.fillStyle='#c57169';path(up,1);g.fill();g.fillStyle='#d5877d';path(low,1);g.fill();g.restore();
   blob(0,-.572,.075,.022,'#f3b7ae','90');blob(-.03,-.478,.04,.01,'#eab0a6','70');
   g.strokeStyle='#84403b';g.lineWidth=3.2;path([[-.178,-.532],[-.09,-.525,0,-.537],[.09,-.525,.178,-.532]]);g.stroke();for(const s of [-1,1])blob(s*.19,-.534,.026,.02,'#8a4a40','80')}
-function face(){
-  const N=150,g=new T.SphereGeometry(1,N,N),p=g.attributes.position,uv=g.attributes.uv,d=new T.Vector3();
-  for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const [x,y,z]=shape(d);p.setXYZ(i,x,y,z);const u=d.z<0?(Math.sign(x)||1)*.76:x;uv.setXY(i,X(u)/1024,1-Y(y)/1024)}
-  g.computeVertexNormals();const n=g.attributes.normal;for(let j=0;j<=N;j++){const a=j*(N+1),b=a+N,v=new T.Vector3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)}
-  const H=new T.Group();mesh(g,new T.MeshStandardMaterial({map:canvasTex(1024,1024,paint),roughness:.58}),0,0,0,H);return H}
+const face=()=>paintedHead(shape,paint);
 // пряме волосся з проділом: пасма лягають по голові й спадають на груди, плечі та спину
 function longHair(){
   const H=new T.Group(),list=[],cs=[0x3a2b22,0x30231b,0x45342a,0x281c16],d=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();

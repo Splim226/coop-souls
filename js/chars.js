@@ -8,6 +8,8 @@
      fists  на time секунд звичайна атака стає ударами кулаків по всіх ворогах перед тобою (dmg, rate — пауза між ударами, reach, arc)
      rolls  кидає союзнику їжу й лікує (count штук, heal за кожну, cd — після останньої)
      dance  союзник танцює time секунд: не атакує, але повністю лікується
+     lick   облизує тарілку: time секунд атакує в mult разів швидше
+     beer   випиває одну з count пляшок і time секунд бурмоче: вороги в radius атакують повільніше (slow), cd — після останньої
      shield щит собі й усім союзникам (shield, time)
    attack.style:'throw' — кидок рукою, 'sponge' — губка з лівої руки й тарілка в правій; без нього — постріл пальцями з шайби. charged можна не вказувати. */
 const CHARS=[],addChar=c=>CHARS.push(c),charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
@@ -25,6 +27,8 @@ const toastTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#f3e3c4';g.fillRect(0,0,
 toastTex.wrapS=toastTex.wrapT=T.RepeatWrapping;toastTex.repeat.set(10,10);toastTex.offset.set(.5,.5);
 const stewTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#8a5238';g.fillRect(0,0,w,h);for(let i=0;i<260;i++){g.fillStyle=['#b9776a','#a8604f','#c98f80','#7a4430','#d9b48a','#96573f'][i%6];g.beginPath();g.ellipse(rnd(0,w),rnd(34,h),rnd(9,32),rnd(5,14),rnd(0,3),0,7);g.fill()}for(let i=0;i<120;i++){g.strokeStyle='rgba(235,190,170,.35)';g.lineWidth=rnd(1,3);const x=rnd(0,w),y=rnd(34,h);g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd(-26,26),y+rnd(-8,8));g.stroke()}g.fillStyle='#e3c98d';g.fillRect(0,0,w,30);for(let i=0;i<40;i++){g.beginPath();g.ellipse(rnd(0,w),rnd(20,42),rnd(10,26),rnd(4,11),0,0,7);g.fill()}g.fillStyle='#2c2a1c';for(let i=0;i<5;i++){g.beginPath();g.ellipse(50+i*102,rnd(80,200),22,9,rnd(-1,1),0,7);g.fill()}for(let i=0;i<50;i++)g.fillRect(rnd(0,w),rnd(40,h),4,4)});
 const lidMat=mat(0xd6ab3c,{metalness:.65,roughness:.32}),glassMat=mat(0xeaf4f2,{roughness:.06,transparent:true,opacity:.24});
+const stainTex=canvasTex(512,512,(g,w)=>{g.clearRect(0,0,w,w);const c=w/2;for(let i=0;i<620;i++){const a=rnd(0,7),r=c*Math.sqrt(rnd())*.66;g.save();g.translate(c+sin(a)*r,c+cos(a)*r);g.rotate(rnd(-1,1)+.7);g.fillStyle=['#b4622a','#c98042','#9a4c1e','#d79a5c'][i%4]+['50','78','38'][i%3];g.beginPath();g.ellipse(0,0,rnd(4,34),rnd(1.5,7),0,0,7);g.fill();g.restore()}for(let i=0;i<90;i++){const a=rnd(0,7),r=c*rnd(.05,.93);g.fillStyle=['#6e2f14','#8a3b18','#2f4a22','#4d2210'][i%4];g.beginPath();g.ellipse(c+sin(a)*r,c+cos(a)*r,rnd(2,8),rnd(2,6),rnd(0,3),0,7);g.fill()}});
+const beerTex=canvasTex(1024,384,(g,w,h)=>{g.fillStyle='#f4f3ee';g.fillRect(0,0,w,h);g.fillStyle='#157a38';g.fillRect(0,0,w,34);g.fillRect(0,h-40,w,40);for(let k=0;k<2;k++){const x=256+k*512;g.fillStyle='#157a38';g.fillRect(x-170,120,340,88);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='900 78px Arial Black,Arial,sans-serif';g.fillText('ПИВО',x,167);g.fillStyle='#157a38';g.font='800 56px Arial,sans-serif';g.fillText('СВІТЛЕ',x,262);g.fillStyle='#d9a520';g.beginPath();g.moveTo(x-38,104);g.lineTo(x-32,56);g.lineTo(x+20,56);g.lineTo(x+24,104);g.fill();g.fillStyle='#fff8e2';g.beginPath();g.ellipse(x-6,56,32,13,0,0,7);g.fill();g.strokeStyle='#d9a520';g.lineWidth=7;g.beginPath();g.arc(x+26,80,14,-1.4,1.4);g.stroke()}g.fillStyle='#c9cdd2';for(let x=0;x<w;x+=26){const q=rnd(12,44);g.fillRect(x,h-40-q,20,q)}});
 const spongeTex=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#e02a26';g.fillRect(0,0,w,h);for(let i=0;i<170;i++){g.fillStyle=['#a51613','#b81b18','#f04a42'][i%3];g.beginPath();g.ellipse(rnd(0,w),rnd(0,h),rnd(1.5,5),rnd(1.5,4),0,0,7);g.fill()}});spongeTex.wrapS=spongeTex.wrapT=T.RepeatWrapping;spongeTex.repeat.set(14,14);
 // булочка: спіраль із корицею, глазур і патьоки — усе кольором вершин
 const rollGeo=(()=>{const A=54,N=22,P=[],C=[],I=[],c=new T.Color(),dough=new T.Color(0xd9923f),cin=new T.Color(0x6e3418),ice=new T.Color(0xfff3dc);
@@ -37,6 +41,15 @@ const ITEMS={
   sponge(){const G=new T.Group(),s=new T.Shape(),w=.033,h=.021,r=.007;s.moveTo(-w+r,-h);s.lineTo(w-r,-h);s.quadraticCurveTo(w,-h,w,-h+r);s.lineTo(w,h-r);s.quadraticCurveTo(w,h,w-r,h);s.lineTo(-w+r,h);s.quadraticCurveTo(-w,h,-w,h-r);s.lineTo(-w,-h+r);s.quadraticCurveTo(-w,-h,-w+r,-h);
     const b=(d,m,y)=>{const o=mesh(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2}),m,0,y,0,G);o.rotation.x=-PI/2};
     b(.017,new T.MeshStandardMaterial({map:spongeTex,roughness:.95}),-.008);b(.004,mat(0x8f1512,{roughness:1}),-.015);return G},
+  // зірка-сюрикен: два переплетені трикутники
+  star(){const G=new T.Group(),m=mat(0x1541c4,{metalness:.55,roughness:.28}),R=.046,L=[];for(const k of [0,1]){const s=new T.Shape(),h=new T.Path();for(let i=0;i<3;i++){const a=i*2*PI/3+k*PI,q=(o,r)=>o[i?'lineTo':'moveTo'](sin(a)*r,cos(a)*r);q(s,R);q(h,R*.62)}s.holes.push(h);L.push([new T.ExtrudeGeometry(s,{depth:.0035,bevelEnabled:true,bevelThickness:.0012,bevelSize:.0012,bevelSegments:2}),M4([0,k*.0012,0],[-PI/2,0,0])])}mesh(merge(L),m,0,0,0,G);return G},
+  // брудна тарілка; stain — матеріал плям, щоб вони зникали
+  dish(){const G=new T.Group(),v=[[0,0],[.045,0],[.05,.003],[.082,.013],[.087,.0145],[.086,.0175],[.05,.007],[.044,.004],[0,.004]].map(p=>new T.Vector2(...p));mesh(new T.LatheGeometry(v,48),mat(0xf4f2ee,{roughness:.2,side:T.DoubleSide}),0,0,0,G);
+    const g=new T.RingGeometry(.0005,.08,40,10),p=g.attributes.position;for(let i=0;i<p.count;i++){const r=hypot(p.getX(i),p.getY(i));p.setZ(i,(r<.044?.004:r<.05?lerp(.004,.007,(r-.044)/.006):lerp(.007,.0163,(r-.05)/.034))+.0008)}g.computeVertexNormals();
+    G.stain=new T.MeshStandardMaterial({map:stainTex,transparent:true,roughness:.5,depthWrite:false});mesh(g,G.stain,0,0,0,G).rotation.x=-PI/2;return G},
+  // велика коричнева пляшка пива із зеленою кришкою
+  beer(){const G=new T.Group(),g=loft([[-.165,.001,.001],[-.163,.03,.03],[-.155,.046,.046],[-.13,.053,.053],[-.11,.052,.052],[-.105,.054,.054],[.04,.054,.054],[.046,.05,.05],[.055,.055,.055],[.078,.053,.053],[.1,.044,.044],[.125,.028,.028],[.142,.0155,.0155],[.16,.0145,.0145]],{seg:40,rows:70,fold:(t,a,y)=>y<-.12?.1*sin(a*5)*smooth(-.12,-.15,y):0});mesh(g,mat(0x7a3410,{roughness:.12,transparent:true,opacity:.93}),0,0,0,G);
+    mesh(new T.CylinderGeometry(.0553,.0553,.13,44,1,true),new T.MeshStandardMaterial({map:beerTex,roughness:.45}),0,-.034,0,G);G.cap=mesh(new T.CylinderGeometry(.0185,.0185,.022,24),mat(0x15803a,{roughness:.4}),0,.168,0,G);return G},
   plate(){const G=new T.Group(),v=[[0,0],[.045,0],[.05,.003],[.082,.013],[.085,.014],[.084,.017],[.05,.007],[.044,.004],[0,.004]].map(p=>new T.Vector2(...p));mesh(new T.LatheGeometry(v,48),mat(0xf6f5f1,{roughness:.16,side:T.DoubleSide}),0,0,0,G);const r=mesh(new T.TorusGeometry(.074,.0014,6,48),mat(0x3b66b8,{roughness:.3}),0,.0135,0,G);r.rotation.x=PI/2;return G},
   roll(){const G=new T.Group();mesh(rollGeo,rollMat,0,-.018,0,G);return G},
   // деко з булочками; show(n) — скільки лишилось
@@ -64,10 +77,12 @@ function useVM(ch){
     vR.to({p:[0,0,0],r:[0,0,0],f:HF.pinch},1);v.pin=vR.pinch().clone();
     v.props=ch.props?.(vR,vL)||{};
     v.item=plain(ITEMS[ch.attack.item]());vR.G.add(v.item);
-    v.item.visible=false;if(ch.attack.style=='throw'){v.item.position.set(0,-.05,-.092);v.item.rotation.set(.1,.2,.15)}
+    v.item.visible=false;if(ch.attack.style=='throw'){v.item.position.set(0,-.05,-.092);v.item.rotation.set(.1,.2,.15)}if(ch.attack.item=='star'){v.item.position.set(-.03,-.012,-.14);v.item.rotation.set(1.05,0,.25);v.item.scale.setScalar(1.7)}
     if(ch.e.type=='shield'){v.jar=ITEMS.stew();plain(v.jar);v.jar.visible=false;g.add(v.jar)}
     if(ch.attack.style=='sponge'){vL.G.add(v.item);v.item.position.set(-.012,-.036,-.122);v.item.rotation.set(0,.12,0);v.item.scale.setScalar(1.5);v.plate=plain(ITEMS.plate());g.add(v.plate)}
     if(ch.q.type=='rolls'){v.tray=ITEMS.tray(ch.q.count);plain(v.tray);v.tray.visible=false;v.trayY=-.6;g.add(v.tray);v.roll=plain(ITEMS.roll());v.roll.visible=false;g.add(v.roll)}
+    if(ch.q.type=='lick'){v.dish=plain(ITEMS.dish());v.dish.visible=false;g.add(v.dish);v.tongue=plain(new T.Mesh(new T.SphereGeometry(1,20,14),mat(0xd9606a,{roughness:.3})));v.tongue.scale.set(.024,.009,.06);v.tongue.visible=false;g.add(v.tongue)}
+    if(ch.e.type=='beer'){v.beer=plain(ITEMS.beer());v.beer.visible=false;v.beer.cap.visible=false;g.add(v.beer)}
     g.visible=false;VMS[ch.id]=v}
   V=VMS[ch.id]}
 const qv=new T.Vector3(),qe=new T.Euler(),pinAt=(x,y,z,r)=>{qv.copy(V.pin).applyEuler(qe.set(...r));return [x-qv.x,y-qv.y,z-qv.z]};
