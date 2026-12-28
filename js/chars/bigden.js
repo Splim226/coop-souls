@@ -1,4 +1,4 @@
-// БІГ ДЕН (за фото): великий, у капелюсі, темній куртці з синім коміром і флісці з візерунком
+// БІГ ДЕН (за фото): великий, у капелюсі з чорними пасмами, темній куртці з синім коміром і флісці з візерунком
 {
 /* --- обличчя: форма тут, риси намальовано на текстурі (вид спереду) --- */
 function shape(d){
@@ -40,6 +40,15 @@ function hat(){const H=new T.Group(),m=mat(0x47464c,{roughness:.96}),b=mat(0x1d1
   const g=new T.RingGeometry(.78,1.42,72,8),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),r=hypot(x,y),a=atan2(x,y),q=clamp((r-.9)/.52);p.setXYZ(i,x*.98,.42+.17*q*q*(.55+.45*sin(a)**2)-.02*q,y*1.04)}g.computeVertexNormals();const br=mesh(g,mat(0x47464c,{roughness:.96,side:T.DoubleSide}),0,0,0,H);br.castShadow=true;
   const e=[];for(let i=0;i<=72;i++){const a=i/72*2*PI;e.push(new T.Vector3(sin(a)*1.42*.98,.42+.17*(.55+.45*sin(a)**2)-.02,cos(a)*1.42*1.04))}mesh(new T.TubeGeometry(new T.CatmullRomCurve3(e,true),96,.022,6,true),b,0,0,0,H);
   mesh(loft([[.43,.945,1.035],[.6,.965,1.055]],{seg:48,rows:4}),b,0,0,0,H);H.rotation.x=-.1;H.position.y=.06;return H}
+// чорні пасма, що звисають з-під капелюха: косичка зі срібною ниткою, донизу — кучері
+function locks(){const H=new T.Group();H.L=[];
+  for(const s of [-1,1]){const G=new T.Group(),top=new T.Vector3(s*.95,.42,.12),c=new T.CatmullRomCurve3([[0,0,0],[.05,-.8,.1],[.1,-1.5,.42],[.06,-2.1,1.08],[.02,-2.7,1.42],[-.02,-3.35,1.52]].map(q=>new T.Vector3(s*q[0],q[1],q[2]))),L=[],X=new T.Vector3(1,0,0),Z=new T.Vector3(0,.3,1).normalize();
+    const tube=(t0,t1,n,r,col,off)=>{const P=[];for(let i=0;i<=n;i++){const t=lerp(t0,t1,i/n),[a,q]=off(t,i/n);P.push(c.getPoint(t).addScaledVector(X,sin(a)*q).addScaledVector(Z,cos(a)*q))}L.push([new T.TubeGeometry(new T.CatmullRomCurve3(P),n,r,5),null,col])};
+    for(let k=0;k<3;k++)tube(0,.8,70,.047,[0x17130f,0x211a15,0x120f0c][k],t=>[t*46+k*2.094,.04]);
+    tube(0,.82,90,.011,0xd9dce2,t=>[t*46+1,.088]);
+    for(let i=0;i<46;i++){const t0=rnd(.52,.84),a=rnd(0,7),w=rnd(5,11),R=rnd(.06,.2);tube(t0,min(1,t0+rnd(.12,.26)),16,rnd(.012,.024),[0x17130f,0x241c16,0x0f0c0a][i%3],(t,q)=>[a+q*w,R*smooth(0,.45,q)+.03])}
+    mesh(merge(L),new T.MeshStandardMaterial({vertexColors:true,roughness:.55}),0,0,0,G);G.position.copy(top);H.add(G);H.L.push(G)}
+  return H}
 /* --- одяг --- */
 const TR=[[-.17,.001,.001],[-.17,.27,.215],[-.13,.283,.232,.01],[-.03,.288,.24,.022],[.08,.285,.236,.024],[.2,.288,.228,.018],[.32,.296,.216,.008],[.42,.298,.196,0],[.48,.28,.172,-.006],[.53,.21,.145,-.01],[.558,.14,.122,-.006],[.566,.12,.11,-.002]];
 const fleece=(g,x,y,w,h)=>{g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#b8a486';g.fillRect(x,y,w,h);for(let i=0;i<260;i++){g.fillStyle=['#8c6f52','#d6c6a8','#6e563f','#a48a68'][i%4]+'90';g.beginPath();g.ellipse(x+rnd(0,w),y+rnd(0,h),rnd(3,13),rnd(2,7),rnd(0,3),0,7);g.fill()}
@@ -60,7 +69,7 @@ addChar({
     lines:['Ик!.. слхай сюди, я тбе щас шо скжу…','Бллрм… та я ж не пв… не пивний!','Ммгх… а де моя трлка?.. ик!','Пцани… я вас так цей… лблю…']},
   hands:{skin:K.skin,sleeve:navy,cuff:0x1c212d},
   body(){
-    const hair=messyHair(K,{cap:0x6d5239,colors:[0x8a6b4b,0x75593d,0x9a7a57,0x654b33],front:[.36,.52],side:[.05,.3],back:[-.35,.0],lift:.3});hair.add(hat());
+    const hair=messyHair(K,{cap:0x6d5239,colors:[0x8a6b4b,0x75593d,0x9a7a57,0x654b33],front:[.36,.52],side:[.05,.3],back:[-.35,.0],lift:.3});const lk=locks();hair.add(hat(),lk);
     const h=human({k:K,hair,torso:TR,fold:(t,a,y)=>.014*sin(a*6+y*30)*smooth(.35,-.1,y+0||0)*(abs(a)>.7?1:0),top:jacket,sleeve:navy,trim:mat(0x1c212d),pants:mat(0x23262e,{roughness:.92}),
       pelvis:[[-.2,.001,.001],[-.19,.13,.12],[-.13,.225,.18],[-.04,.245,.195,.006],[.03,.24,.19,.01],[.05,.001,.001]],
       neck:[[.48,.12,.115,-.006],[.56,.108,.11,0],[.62,.102,.106,.004],[.7,.096,.1,.01],[.77,.08,.088,.012]],collar:[.552,.128,-.002,.9],headY:.63,headS:.148,
@@ -71,7 +80,7 @@ addChar({
     const co=mesh(loft([[.52,.162,.138,-.01],[.555,.144,.13,-.004],[.59,.137,.13,.0],[.602,.14,.133,.0]],{seg:40,rows:14,fold:(t,a)=>.02*sin(a*3+1)}),fl,0,0,0,h.spine);co.rotation.x=.1;
     const st=ITEMS.star(),di=ITEMS.dish(),be=ITEMS.beer(),hd=h.neck.children[0];st.position.set(.04,-.11,.02);st.rotation.set(0,0,PI/2-.2);st.scale.setScalar(1.3);h.J.aR.h.add(st);
     di.position.set(.09,-.15,.02);di.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(.1,.5,.86).normalize());di.scale.setScalar(1.25);h.J.aR.h.add(di);be.position.set(-.02,-.12,.1);be.rotation.set(1.75,0,0);be.scale.setScalar(.85);h.J.aR.h.add(be);
-    h.show=p=>{const a=p.act;st.visible=!(a=='throw'&&p.fired)&&a!='lick'&&a!='beer'&&!(p.dance>0);di.visible=a=='lick';di.stain.opacity=a=='lick'?clamp(1.05-p.t):1;be.visible=a=='beer';hd.tongue.visible=a=='lick'&&p.t>.2;hd.tongue.position.y=-.6+.06*sin(p.t*16);hd.cig.visible=a!='lick'&&a!='beer'};
+    h.show=p=>{const a=p.act;lk.L.forEach((g,i)=>{const w=min(1,p.speed/4);g.rotation.set(-.03-.07*w*abs(sin(p.step)),0,(.02+.05*w)*sin(S.time*1.6+p.step+i*.8))});st.visible=!(a=='throw'&&p.fired)&&a!='lick'&&a!='beer'&&!(p.dance>0);di.visible=a=='lick';di.stain.opacity=a=='lick'?clamp(1.05-p.t):1;be.visible=a=='beer';hd.tongue.visible=a=='lick'&&p.t>.2;hd.tongue.position.y=-.6+.06*sin(p.t*16);hd.cig.visible=a!='lick'&&a!='beer'};
     return h}
 });
 }
