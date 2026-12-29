@@ -119,7 +119,7 @@ const pouchGeo=(()=>{const g=new T.SphereGeometry(1,20,14),p=g.attributes.positi
 const pouchMat=mat(0xfbf8f0,{roughness:.8}),makePouch=()=>new T.Mesh(pouchGeo,pouchMat);
 function vmHand(side,parent,o){
   const G=new T.Group(),H=new T.Group();parent.add(G);G.add(H);H.scale.x=side; // side: 1 права, -1 ліва
-  const sk=mat(o.skin,{roughness:.6}),nail=mat(0xf3cdbb,{roughness:.35}),turn=g=>g.rotateX(-PI/2);
+  const sk=mat(o.skin,{roughness:.6}),nail=mat(o.nail??0xf3cdbb,{roughness:.35}),turn=g=>g.rotateX(-PI/2);
   mesh(turn(loft([[-.03,.001,.001],[-.03,.027,.021],[.0,.028,.0205],[.03,.037,.0205],[.065,.043,.0185],[.09,.0425,.0145],[.1,.037,.0105],[.103,.001,.001]],{seg:30,rows:30})),sk,0,0,0,H);
   const th=mesh(new T.SphereGeometry(1,16,12),sk,-.026,-.011,-.03,H);th.scale.set(.018,.014,.03);th.rotation.y=.35;
   if(o.bare)mesh(turn(loft([[-.86,.001,.001],[-.85,.07,.07],[-.6,.085,.085],[-.42,.068,.066],[-.31,.074,.069],[-.22,.07,.062],[-.13,.052,.045],[-.06,.036,.029],[-.02,.03,.0225],[.012,.031,.0215],[.02,.024,.016]].map(q=>[q[0],...q.slice(1).map(x=>x*(q[0]<-.1?o.arm||1:1))]),{seg:36,rows:36})),sk,0,0,0,H); // голе передпліччя

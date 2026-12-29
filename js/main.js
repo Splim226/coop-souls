@@ -5,6 +5,9 @@ const ICON={
   sword:'<path d="M40 5 36 18 19 34l-5-5L30 12z" fill="#d8d2cc" stroke="#7c746e" stroke-width="1.4"/><path d="M38 7 17 31" stroke="#8f8780" stroke-width="1.6"/><path d="M10 24q0 6 4 9t10 5" fill="none" stroke="#b9b2ac" stroke-width="4" stroke-linecap="round"/><path d="m14 34-7 7" stroke="#c4121c" stroke-width="5" stroke-linecap="round"/><circle cx="16" cy="32" r="4.2" fill="#e01522"/>',
   shieldh:'<path d="M24 4q7 6 17 7 1 23-17 34Q6 34 7 11q10-1 17-7z" fill="#a80d14" stroke="#cfc8c2" stroke-width="3.4" stroke-linejoin="round"/><path d="M24 35C10 25 13 15 19 15q4 0 5 4 1-4 5-4c6 0 9 10-5 20z" fill="#f0202c" stroke="#ece6e0" stroke-width="1.6"/>',
   wheel:'<circle cx="24" cy="24" r="17" fill="#17191f" stroke="#3a3f4c" stroke-width="7"/><path d="M8 30a17 17 0 0 0 32 0" fill="none" stroke="#ff9d1c" stroke-width="7"/><path d="M24 24 33 11" stroke="#b7ee3a" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="3.4" fill="#b7ee3a"/>',
+  pistol:'<path d="M5 12h36q2 0 2 2v7h-5l-3 3 5 16H27l-5-14h-8v-4H5z" fill="#3a3e46" stroke="#aeb4bf" stroke-width="2" stroke-linejoin="round"/><path d="M6 17h36M33 12v5M37 12v5" stroke="#aeb4bf" stroke-width="1.6"/>',
+  rpg:'<path d="m18 22 16 16" stroke="#8a4a22" stroke-width="7"/><path d="m33 37 8 6 2-2-6-8z" fill="#5b616c"/><path d="M4 4q10 0 14 7l5 9-3 3-9-5Q4 14 4 4z" fill="#8a9250" stroke="#d2d8a0" stroke-width="1.4"/><path d="m19 21 6 6" stroke="#5b616c" stroke-width="6"/><path d="m24 31-5 6" stroke="#8a4a22" stroke-width="4" stroke-linecap="round"/>',
+  aura:'<circle cx="24" cy="24" r="19" fill="#c79bff33" stroke="#c79bff" stroke-width="2.4" stroke-dasharray="5 4"/><circle cx="26" cy="11" r="4.4" fill="#fff6ea"/><path d="m12 13 9 6 7-1 8-7M23 19l-1 9-7 9M22 28l8 3 1 8" fill="none" stroke="#fff6ea" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
   star:'<path d="M24 5 40.5 33.5h-33zM24 43 7.5 14.5h33z" fill="none" stroke="#4f7dff" stroke-width="4.5" stroke-linejoin="round"/>',
   dish:'<circle cx="24" cy="24" r="19" fill="#f4f2ee"/><circle cx="24" cy="24" r="12" fill="#fff" stroke="#d5d0c6" stroke-width="1.5"/><g fill="#b4622a"><ellipse cx="21" cy="21" rx="6" ry="3" transform="rotate(-30 21 21)"/><ellipse cx="28" cy="27" rx="5" ry="2.4" transform="rotate(-30 28 27)"/><circle cx="19" cy="29" r="1.8"/><circle cx="30" cy="18" r="1.6"/><circle cx="38" cy="22" r="1.3"/></g>',
   beer:'<rect x="20" y="3" width="8" height="5" rx="1.5" fill="#1fa04c"/><path d="M21 9h6q0 6 5 10 2 2 2 5v17q0 4-4 4H18q-4 0-4-4V24q0-3 2-5 5-4 5-10z" fill="#9a4a1a"/><rect x="14" y="25" width="20" height="13" fill="#f4f3ee"/><rect x="14" y="29" width="20" height="5" fill="#157a38"/>',
@@ -31,7 +34,7 @@ const ui={
   // картки персонажів
   chars(){const box=$('chars');box.replaceChildren(...CHARS.map(c=>{const b=el('button','ch');b.type='button';b.dataset.id=c.id;b.setAttribute('aria-pressed',c.id===P.ch.id);b.append(el('b','',c.name));b.onclick=()=>pick(c.id);return b}));
     const c=P.ch;
-    const d=s=>s.type=='block'?`блок ${s.time} с, потім перезарядка ${s.rest} с`:s.type=='wheel'?`ворог, на якого дивишся, зникає назавжди. ${Math.round(s.chance*100)}%: +${s.bonus} урону на ${s.hits} удари; інакше до −${max(...s.lose)} здоров’я`:s.type=='lick'?`×${s.mult} швидкість атаки, ${s.time} с`:s.type=='beer'?`${s.count} пляшки, діє ${s.time} с`:s.type=='rolls'?`+${s.heal} здоров’я, ${s.count} штук`:s.type=='dance'?`повне здоров’я за ${s.time} с`:s.type=='fists'?`${num(s.dmg)} урону кожному, ${s.time} с`:s.dmg?`${num(s.dmg)} урону`:s.bonus?`+${Math.round(s.bonus*100)}% урону, ${s.time} с`:s.shield?`щит ${s.shield} на ${s.time} с`:'';
+    const d=s=>s.type=='rpg'?`${s.dmg} урону по області`:s.type=='duel'?`виграш: ${s.win} урону ворогу; програш: −${s.lose} здоров’я`:s.type=='block'?`блок ${s.time} с, потім перезарядка ${s.rest} с`:s.type=='wheel'?`ворог, на якого дивишся, зникає назавжди. ${Math.round(s.chance*100)}%: +${s.bonus} урону на ${s.hits} удари; інакше до −${max(...s.lose)} здоров’я`:s.type=='lick'?`×${s.mult} швидкість атаки, ${s.time} с`:s.type=='beer'?`${s.count} пляшки, діє ${s.time} с`:s.type=='rolls'?`+${s.heal} здоров’я, ${s.count} штук`:s.type=='dance'?`повне здоров’я за ${s.time} с`:s.type=='fists'?`${num(s.dmg)} урону кожному, ${s.time} с`:s.dmg?`${num(s.dmg)} урону`:s.bonus?`+${Math.round(s.bonus*100)}% урону, ${s.time} с`:s.shield?`щит ${s.shield} на ${s.time} с`:'';
     $('kit').replaceChildren(...[[touch?'Дотик':'ЛКМ',c.attack],...(c.charged?[[num(c.charged.charge)+' с',c.charged]]:[]),[touch?'Скіл':'Q',c.q],[touch?'Скіл':'E',c.e]].flatMap(([k,s])=>{const dd=el('dd');dd.append(el('b','',s.name),` ${s.about}. `,el('em','',d(s)+(s.stun?`, оглушення ${num(s.stun)} с`:'')));return [el('dt','',k),dd]}))},
   lobby(){if(S.mode!='lobby')return;const L=all(),h=S.host;$('roster').replaceChildren(...Array.from({length:CFG.maxPlayers},(_,i)=>{const p=L[i],li=el('li',p?(p===P?'me':''):'free');li.append(el('b','',p?p.name:'Вільне місце'),el('span','',p?p.ch.name+(p.id===0?' · головний':''):''));return li}));
     put('count',`${L.length} з ${CFG.maxPlayers}`);$('begin').hidden=!h;$('wait').hidden=h;put('begin',L.length>1?'Почати бій':'Почати без друзів')},
@@ -54,13 +57,13 @@ const ui={
   end(){$('end').hidden=false;$('hud').hidden=true;put('endT',S.win?'Перемога':'Поразка');put('endP',S.win?(ES.length>1?'Усі вороги переможені.':`${CFG.enemy.name} переможений.`):ES.length>1?`Живих ворогів лишилось: ${ES.filter(live).length} з ${ES.length}.`:`У ворога лишилось ${num(E.hp)} здоров’я.`);const h=S.host;$('again').hidden=$('change').hidden=!h;$('endW').hidden=h;put('change',Net.role=='host'?'До лобі':'Змінити персонажа');document.exitPointerLock?.();if(h)$('again').focus()}
 };
 function pick(id){setChar(P,id);store.set('char',id);ui.chars();if(Net.role=='guest')Net.send(Net.host?.ev,{t:'char',ch:id});else if(Net.role=='host')Net.sync();ui.lobby()}
-function toLobby(){S.mode='lobby';clearField();ui.show('lobby')}
+function toLobby(){endDuel();S.mode='lobby';clearField();ui.show('lobby')}
 function clearField(){clearRolls();heals.length=spins.length=0;for(const s of shots)scene.remove(s.o);shots.length=hShots.length=0;for(const p of all()){freshPL(p);p.pos.y=0;ghost(p.body,false)}if(V)V.g.visible=false;menuRy=.35;document.exitPointerLock?.()}
-function toMenu(){const {name,ch}=P;for(const p of all())dropPL(p.id);P=addPL(0,name,ch.id);S.mode='menu';clearField();ui.show('menu');ui.chars()}
+function toMenu(){endDuel();const {name,ch}=P;for(const p of all())dropPL(p.id);P=addPL(0,name,ch.id);S.mode='menu';clearField();ui.show('menu');ui.chars()}
 function leave(){Net.close();toMenu();ui.note('')}
 
 /* --- керування --- */
-const turn=(dx,dy,k)=>{if(S.mode=='menu'||S.mode=='lobby'){menuRy+=dx*.01;return}S.yaw-=dx*k;S.pitch=clamp(S.pitch+dy*k,-1.1,1.2)};
+const turn=(dx,dy,k)=>{if(S.mode=='menu'||S.mode=='lobby'){menuRy+=dx*.01;return}if(S.duel)return;S.yaw-=dx*k;S.pitch=clamp(S.pitch+dy*k,-1.1,1.2)};
 function lock(){if(touch||S.noLock||locked())return;try{const p=cv.requestPointerLock?.();if(!cv.requestPointerLock)S.noLock=true;p?.catch?.(()=>{})}catch{S.noLock=true}}
 let lockFails=0;document.addEventListener('pointerlockerror',()=>{if(S.clicked&&++lockFails>=2)S.noLock=true});document.addEventListener('pointerlockchange',()=>{if(locked())lockFails=0;else{P.charge=-1;P.held=false}});
 const typing=e=>/^(INPUT|TEXTAREA)$/.test(e.target.tagName);
@@ -68,7 +71,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||typing(e))return;if(/^(A
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code=='Space'&&S.mode=='play')releaseA()});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;P.charge=-1;P.held=false;stick.x=stick.y=0;stick.id=null});
 addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('pointerdown',e=>{audio();if(e.pointerType=='mouse'&&S.mode=='play'&&e.button==0){if(!locked()&&!S.noLock){S.clicked=true;lock();return}pressA();return}if(drag.on)return;Object.assign(drag,{on:true,id:e.pointerId,x:e.clientX,y:e.clientY})});
+cv.addEventListener('pointerdown',e=>{audio();if(duelMe()&&S.mode=='play'&&e.pointerType=='mouse'&&!locked()){judge();return}if(e.pointerType=='mouse'&&S.mode=='play'&&e.button==0){if(!locked()&&!S.noLock){S.clicked=true;lock();return}pressA();return}if(S.duel&&S.mode=='play'){judge();return}if(drag.on)return;Object.assign(drag,{on:true,id:e.pointerId,x:e.clientX,y:e.clientY})});
 addEventListener('pointermove',e=>{if(locked())return turn(e.movementX,e.movementY,.0024);if(drag.on&&e.pointerId===drag.id){turn(e.clientX-drag.x,e.clientY-drag.y,.006);drag.x=e.clientX;drag.y=e.clientY}});
 const up=e=>{if(drag.id===e.pointerId){drag.on=false;drag.id=null}if(e.pointerType=='mouse'&&e.button==0&&P.held)releaseA()};addEventListener('pointerup',up);addEventListener('pointercancel',up);
 {const a=$('sA');a.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType!='mouse')a.setPointerCapture(e.pointerId);pressA()});for(const n of ['pointerup','pointercancel'])a.addEventListener(n,e=>{if(e.pointerType!='mouse')releaseA()});
@@ -96,13 +99,13 @@ function wheelTick(dt){const w=S.wh,b=$('wheel');if(w&&(S.mode!='play'&&!(S.mode
   const q=clamp(w.t/WHEEL.spin),a=(w.f??0)+1800*(1-(1-q)**3);$('whP').setAttribute('transform',`rotate(${a.toFixed(1)} 60 60)`);
   if(w.end&&!w.dn){w.dn=1;b.className=w.end.win?'win':'lose'}put('whN',w.end?(w.end.win?'+'+P.ch.e.bonus:'−'+num(w.end.d)):Math.round(c*100)+'%');put('whT',w.end?(w.end.win?`урону, ударів: ${w.end.n}`:'здоров’я'):'шанс')}
 function editTick(){const on=dancing();document.body.classList.toggle('edit',on);if(on)$('edit').style.setProperty('--b',calm?.35:((1-(P.danceN-P.dance)*BPM/60%1)**2).toFixed(2))}
-function step(dt){S.time+=dt;if(S.mode=='play')focusFoe();
+function step(dt){S.time+=dt;if(S.mode=='play'&&!S.duel)focusFoe();duelTick(dt);
   for(const p of all())if(p===P)localTick(dt);else remoteTick(p,dt);
   let db=0;for(const p of all())if(p.rap>0)db=max(db,p.ch.e.bonus);for(const e of ES)e.db=db;auraTick();
   const field=S.mode=='play'||S.mode=='over';
   if(field){if(S.host)hostTick(dt);else for(const e of ES){const g=e.buf.get();if(g){e.pos.set(g[0],0,g[2]);e.ry=g[3]}}for(const e of ES)enemyPose(e,dt)}else ES.forEach(hideEnemy);
   handsTick(dt);fxTick(dt);cameraTick(dt);cam.updateMatrixWorld();
-  if(S.mode=='play')ui.hud();if(S.mode=='over'){S.overT+=dt;if(S.overT>1.5&&$('end').hidden)ui.end()}ui.tags();editTick();wheelTick(dt);Net.tick(dt)}
+  if(S.mode=='play')ui.hud();if(S.mode=='over'){S.overT+=dt;if(S.overT>1.5&&$('end').hidden)ui.end()}ui.tags();editTick();wheelTick(dt);duelUI();Net.tick(dt)}
 let last=performance.now();const advance=()=>{const n=performance.now();let d=clamp((n-last)/1000,0,.5);last=n;while(d>0){const q=min(d,.05);step(q);d-=q}};
 function frame(){requestAnimationFrame(frame);advance();R.render(scene,cam)}
 // коли вкладка згорнута, браузер зупиняє кадри; таймер у Worker не дає грі завмерти для інших

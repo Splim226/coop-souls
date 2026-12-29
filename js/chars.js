@@ -12,8 +12,10 @@
      beer   випиває одну з count пляшок і time секунд бурмоче: вороги в radius атакують повільніше (slow), cd — після останньої
      block  time секунд блокує весь урон, бити не можна (cd = time + rest)
      wheel  забирає ворога поруч (він зникає назавжди) і крутить колесо: з імовірністю chance наступні hits ударів отримують +bonus, інакше урон собі з lose (range)
+     rpg    ракета: вибух завдає dmg усім ворогам у radius
+     duel   аура батл (js/duel.js): ритм-гра з ворогом; виграш — win урону йому, програш — lose собі (не вбиває)
      shield щит собі й усім союзникам (shield, time)
-   attack.style:'throw' — кидок рукою, 'sponge' — губка з лівої руки й тарілка в правій, 'sword' — ближній удар (reach, arc); без нього — постріл пальцями з шайби. charged можна не вказувати. */
+   attack.style:'throw' — кидок рукою, 'sponge' — губка з лівої руки й тарілка в правій, 'sword' — ближній удар (reach, arc), 'gun' — пістолет; без нього — постріл пальцями з шайби. charged можна не вказувати. */
 const CHARS=[],addChar=c=>CHARS.push(c),charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 
 // тіла з уже зіграних матчів використовуються повторно, щоб не будувати їх знову
@@ -72,6 +74,21 @@ const ITEMS={
   shield:(h=.4)=>artItem('shield',h,.6,h*.03),
   // початок координат — у руків'ї, лезо вгору
   sword(h=.8){const G=new T.Group(),a=artItem('sword',h,.115,h*.009);a.rotation.z=PI;a.position.y=h*.36;G.add(a);return G},
+  // пістолет за фото: дуло вздовж -z, початок координат — у руків'ї
+  glock(){const G=new T.Group(),k=.186/502,sh=P=>{const s=new T.Shape();P.forEach(([x,y],i)=>s[i?'lineTo':'moveTo'](-(x-478)*k,-(y-235)*k));return s},ex=(s,w,m)=>{const g=new T.ExtrudeGeometry(s,{depth:w,bevelEnabled:true,bevelThickness:.0016,bevelSize:.0014,bevelSegments:2});g.translate(0,0,-w/2);g.rotateY(PI/2);return mesh(g,m,0,0,0,G)};
+    const sl=mat(0x2a2b2e,{roughness:.38,metalness:.35}),fr=mat(0x1f2227,{roughness:.75}),dk=mat(0x0e0f11,{roughness:.6});
+    const s=sh([[47,92],[47,133],[222,138],[231,150],[228,212],[238,219],[352,217],[372,206],[392,232],[436,372],[440,382],[592,380],[596,340],[560,262],[513,185],[516,140],[553,120],[550,96]]),h=new T.Path();[[247,150],[243,203],[330,204],[352,190],[360,165],[345,143]].forEach(([x,y],i)=>h[i?'lineTo':'moveTo'](-(x-478)*k,-(y-235)*k));s.holes.push(h);ex(s,.022,fr);
+    ex(sh([[50,37],[47,60],[47,92],[550,94],[551,40],[546,36]]),.0225,sl);ex(sh([[440,383],[440,391],[556,391],[557,383]]),.019,dk);
+    const b=(x,y,w,hh,d,m)=>mesh(new T.BoxGeometry(w,hh,d),m,0,-(y-235)*k,(x-478)*k,G);b(68,32,.004,.004,.006,dk);b(518,31,.013,.005,.006,dk);for(let i=0;i<7;i++)b(438+i*15,66,.0265,.017,.0016,dk);b(335,172,.006,.02,.005,dk).rotation.x=.25;b(405,103,.027,.004,.012,dk);
+    const m=mesh(new T.CylinderGeometry(.0062,.0062,.003,16),dk,0,(235-62)*k,(46-478)*k,G);m.rotation.x=PI/2;return G},
+  bullet(){const g=new T.CapsuleGeometry(.009,.3,4,8);g.rotateX(PI/2);const G=new T.Group();G.add(new T.Mesh(g,new T.MeshBasicMaterial({color:0xffd98a})));return G},
+  // граната РПГ: ніс уздовж -z, початок — біля дула
+  rocket(){const G=new T.Group(),o=mat(0x767d42,{roughness:.55}),v=[[0,.35],[.009,.345],[.011,.31],[.017,.3],[.037,.21],[.0425,.165],[.04,.13],[.026,.06],[.017,.02],[.017,0],[0,0]].map(p=>new T.Vector2(...p)),g=new T.LatheGeometry(v,28);g.rotateX(-PI/2);mesh(g,o,0,0,0,G);return G},
+  rpg(){const G=new T.Group(),bl=mat(0x2b2d31,{roughness:.45,metalness:.3}),wd=mat(0x8a4a22,{roughness:.5}),cyl=(z0,z1,r0,r1,m)=>{const g=new T.CylinderGeometry(r1,r0,z1-z0,26);g.rotateX(PI/2);return mesh(g,m,0,0,(z0+z1)/2,G)};
+    cyl(-.42,.02,.0205,.0205,bl);cyl(.0,.05,.024,.031,bl);cyl(.05,.36,.032,.032,wd);cyl(.36,.4,.031,.024,wd);cyl(.4,.5,.022,.046,bl);cyl(.5,.512,.052,.052,bl);for(const z of [.06,.24,.35])cyl(z,z+.008,.0335,.0335,bl);cyl(-.42,-.4,.024,.024,bl);
+    const b=(w,h,d,m,y,z,rx=0)=>{const q=mesh(new T.BoxGeometry(w,h,d),m,0,y,z,G);q.rotation.x=rx;return q};b(.022,.035,.1,bl,-.034,-.16);b(.024,.075,.034,wd,-.085,-.14,.12);b(.026,.085,.036,wd,-.066,.01);b(.018,.02,.07,bl,.028,-.33);G.sight=b(.018,.022,.075,bl,.03,-.02);
+    const t=mesh(new T.TorusGeometry(.02,.003,6,16,PI),bl,0,-.052,-.19,G);t.rotation.set(0,PI/2,PI);
+    G.rocket=ITEMS.rocket();G.rocket.position.z=-.42;G.add(G.rocket);return G},
   plate(){const G=new T.Group(),v=[[0,0],[.045,0],[.05,.003],[.082,.013],[.085,.014],[.084,.017],[.05,.007],[.044,.004],[0,.004]].map(p=>new T.Vector2(...p));mesh(new T.LatheGeometry(v,48),mat(0xf6f5f1,{roughness:.16,side:T.DoubleSide}),0,0,0,G);const r=mesh(new T.TorusGeometry(.074,.0014,6,48),mat(0x3b66b8,{roughness:.3}),0,.0135,0,G);r.rotation.x=PI/2;return G},
   roll(){const G=new T.Group();mesh(rollGeo,rollMat,0,-.018,0,G);return G},
   // деко з булочками; show(n) — скільки лишилось
@@ -106,6 +123,7 @@ function useVM(ch){
     if(ch.q.type=='lick'){v.dish=plain(ITEMS.dish());v.dish.visible=false;g.add(v.dish);v.tongue=plain(new T.Mesh(new T.SphereGeometry(1,20,14),mat(0xd9606a,{roughness:.3})));v.tongue.scale.set(.024,.009,.06);v.tongue.visible=false;g.add(v.tongue)}
     if(ch.e.type=='beer'){v.beer=plain(ITEMS.beer());v.beer.visible=false;v.beer.cap.visible=false;g.add(v.beer)}
     if(ch.attack.style=='sword'){v.item.position.set(0,-.032,-.078);const y=new T.Vector3(-.72,0,-.69).normalize(),z=new T.Vector3(-.69,0,.72).normalize();v.item.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(z),y,z));v.shield=new T.Group();{const s=plain(ITEMS.shield(.34));s.rotation.y=PI;v.shield.add(s)}v.shield.position.set(-.3,-.4,-.45);g.add(v.shield)}
+    if(ch.attack.style=='gun'){vR.G.remove(v.item);v.item=plain(ITEMS.glock());vR.G.add(v.item);v.item.scale.setScalar(1.12);v.item.position.set(-.004,-.036,-.08);v.item.rotation.set(0,0,PI/2);v.flash=plain(new T.Mesh(new T.IcosahedronGeometry(.035,0),new T.MeshBasicMaterial({color:0xffe08a})));v.flash.position.set(0,.052,-.2);v.flash.visible=false;v.item.add(v.flash);v.rpg=plain(ITEMS.rpg());v.rpg.sight.visible=false;v.rpg.visible=false;g.add(v.rpg)}
     g.visible=false;VMS[ch.id]=v}
   V=VMS[ch.id]}
 const qv=new T.Vector3(),qe=new T.Euler(),pinAt=(x,y,z,r)=>{qv.copy(V.pin).applyEuler(qe.set(...r));return [x-qv.x,y-qv.y,z-qv.z]};
