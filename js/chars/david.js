@@ -43,7 +43,7 @@ addChar({
   hp:150, walk:3.4, run:5.2, scale:1,
   attack:{name:'Меч',about:'удар мечем по ворогах перед тобою',icon:'sword',style:'sword',item:'sword',dmg:17,cd:.65,reach:2.6,arc:.85},
   q:{name:'Щит',about:'блокує весь урон, але бити в цей час не можна',icon:'shieldh',type:'block',time:3,rest:4,cd:7},
-  e:{name:'Апгрейд',about:'біля ворога: колесо дає або сильні удари, або урон тобі',icon:'wheel',type:'wheel',chance:.45,bonus:35,hits:4,lose:[10,20,20,30,30,40,50],range:3,cd:15},
+  e:{name:'Апгрейд',about:'віддаєш ворога, на якого дивишся: він зникає, а колесо дає сильні удари або урон тобі',icon:'wheel',type:'wheel',chance:.45,bonus:35,hits:4,lose:[10,20,20,30,30,40,50],range:3,cd:25},
   hands:{skin:K.skin,bare:true,arm:.85},
   body(){
     const h=human({k:K,hair:messyHair(K,{cap:0x33261d,colors:[0x4b392c,0x3c2d22,0x5b4636,0x33261d],front:[.1,.44],side:[-.02,.26],back:[-.3,.05],lift:1.5,curl:.16}),shortSleeve:true,torso:TR,

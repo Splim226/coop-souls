@@ -11,7 +11,7 @@
      lick   облизує тарілку: time секунд атакує в mult разів швидше
      beer   випиває одну з count пляшок і time секунд бурмоче: вороги в radius атакують повільніше (slow), cd — після останньої
      block  time секунд блокує весь урон, бити не можна (cd = time + rest)
-     wheel  біля ворога крутить колесо: з імовірністю chance наступні hits ударів отримують +bonus, інакше урон собі з lose (range)
+     wheel  забирає ворога поруч (він зникає назавжди) і крутить колесо: з імовірністю chance наступні hits ударів отримують +bonus, інакше урон собі з lose (range)
      shield щит собі й усім союзникам (shield, time)
    attack.style:'throw' — кидок рукою, 'sponge' — губка з лівої руки й тарілка в правій, 'sword' — ближній удар (reach, arc); без нього — постріл пальцями з шайби. charged можна не вказувати. */
 const CHARS=[],addChar=c=>CHARS.push(c),charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
