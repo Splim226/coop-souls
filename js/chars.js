@@ -34,11 +34,20 @@ const beerTex=canvasTex(1024,384,(g,w,h)=>{g.fillStyle='#f4f3ee';g.fillRect(0,0,
 // меч і щит: малюнки з img/, контури знято з них же
 const ARTS={shield:{asp:0.763,L:[[0.505,0.0],[0.389,0.046],[0.247,0.092],[0.015,0.139],[0.009,0.186],[0.004,0.232],[0.001,0.278],[0.0,0.324],[0.003,0.372],[0.009,0.418],[0.019,0.464],[0.034,0.51],[0.052,0.558],[0.075,0.604],[0.102,0.65],[0.134,0.696],[0.173,0.743],[0.218,0.79],[0.269,0.836],[0.326,0.882],[0.393,0.929],[0.464,0.975],[0.505,0.999]],R:[[0.506,0.0],[0.62,0.046],[0.759,0.092],[0.985,0.139],[0.99,0.186],[0.995,0.232],[0.997,0.278],[0.997,0.324],[0.995,0.372],[0.99,0.418],[0.979,0.464],[0.966,0.51],[0.948,0.558],[0.927,0.604],[0.901,0.65],[0.869,0.696],[0.83,0.743],[0.787,0.79],[0.738,0.836],[0.682,0.882],[0.619,0.929],[0.548,0.975],[0.508,0.999]]},sword:{asp:0.2845,L:[[0.493,0.0],[0.373,0.046],[0.403,0.092],[0.403,0.139],[0.401,0.186],[0.384,0.232],[0.008,0.278],[0.297,0.325],[0.364,0.371],[0.373,0.418],[0.375,0.465],[0.378,0.511],[0.378,0.557],[0.381,0.604],[0.384,0.65],[0.387,0.696],[0.387,0.743],[0.389,0.79],[0.392,0.836],[0.395,0.883],[0.423,0.929],[0.468,0.975],[0.499,0.999]],R:[[0.501,0.0],[0.622,0.046],[0.594,0.092],[0.594,0.139],[0.599,0.186],[0.611,0.232],[0.989,0.278],[0.703,0.325],[0.633,0.371],[0.625,0.418],[0.619,0.465],[0.616,0.511],[0.613,0.557],[0.611,0.604],[0.611,0.65],[0.608,0.696],[0.605,0.743],[0.602,0.79],[0.599,0.836],[0.597,0.883],[0.569,0.929],[0.529,0.975],[0.499,0.999]]}};
 const artMat={};
+// внутрішній бік щита: просто метал з обідком і заклепками
+let backMat;const shieldBack=()=>backMat??=new T.MeshStandardMaterial({roughness:.45,metalness:.1,map:canvasTex(512,672,(g,w,h)=>{
+  const q=g.createLinearGradient(0,0,w,h);q.addColorStop(0,'#a9a7a6');q.addColorStop(.45,'#827f7e');q.addColorStop(.6,'#969392');q.addColorStop(1,'#6b6867');g.fillStyle=q;g.fillRect(0,0,w,h);
+  for(let i=0;i<900;i++){g.fillStyle=i%2?'#ffffff0c':'#0000000e';g.fillRect(rnd(-80,w),rnd(0,h),rnd(60,260),1.5)}
+  const A=ARTS.shield,P=[...A.L,...A.R.slice().reverse()],line=k=>{g.beginPath();P.forEach(([x,y],i)=>g[i?'lineTo':'moveTo']((.5+(x-.5)*k)*w,(.46+(y-.46)*k)*h));g.closePath()};
+  g.lineJoin='round';line(1);g.strokeStyle='#bab6b3';g.lineWidth=66;g.stroke();line(.87);g.strokeStyle='#3d3a39';g.lineWidth=5;g.stroke();line(.855);g.strokeStyle='#d3cfcc80';g.lineWidth=2.5;g.stroke();
+  P.forEach(([x,y],i)=>{if(i%4!=1)return;const X=(.5+(x-.5)*.935)*w,Y=(.46+(y-.46)*.935)*h;g.fillStyle='#45413f';g.beginPath();g.arc(X+1.5,Y+2,9,0,7);g.fill();g.fillStyle='#d5d1ce';g.beginPath();g.arc(X,Y,7.5,0,7);g.fill();g.fillStyle='#ffffffb0';g.beginPath();g.arc(X-2,Y-2.5,2.6,0,7);g.fill()})})});
 function artItem(name,H,dx,dep){const A=ARTS[name],W=H*A.asp,G=new T.Group();
   const m=artMat[name]??=(()=>{const t=new T.TextureLoader().load('img/'+name+'.webp');t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshStandardMaterial({map:t,alphaTest:.5,roughness:.42,metalness:0})})();
   const s=new T.Shape(),P=[...A.L,...A.R.slice().reverse()];P.forEach(([x,y],i)=>s[i?'lineTo':'moveTo'](clamp(x-.5,-dx,dx)*W*.97,(.5-y)*H*.985));
   mesh(new T.ExtrudeGeometry(s,{depth:dep,bevelEnabled:false}),mat(0x9a938e,{metalness:.1,roughness:.4}),0,0,-dep/2,G);
-  const g=new T.PlaneGeometry(W,H);mesh(g,m,0,0,dep/2+.0012,G);mesh(g,m,0,0,-dep/2-.0012,G).rotation.y=PI;return G}
+  const g=new T.PlaneGeometry(W,H);mesh(g,m,0,0,dep/2+.0012,G);mesh(g,m,0,0,-dep/2-.0012,G).rotation.y=PI;
+  if(name=='shield'){const b=G.children[2],f=new T.ShapeGeometry(s),p=f.attributes.position,u=f.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,.5-p.getX(i)/W,.5+p.getY(i)/H);b.geometry=f;b.material=shieldBack();b.rotation.y=0;b.scale.z=-1;b.material.side=T.DoubleSide}
+  return G}
 const spongeTex=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#e02a26';g.fillRect(0,0,w,h);for(let i=0;i<170;i++){g.fillStyle=['#a51613','#b81b18','#f04a42'][i%3];g.beginPath();g.ellipse(rnd(0,w),rnd(0,h),rnd(1.5,5),rnd(1.5,4),0,0,7);g.fill()}});spongeTex.wrapS=spongeTex.wrapT=T.RepeatWrapping;spongeTex.repeat.set(14,14);
 // булочка: спіраль із корицею, глазур і патьоки — усе кольором вершин
 const rollGeo=(()=>{const A=54,N=22,P=[],C=[],I=[],c=new T.Color(),dough=new T.Color(0xd9923f),cin=new T.Color(0x6e3418),ice=new T.Color(0xfff3dc);
@@ -96,7 +105,7 @@ function useVM(ch){
     if(ch.q.type=='rolls'){v.tray=ITEMS.tray(ch.q.count);plain(v.tray);v.tray.visible=false;v.trayY=-.6;g.add(v.tray);v.roll=plain(ITEMS.roll());v.roll.visible=false;g.add(v.roll)}
     if(ch.q.type=='lick'){v.dish=plain(ITEMS.dish());v.dish.visible=false;g.add(v.dish);v.tongue=plain(new T.Mesh(new T.SphereGeometry(1,20,14),mat(0xd9606a,{roughness:.3})));v.tongue.scale.set(.024,.009,.06);v.tongue.visible=false;g.add(v.tongue)}
     if(ch.e.type=='beer'){v.beer=plain(ITEMS.beer());v.beer.visible=false;v.beer.cap.visible=false;g.add(v.beer)}
-    if(ch.attack.style=='sword'){v.item.position.set(0,-.032,-.078);const y=new T.Vector3(-.72,0,-.69).normalize(),z=new T.Vector3(-.69,0,.72).normalize();v.item.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(z),y,z));v.shield=plain(ITEMS.shield(.34));v.shield.position.set(-.3,-.4,-.45);g.add(v.shield)}
+    if(ch.attack.style=='sword'){v.item.position.set(0,-.032,-.078);const y=new T.Vector3(-.72,0,-.69).normalize(),z=new T.Vector3(-.69,0,.72).normalize();v.item.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(z),y,z));v.shield=new T.Group();{const s=plain(ITEMS.shield(.34));s.rotation.y=PI;v.shield.add(s)}v.shield.position.set(-.3,-.4,-.45);g.add(v.shield)}
     g.visible=false;VMS[ch.id]=v}
   V=VMS[ch.id]}
 const qv=new T.Vector3(),qe=new T.Euler(),pinAt=(x,y,z,r)=>{qv.copy(V.pin).applyEuler(qe.set(...r));return [x-qv.x,y-qv.y,z-qv.z]};
