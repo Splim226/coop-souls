@@ -69,6 +69,7 @@ input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 #wheel.win svg{filter:drop-shadow(0 0 14px #b7ee3a)}#wheel.lose b{color:#ff6a50}#wheel.lose svg{filter:drop-shadow(0 0 14px #ff3b1f)}
 /* аура батл */
 #duel{position:absolute;inset:0;--b:0;border:solid #000;border-width:6vh 0;background:radial-gradient(circle,#0000 45%,rgba(60,14,110,calc(.35 + var(--b)*.4)) 100%);display:grid;grid-template-rows:auto auto auto 1fr auto;justify-items:center;gap:6px;padding:10px 16px 14px}
+#duN{position:absolute;left:16px;bottom:-5vh;font-size:14px;color:#c79bff}
 #duel h2{font-size:clamp(20px,3vw,32px);color:#e3ccff;text-shadow:0 2px 0 #000}
 .aur{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px;align-items:center;width:min(520px,92vw);font-weight:700;text-shadow:0 1px 3px #000c}.aur b{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.aur i{background:#c79bff;transition:width .12s}.aur.foe i{background:var(--red)}.lead .aur:not(.foe) i{background:#b7ee3a}
 #duT{align-self:end;margin:0;font:400 clamp(18px,2.6vw,28px)/1.2 "Dela Gothic One",Rubik,sans-serif;text-shadow:0 2px 6px #000;text-align:center;min-height:1.2em}#duT.top{color:#b7ee3a}#duT.ok{color:#e3ccff}#duT.bad{color:#ff8a72}

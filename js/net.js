@@ -1,7 +1,7 @@
 /* ============ МЕРЕЖА ============
    «Один гравець — головний»: браузер того, хто створив гру, є сервером. Усі інші з'єднуються напряму з ним (WebRTC).
    PeerJS лише знаходить гру за кодом. Два канали: ev — події (надійно й по порядку), st — позиції (без черги). */
-const NET_VER=10,NET_PREFIX='coop-test-splim-',cleanName=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,14)||'Гравець';
+const NET_VER=11,NET_PREFIX='coop-test-splim-',cleanName=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,14)||'Гравець';
 const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,ping:0,
   make(id){return id?new Peer(id,{debug:0,...(window.PEER_OPTS||{})}):new Peer({debug:0,...(window.PEER_OPTS||{})})},
   send(c,m){if(c?.open)try{c.send(m)}catch{}},
@@ -22,7 +22,7 @@ const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,p
       if(l.id==null){if(m.t!='hello')return;
         const no=m.v!==NET_VER?'У вас різні версії гри. Оновіть сторінку.':PLS.size>=CFG.maxPlayers?`Гра повна: максимум ${CFG.maxPlayers} гравців.`:null;if(no){this.send(c,{t:'no',why:no});setTimeout(()=>c.close(),800);return}
         l.id=this.seq++;this.links.set(c.peer,l);const p=addPL(l.id,cleanName(m.name),m.ch);this.send(c,{t:'welcome',id:l.id,code:this.code});this.sync();
-        if(S.mode=='play'||S.mode=='over'){p.pos.set(-9,0,0);const sp={};for(const q of all())sp[q.id]=[+q.pos.x.toFixed(2),+q.pos.z.toFixed(2)];this.send(c,{t:'start',round:S.round,sp,n:ES.length,max:ES[0].max});for(const q of all())if(q.down)this.send(c,{t:'down',id:q.id});if(S.duel)this.send(c,{t:'duel',id:S.duel.p.id,e:S.duel.e.i,x:S.duel.x,z:S.duel.z,at:S.duel.t});if(S.mode=='over')this.send(c,{t:'over',win:S.win})}
+        if(S.mode=='play'||S.mode=='over'){p.pos.set(-9,0,0);const sp={};for(const q of all())sp[q.id]=[+q.pos.x.toFixed(2),+q.pos.z.toFixed(2)];this.send(c,{t:'start',round:S.round,sp,n:ES.length,max:ES[0].max});for(const q of all())if(q.down)this.send(c,{t:'down',id:q.id});if(S.duel)this.send(c,{t:'duel',k:S.duel.k,id:S.duel.p.id,e:S.duel.e.i,x:S.duel.x,z:S.duel.z,at:S.duel.t});if(S.mode=='over')this.send(c,{t:'over',win:S.win})}
         ui.toast(p.name+' у грі');return}
       const p=PLS.get(l.id);if(!p)return;
       if(m.t=='char'&&S.mode=='lobby'){setChar(p,m.ch);this.sync()}else if(m.t=='anim'||m.t=='punch'||m.t=='fire'&&Array.isArray(m.o)&&Array.isArray(m.v)&&m.o.length==3&&m.v.length==3||m.t=='q'||m.t=='e'||m.t=='aura'||m.t=='aend')intent(p,m)});

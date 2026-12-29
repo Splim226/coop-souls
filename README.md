@@ -26,6 +26,6 @@
 - `js/net.js` — кооператив
 - `js/models.js`, `js/arena.js`, `js/dummy.js` — моделі, тестова площа, противник
 - `img/` — малюнки щита й меча
-- `js/duel.js` — аура батл (ритм-гра); `snd/phonk.mp3` — трек «Phonk sample», автор Zanahary, ліцензія CC0, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Phonk_sample.ogg)
+- `js/duel.js` — аура батл (ритм-гра); треки в `snd/`, їхні ноти в `js/tracks.js`. `phonk.mp3` — «Phonk sample», автор Zanahary, ліцензія CC0, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Phonk_sample.ogg); решта — власні, їх створює `tools/make_phonk.py`
 - `js/main.js`, `style.css` — меню та інтерфейс
 - `lib/` — [three.js](https://threejs.org) 0.170 і [PeerJS](https://peerjs.com) 1.5.5 (обидві MIT)
