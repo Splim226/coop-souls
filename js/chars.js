@@ -12,10 +12,11 @@
      beer   випиває одну з count пляшок і time секунд бурмоче: вороги в radius атакують повільніше (slow), cd — після останньої
      block  time секунд блокує весь урон, бити не можна (cd = time + rest)
      wheel  забирає ворога поруч (він зникає назавжди) і крутить колесо: з імовірністю chance наступні hits ударів отримують +bonus, інакше урон собі з lose (range)
-     rpg    ракета: вибух завдає dmg усім ворогам у radius
+     rpg    ракета (або снаряд із ручної гармати: shell): вибух завдає dmg усім ворогам у radius
+     ward   аура на time секунд: щосекунди +heal здоров'я собі й союзникам у radius, кожен удар по них слабший на armor
      duel   аура батл (js/duel.js): ритм-гра з ворогом; виграш — win урону йому, програш — lose собі (не вбиває)
      shield щит собі й усім союзникам (shield, time)
-   attack.style:'throw' — кидок рукою, 'sponge' — губка з лівої руки й тарілка в правій, 'sword' — ближній удар (reach, arc), 'gun' — пістолет; без нього — постріл пальцями з шайби. charged можна не вказувати. */
+   attack.style:'throw' — кидок рукою, 'sponge' — губка з лівої руки й тарілка в правій, 'sword' — ближній удар (reach, arc), 'gun' — пістолет, 'mini' — мініган (spin — розкручування); без нього — постріл пальцями з шайби. charged можна не вказувати. */
 const CHARS=[],addChar=c=>CHARS.push(c),charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 
 // тіла з уже зіграних матчів використовуються повторно, щоб не будувати їх знову
@@ -81,7 +82,27 @@ const ITEMS={
     ex(sh([[50,37],[47,60],[47,92],[550,94],[551,40],[546,36]]),.0225,sl);ex(sh([[440,383],[440,391],[556,391],[557,383]]),.019,dk);
     const b=(x,y,w,hh,d,m)=>mesh(new T.BoxGeometry(w,hh,d),m,0,-(y-235)*k,(x-478)*k,G);b(68,32,.004,.004,.006,dk);b(518,31,.013,.005,.006,dk);for(let i=0;i<7;i++)b(438+i*15,66,.0265,.017,.0016,dk);b(335,172,.006,.02,.005,dk).rotation.x=.25;b(405,103,.027,.004,.012,dk);
     const m=mesh(new T.CylinderGeometry(.0062,.0062,.003,16),dk,0,(235-62)*k,(46-478)*k,G);m.rotation.x=PI/2;return G},
-  bullet(){const g=new T.CapsuleGeometry(.009,.3,4,8);g.rotateX(PI/2);const G=new T.Group();G.add(new T.Mesh(g,new T.MeshBasicMaterial({color:0xffd98a})));return G},
+  bullet(){if(!ITEMS.bg){ITEMS.bg=new T.CapsuleGeometry(.009,.3,4,8);ITEMS.bg.rotateX(PI/2);ITEMS.bm=new T.MeshBasicMaterial({color:0xffd98a})}const G=new T.Group();G.add(new T.Mesh(ITEMS.bg,ITEMS.bm));return G},
+  // снаряд: сталевий корпус, латунний ніс, мідний поясок; ніс уздовж -z, дно — на початку координат
+  shell(){const G=new T.Group(),L=(v,m)=>{const g=new T.LatheGeometry(v.map(q=>new T.Vector2(...q)),36);g.rotateX(-PI/2);mesh(g,m,0,0,0,G)};
+    L([[0,0],[.045,0],[.047,.004],[.047,.05],[.0475,.2],[.044,.26],[.037,.3]],mat(0x45474b,{roughness:.34,metalness:.35}));L([[.047,.04],[.0505,.043],[.0505,.062],[.047,.065]],mat(0xc46a45,{roughness:.3,metalness:.3}));L([[.0372,.299],[.031,.327],[.021,.352],[.009,.366],[0,.369]],mat(0xd0a245,{roughness:.25,metalness:.3}));return G},
+  // ручна гармата з кременевим замком: дуло вздовж -z, початок координат — у руків'ї
+  cannon(){const G=new T.Group(),br=mat(0xb08a3c,{roughness:.36,metalness:.3}),wd=mat(0x6b3a1e,{roughness:.55}),ir=mat(0x55585e,{roughness:.42,metalness:.3});
+    const v=[[0,-.17],[.012,-.168],[.02,-.155],[.02,-.145],[.011,-.13],[.03,-.122],[.046,-.115],[.05,-.1],[.044,-.09],[.048,-.075],[.048,.0],[.052,.008],[.052,.02],[.046,.028],[.043,.2],[.047,.21],[.047,.222],[.042,.232],[.043,.28],[.055,.3],[.057,.315],[.05,.325],[.04,.325],[.04,.2],[0,.2]],g=new T.LatheGeometry(v.map(q=>new T.Vector2(...q)),36);g.rotateX(-PI/2);mesh(g,br,0,.075,0,G);
+    const s=new T.Shape();[[-.09,.055],[-.2,.05],[-.225,.03],[-.2,.012],[-.08,.0],[-.03,-.02],[.0,-.06],[.022,-.115],[.055,-.125],[.062,-.1],[.05,-.03],[.07,.03],[.06,.055]].forEach(([z,y],i)=>s[i?'lineTo':'moveTo'](-z,y));const e=new T.ExtrudeGeometry(s,{depth:.034,bevelEnabled:true,bevelThickness:.007,bevelSize:.006,bevelSegments:3});e.translate(0,0,-.017);e.rotateY(PI/2);mesh(e,wd,0,0,0,G);
+    const t=(R1,r,x,y,z,p=G,a=2*PI)=>mesh(new T.TorusGeometry(R1,r,8,32,a),ir,x,y,z,p);t(.056,.006,0,.07,-.17).scale.set(1,1.1,2.2);const gd=t(.03,.0045,0,-.012,-.07);gd.rotation.y=PI/2;const kb=new T.CatmullRomCurve3([[0,.01,-.1],[0,-.04,-.115],[0,-.11,-.06],[0,-.13,.03]].map(q=>new T.Vector3(...q)));mesh(new T.TubeGeometry(kb,20,.0055,6),ir,0,0,0,G);
+    const pl=mesh(new T.SphereGeometry(1,20,14),ir,.027,.03,-.03,G);pl.scale.set(.006,.024,.06);const hm=mesh(new T.CapsuleGeometry(.008,.05,4,8),ir,.036,.065,.01,G);hm.rotation.x=.6;const fz=mesh(new T.BoxGeometry(.012,.045,.01),ir,.036,.085,-.05,G);fz.rotation.x=.5;const bl=mesh(new T.SphereGeometry(.012,12,10),ir,.036,.1,.022,G);
+    G.rocket=ITEMS.shell();G.rocket.position.set(0,.075,-.2);G.add(G.rocket);return G},
+  // мініган: шість стовбурів уздовж -z, стрічка з набоями; початок координат — у коробці
+  minigun(){const G=new T.Group(),ir=mat(0x4b4e53,{roughness:.42,metalness:.3}),dk=mat(0x292b2f,{roughness:.5,metalness:.25}),bs=mat(0xc09a48,{roughness:.32,metalness:.35}),cp=mat(0xb8683f,{roughness:.35,metalness:.3});
+    const cyl=(r0,r1,z0,z1,m,x,y,p=G)=>{const g=new T.CylinderGeometry(r1,r0,abs(z1-z0),24);g.rotateX(-PI/2);return mesh(g,m,x,y,(z0+z1)/2,p)},box=(w,h,d,m,x,y,z,rx=0)=>{const o=mesh(new T.BoxGeometry(w,h,d),m,x,y,z,G);o.rotation.x=rx;return o};
+    const B=G.barrels=new T.Group();B.position.set(0,0,0);G.add(B);for(let i=0;i<6;i++){const a=i/6*2*PI;cyl(.0135,.0135,-.12,-.62,ir,sin(a)*.036,cos(a)*.036,B);cyl(.017,.017,-.6,-.645,dk,sin(a)*.036,cos(a)*.036,B)}for(const z of [-.24,-.4,-.55])cyl(.057,.057,z,z-.022,dk,0,0,B);cyl(.018,.018,-.1,-.56,dk,0,0,B);
+    cyl(.068,.062,-.02,-.15,ir,0,0);box(.115,.12,.2,ir,0,.002,.08);box(.09,.09,.14,dk,0,.005,.24);cyl(.035,.03,.31,.36,ir,0,.005);cyl(.05,.05,.02,.17,dk,-.02,-.095);box(.13,.03,.05,dk,0,.055,.0);for(const z of [.01,.15])box(.122,.128,.014,dk,0,.002,z);
+    // ручки: задня дугою зверху й передня збоку
+    for(const x of [-.03,.03])box(.012,.09,.014,dk,x,.1,.2);const h=mesh(new T.CylinderGeometry(.014,.014,.085,14),dk,0,.145,.2,G);h.rotation.z=PI/2;box(.014,.014,.17,dk,-.04,.075,-.05);box(.012,.05,.014,dk,-.05,.09,-.13);const f=mesh(new T.CylinderGeometry(.014,.014,.09,14),dk,-.075,.115,-.13,G);f.rotation.z=PI/2;box(.014,.02,.42,dk,-.055,-.065,-.26);
+    const c=new T.CatmullRomCurve3([[.05,-.03,.07],[.12,-.03,.07],[.19,-.12,.08],[.21,-.26,.12],[.16,-.36,.2],[.1,-.36,.3],[.06,-.24,.36]].map(q=>new T.Vector3(...q))),L=[],n=36,ca=new T.CylinderGeometry(.0085,.0085,.07,10),ti=new T.ConeGeometry(.0085,.026,10);ti.translate(0,.048,0);const y=new T.Vector3(0,0,-1);for(let i=0;i<n;i++){const p=c.getPoint(i/(n-1)),tn=c.getTangent(i/(n-1)),x=tn.clone().addScaledVector(y,-tn.dot(y)).normalize(),z=x.clone().cross(y),M=new T.Matrix4().makeBasis(x,y,z).setPosition(p);L.push([ca,M,0xc09a48],[ti,M,0xb8683f])}
+    mesh(merge(L),new T.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.25}),0,0,0,G);
+    G.flash=new T.Mesh(new T.IcosahedronGeometry(.06,0),new T.MeshBasicMaterial({color:0xffdf8a}));G.flash.position.z=-.69;G.flash.scale.z=1.8;G.flash.visible=false;G.add(G.flash);return G},
   // граната РПГ: ніс уздовж -z, початок — біля дула
   rocket(){const G=new T.Group(),o=mat(0x767d42,{roughness:.55}),v=[[0,.35],[.009,.345],[.011,.31],[.017,.3],[.037,.21],[.0425,.165],[.04,.13],[.026,.06],[.017,.02],[.017,0],[0,0]].map(p=>new T.Vector2(...p)),g=new T.LatheGeometry(v,28);g.rotateX(-PI/2);mesh(g,o,0,0,0,G);return G},
   rpg(){const G=new T.Group(),bl=mat(0x2b2d31,{roughness:.45,metalness:.3}),wd=mat(0x8a4a22,{roughness:.5}),cyl=(z0,z1,r0,r1,m)=>{const g=new T.CylinderGeometry(r1,r0,z1-z0,26);g.rotateX(PI/2);return mesh(g,m,0,0,(z0+z1)/2,G)};
@@ -124,6 +145,7 @@ function useVM(ch){
     if(ch.e.type=='beer'){v.beer=plain(ITEMS.beer());v.beer.visible=false;v.beer.cap.visible=false;g.add(v.beer)}
     if(ch.attack.style=='sword'){v.item.position.set(0,-.032,-.078);const y=new T.Vector3(-.72,0,-.69).normalize(),z=new T.Vector3(-.69,0,.72).normalize();v.item.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(z),y,z));v.shield=new T.Group();{const s=plain(ITEMS.shield(.34));s.rotation.y=PI;v.shield.add(s)}v.shield.position.set(-.3,-.4,-.45);g.add(v.shield)}
     if(ch.attack.style=='gun'){vR.G.remove(v.item);v.item=plain(ITEMS.glock());vR.G.add(v.item);v.item.scale.setScalar(1.12);v.item.position.set(-.004,-.036,-.08);v.item.rotation.set(0,0,PI/2);v.flash=plain(new T.Mesh(new T.IcosahedronGeometry(.035,0),new T.MeshBasicMaterial({color:0xffe08a})));v.flash.position.set(0,.052,-.2);v.flash.visible=false;v.item.add(v.flash);v.rpg=plain(ITEMS.rpg());v.rpg.sight.visible=false;v.rpg.visible=false;g.add(v.rpg)}
+    if(ch.attack.style=='mini'){vR.G.remove(v.item);v.item=plain(ITEMS.minigun());g.add(v.item);v.item.position.set(.2,-.6,-.3);v.rpg=plain(ITEMS.cannon());v.rpg.visible=false;v.rpg.scale.setScalar(.95);v.rpg.position.set(-.004,-.036,-.075);v.rpg.rotation.set(0,0,PI/2);vR.G.add(v.rpg)}
     g.visible=false;VMS[ch.id]=v}
   V=VMS[ch.id]}
 const qv=new T.Vector3(),qe=new T.Euler(),pinAt=(x,y,z,r)=>{qv.copy(V.pin).applyEuler(qe.set(...r));return [x-qv.x,y-qv.y,z-qv.z]};

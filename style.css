@@ -81,6 +81,7 @@ input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 .sk{position:relative;width:78px;height:78px;border-radius:16px;background:var(--dark);padding:0;pointer-events:auto;touch-action:none;box-shadow:0 4px 0 #0007}
 .sk svg{width:46px;height:46px;position:absolute;left:16px;top:9px}
 .sk b{position:absolute;left:0;right:0;bottom:4px;font-size:13px;line-height:1.1;text-align:center;font-weight:700}
+.sk b.long{font-size:10px;white-space:nowrap}
 .sk kbd{position:absolute;top:-9px;left:-5px;background:var(--ink);color:var(--dark);font:700 13px Rubik,sans-serif;border-radius:5px;padding:2px 7px;z-index:2}
 .sk u{position:absolute;inset:0;border-radius:16px;background:#0e0a09d0;clip-path:inset(0 0 0 0);display:none;text-decoration:none}
 .sk em{position:absolute;inset:0;display:grid;place-items:center;font:400 25px "Dela Gothic One",sans-serif;z-index:1}
@@ -109,7 +110,7 @@ input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 @media(max-width:620px){
  #me{top:104px;left:16px;bottom:auto;width:150px;display:flex;flex-direction:column}#team{order:2;margin:10px 0 0}#me .row{order:0}
  #rap{top:auto;bottom:47%}#exit{top:104px}#tags{gap:4px;font-size:13px}#tags span{padding:2px 7px;white-space:nowrap}#foe{width:min(440px,72vw)}
- .sk{width:70px;height:70px}.sk svg{left:12px;top:6px}.touch #skills{grid-template-columns:70px 70px}
+ .sk{width:70px;height:70px}.sk b.long{font-size:9px}.sk svg{left:12px;top:6px}.touch #skills{grid-template-columns:70px 70px}
 }
 @media(max-height:560px) and (min-width:761px){#panel{justify-content:flex-start}#stick{bottom:20px}}
 @media(prefers-reduced-motion:reduce){.num{animation-timing-function:steps(3)}}
