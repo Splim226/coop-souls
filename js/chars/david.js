@@ -42,7 +42,8 @@ addChar({
   id:'david', name:'Давід',
   hp:150, walk:3.4, run:5.2, scale:1,
   attack:{name:'Меч',about:'удар мечем по ворогах перед тобою',icon:'sword',style:'sword',item:'sword',dmg:17,cd:.65,reach:2.6,arc:.85},
-  q:{name:'Щит',about:'блокує весь урон, але бити в цей час не можна',icon:'shieldh',type:'block',time:3,rest:4,cd:7},
+  r:{name:'Щит',about:'тримай, щоб блокувати весь урон; бити в цей час не можна',icon:'shieldh',type:'block'},
+  q:{name:'Пітбайк',about:'сідає на пітбайк і мчить уперед, збиваючи ворогів на шляху; кермуй мишею або A/D, S — гальмо',icon:'bike',type:'bike',time:7,stun:1.5,speed:9,cd:18},
   e:{name:'Апгрейд',about:'віддаєш ворога, на якого дивишся: він зникає, а колесо дає сильні удари або урон тобі',icon:'wheel',type:'wheel',chance:.45,bonus:35,hits:4,lose:[10,20,20,30,30,40,50],range:3,cd:25},
   hands:{skin:K.skin,bare:true,arm:.85},
   body(){
@@ -56,7 +57,7 @@ addChar({
       shX:.268,shY:.47,legX:.128,armOut:.26,shoe:0x34373c,sole:0xa9aeb3});
     {const g=new T.PlaneGeometry(1,1,26,14),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i)*1.75,y=.27+p.getY(i)*.27;let lo=0,hi=1;for(let n=0;n<22;n++){const m=(lo+hi)/2;ringAt(TR,m)[0]<y?lo=m:hi=m}const q=surf(TR,lo,a);p.setXYZ(i,q[0]*1.012,q[1],q[2]+.006)}g.computeVertexNormals();mesh(g,new T.MeshStandardMaterial({map:print,transparent:true,alphaTest:.3,roughness:.8}),0,0,0,h.spine).castShadow=false}
     const sw=ITEMS.sword(1.02),sh=ITEMS.shield(.66);sw.position.set(-.01,-.1,.01);sw.rotation.set(PI/2+.45,0,.12);h.J.aR.h.add(sw);h.J.aL.h.add(sh);
-    h.show=p=>{const b=p.act=='block',d=p.dance>0;sw.visible=!d&&!p.down;sh.visible=!d&&!p.down;sw.rotation.x=p.swx??2.02;if(b||p.act=='wheel'){sh.position.set(b?-.1:.02,-.14,-.02);sh.rotation.set(b?PI/2:1.95,0,0)}else{sh.position.set(.075,-.02,0);sh.rotation.set(0,PI/2,0)}};
+    h.show=p=>{const b=p.act=='block',d=p.dance>0||p.act=='bike';sw.visible=!d&&!p.down;sh.visible=!d&&!p.down;sw.rotation.x=p.swx??2.02;if(b||p.act=='wheel'){sh.position.set(b?-.1:.02,-.14,-.02);sh.rotation.set(b?PI/2:1.95,0,0)}else{sh.position.set(.075,-.02,0);sh.rotation.set(0,PI/2,0)}};
     return h}
 });
 }

@@ -30,8 +30,8 @@ function addPL(id,name,chId){const ch=charById(chId),pl={id,name,ch,body:getBody
 // напівпрозора куля навколо того, хто під щитом
 const bubGeo=new T.SphereGeometry(1,36,26);
 function makeBubble(){const m=new T.Mesh(bubGeo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{k:{value:0}},vertexShader:'varying float f;void main(){vec4 p=modelViewMatrix*vec4(position,1.);f=1.-abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz)));gl_Position=projectionMatrix*p;}',fragmentShader:'varying float f;uniform float k;void main(){gl_FragColor=vec4(1.,.74,.24,(.1+.75*pow(f,2.2))*k);}'}));m.scale.set(.74,1.12,.74);m.visible=false;scene.add(m);return m}
-function freshPL(p){Object.assign(p,{sh:0,shT:0,hp:p.ch.hp,down:false,rev:0,ry:0,act:null,t:0,cd:0,q:0,e:0,rap:0,fist:0,dance:0,danceN:5,rolls:p.ch.q.count||0,hR:p.ch.q.count||0,to:null,hRk:0,ward:0,wN:0,mgT:0,spin:0,mgA:0,mgW:0,boost:0,haste:0,slur:0,hHs:0,beers:p.ch.e.type=='beer'?p.ch.e.count:0,hB:p.ch.e.type=='beer'?p.ch.e.count:0,n:0,hP:0,hF:0,tap:false,charge:-1,held:false,next:0,fired:false,landed:false,speed:0,step:0,inv:0,dir:0,sk:null,hA:0,hQ:0,hE:0,chg:0,fKey:false,cheer:false});p.buf.clear()}
-function dropPL(id){const p=PLS.get(id);if(!p)return;scene.remove(p.bub);scene.remove(p.aura);if(p.wm)scene.remove(p.wm);freeBody(p.body);p.tag.remove();PLS.delete(id)}
+function freshPL(p){Object.assign(p,{sh:0,shT:0,hp:p.ch.hp,down:false,rev:0,ry:0,act:null,t:0,cd:0,q:0,e:0,rap:0,fist:0,dance:0,danceN:5,rolls:p.ch.q.count||0,hR:p.ch.q.count||0,to:null,hRk:0,ward:0,wN:0,mgT:0,spin:0,mgA:0,mgW:0,boost:0,haste:0,slur:0,hHs:0,beers:p.ch.e.type=='beer'?p.ch.e.count:0,hB:p.ch.e.type=='beer'?p.ch.e.count:0,n:0,hP:0,hF:0,tap:false,charge:-1,held:false,next:0,fired:false,landed:false,speed:0,step:0,inv:0,dir:0,sk:null,hA:0,hQ:0,hE:0,chg:0,fKey:false,cheer:false,lean:0,blk:0});p.body.root.rotation.z=0;p.buf.clear()}
+function dropPL(id){const p=PLS.get(id);if(!p)return;scene.remove(p.bub);scene.remove(p.aura);if(p.bk){scene.remove(p.bk.o);bikeSnd(p.bk,0,0)}if(p.wm)scene.remove(p.wm);freeBody(p.body);p.tag.remove();PLS.delete(id)}
 function setChar(p,chId){if(p.ch.id===chId)return;const x=p.pos.clone(),r=p.ry;freeBody(p.body);p.ch=charById(chId);p.body=getBody(p.ch);p.pos=p.body.root.position;p.pos.copy(x);p.ry=r;p.hp=p.ch.hp}
 function mkTag(p){const d=document.createElement('div');d.className='tag';d.append(document.createElement('b'),document.createElement('i'));$('tags3d').append(d);p.tag=d;return d}
 
@@ -86,6 +86,8 @@ function intent(p,m){
   if(S.duel)return; // під час аура батлу всі завмирають
 if(p.dance>0)return; // хто танцює, той не атакує
   if(m.t=='anim'){relay(p,{t:'anim',id:p.id,k:m.k=='throw2'||m.k=='punch'||m.k=='slash'?m.k:'throw',n:(m.n|0)&3,s:clamp(+m.s||0,0,.3)});return}
+  if(p.sk?.type=='bike'&&p.sk.t<p.sk.s.time-.4)return; // за кермом інших дій немає
+  if(m.t=='r'){if(ch.r)relay(p,{t:'guard',id:p.id,on:m.on?1:0});return}
   if(m.t=='punch'){ // кулак дістає всіх ворогів перед гравцем
     const sw=ch.attack.style=='sword',s=sw?ch.attack:ch.q,up=sw&&p.boost>0;if(!sw&&(s.type!='fists'||now>p.hF)||p.act=='block'||now<p.hP-.12||!Number.isFinite(m.ry))return;p.hP=now+(sw?s.cd:s.rate);let any=false;
     for(const e of ES){const q=d2(e.pos,p.pos),a=atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z);if(here(e)&&q<s.reach+(p.id===P.id?0:.5)&&(q<.6||abs(angD(a,m.ry))<s.arc)){any=true;hurtEnemy(e,s.dmg+(up?ch.e.bonus:0),!sw||up,p.id);const k=sw?.12:.3;e.pos.x+=sin(a)*k;e.pos.z+=cos(a)*k}}
@@ -111,6 +113,9 @@ if(p.dance>0)return; // хто танцює, той не атакує
 }
 function skillTick(p,dt){const k=p.sk;if(!k)return;k.t+=dt;const s=k.s;
   if(k.type=='leap'){if(k.t>=.95&&!k.done){k.done=true;for(const e of ES){const q=d2(e.pos,p.pos);if(here(e)&&q<s.radius+(p.id===P.id?0:.6)){const a=q<.35?p.ry:atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z);stunEnemy(e,s.stun);hurtEnemy(e,s.dmg,true,p.id);e.pos.x+=sin(a)*1.15;e.pos.z+=cos(a)*1.15}}}if(k.t>1.3)p.sk=null}
+  else if(k.type=='bike'){ // збиває кожного, кого торкнувся на ходу; оглушеного вдруге не чіпає
+    if(S.duel){k.t-=dt;return}if(k.t>=s.time+.15){p.sk=null;return}const x1=p.pos.x,z1=p.pos.z,x0=k.px??x1,z0=k.pz??z1,vx=x1-x0,vz=z1-z0,l2=vx*vx+vz*vz;k.px=x1;k.pz=z1;if(k.t<.3||p.speed<2.5&&l2<1||l2>300)return; // відстань рахуємо до всього відрізка шляху: при затримці мережі байк не перестрибне ворога
+    for(const e of ES)if(here(e)&&e.stun<=0){const u=l2>1e-6?clamp(((e.pos.x-x0)*vx+(e.pos.z-z0)*vz)/l2):1,q=hypot(e.pos.x-x0-vx*u,e.pos.z-z0-vz*u);if(q<(p.id===P.id?1.15:1.4)){const f=p.ry,sd=sin(f)*(e.pos.z-p.pos.z)-cos(f)*(e.pos.x-p.pos.x)>0?-1:1;stunEnemy(e,s.stun);e.kx=(sin(f)*.55+cos(f)*sd)*4.2;e.kz=(cos(f)*.55-sin(f)*sd)*4.2;emit({t:'bump',i:e.i,id:p.id})}}}
   else if(k.type=='shield'){if(k.t>=.5){for(const q of all())if(alive(q))emit({t:'shield',id:q.id,v:s.shield,time:s.time});p.sk=null}}
   else p.sk=null}
 function hostTick(dt){
@@ -125,7 +130,7 @@ function explode(s){const q=s.p,r=s.boom.radius;emit({t:'boom',x:round2(q.x),y:r
 const shotHit=(p,big)=>p.y<1.95&&p.y>.05?ES.find(e=>here(e)&&d2(p,e.pos)<(big?.55:.45)):null;
 // розум ворога: б'є найближчого, але вороги намагаються розібрати різних гравців
 function brain(e,dt){
-  if(e.hp<=0||S.mode!='play')return;if(e.gone>0)return;if(e.stun>0){e.stun=max(0,e.stun-dt);e.t=0;e.speed=lerp(e.speed,0,FLT(dt,10));return}
+  if(e.hp<=0||S.mode!='play')return;if(e.gone>0)return;if(e.stun>0){e.stun=max(0,e.stun-dt);if(e.kx||e.kz){e.pos.x+=e.kx*dt;e.pos.z+=e.kz*dt;const f=exp(-7*dt);e.kx=abs(e.kx)<.05?0:e.kx*f;e.kz=abs(e.kz)<.05?0:e.kz*f;bound(e.pos)}e.t=0;e.speed=lerp(e.speed,0,FLT(dt,10));return}
   e.t+=dt*e.slow;e.think-=dt;let g=PLS.get(e.target);if(!g||!alive(g)||e.think<=0&&e.st=='chase'){e.think=1.5;const w=p=>d2(p.pos,e.pos)+2.5*ES.filter(o=>o!==e&&live(o)&&o.target===p.id).length;g=all().filter(alive).sort((a,b)=>w(a)-w(b))[0];e.target=g?.id}
   if(!g)return;const C=CFG.enemy,d=d2(g.pos,e.pos);let want=0;e.ry+=angD(atan2(g.pos.x-e.pos.x,g.pos.z-e.pos.z),e.ry)*FLT(dt,8);
   if(e.st=='chase'){if(d>C.range)want=C.speed;else if(!g.sk){e.st='windup';e.t=0;e.side*=-1}}
@@ -149,6 +154,8 @@ function onEvent(m){const p=PLS.get(m.id);switch(m.t){
   case 'ph':if(p){p.inv=.35;noise(.12,500,p===P?1:.35);p.sh=m.sh??0;if(m.s){tone(900,500,.12,'sine',p===P?.4:.15);if(!m.d)p.inv=.12;if(p!==P)floatNum(p.pos,'−'+num(m.s),'#ffcf5a')}if(p===P)S.shake=m.d?.25:.1;if(m.d){if(p===P)tone(160,60,.15,'square',.3);else floatNum(p.pos,'−'+num(m.d),'#ff7a62')}}break;
   case 'shield':if(p){p.sh=m.v;p.shT=m.time;burst(p.pos,.5,0xffcf5a,8,2.4,.6);if(p===P)tone(300,620,.3,'triangle',.5)}break;
   case 'block':if(p){p.blk=.18;const a=p===P?S.yaw:p.ry,q={x:p.pos.x+sin(a)*.6,z:p.pos.z+cos(a)*.6};burst(q,1.1,0xffe2a0,10,3.4,.35);tone(1500,700,.16,'triangle',p===P?.6:.25);tone(420,260,.2,'square',p===P?.25:.1);noise(.07,3800,p===P?1:.4);if(p===P)S.shake=max(S.shake,.16)}break;
+  case 'guard':if(p&&p!==P&&!p.down){if(m.on){beginAct(p,'block');guardSnd(.4)}else if(p.act=='block')p.act=null}break;
+  case 'bump':{const e=ES[m.i]||E;e.hit=.3;burst(e.pos,.8,0xffb347,14,4.6,.8);burst(e.pos,.1,0xcfc8bb,8,2.6,1);tone(190,55,.2,'square',.5);noise(.16,520,1.3);if(p===P)S.shake=max(S.shake,.35)}break;
   case 'boom':{const i=shots.findIndex(s=>s.rk);if(i>=0){scene.remove(shots[i].o);shots.splice(i,1)}const q={x:m.x,y:0,z:m.z},far=P?d2(P.pos,q):9,v=clamp(1.5-far/14,.4,1.4);
     burst(q,m.y+.2,0xff8f1f,34,9,2.6);burst(q,m.y+.2,0xffe08a,16,6,2);burst(q,m.y+.3,0x4b4743,26,5,3.4);wave(q,0xffb347,m.r);const b=new T.Mesh(new T.SphereGeometry(1,24,16),new T.MeshBasicMaterial({color:0xffc46b,transparent:true,depthWrite:false}));b.position.set(m.x,m.y+.2,m.z);scene.add(b);fx.push({o:b,ring:m.r*.62,t:0,d:.32});
     tone(150,26,.8,'sine',1.5*v);noise(.8,240,2*v);noise(.35,1100,1.2*v);S.shake=max(S.shake,clamp(1-far/11)*.75)}break;
@@ -162,14 +169,14 @@ function onEvent(m){const p=PLS.get(m.id);switch(m.t){
   case 'ward':if(p){p.ward=m.time;p.wN=.5;wave(p.pos,0x8fc4ff,p.ch.e.radius);burst(p.pos,1,0x8fe07a,18,3.4,.8)}break;
   case 'heal':if(p&&m.w){p.hp=m.hp;burst(p.pos,.9,0x8fe07a,4,1.8,.45);tone(620,900,.12,'triangle',p===P?.3:.1);if(p!==P)floatNum(p.pos,'+'+num(m.v),'#a6f08e');break}
   if(p){p.hp=m.hp;burst(p.pos,.9,0x8fe07a,9,2.2,.55);tone(520,880,.18,'triangle',p===P?.45:.2);if(p===P)ui.toast(`+${num(m.v)} здоров’я`);else floatNum(p.pos,'+'+num(m.v),'#a6f08e')}break;
-  case 'dance':if(p){p.dance=p.danceN=m.time;if(p.act!='leap')p.act=null;Object.assign(p,{charge:-1,held:false,tap:false,next:0});phonk(m.time,p===P?1:P&&d2(p.pos,P.pos)<9?.6:.35);if(p===P)S.pitch=.1}break;
+  case 'dance':if(p){p.dance=p.danceN=m.time;if(p.act!='leap')p.act=null;if(p.sk?.type=='bike')p.sk=null;Object.assign(p,{charge:-1,held:false,tap:false,next:0});phonk(m.time,p===P?1:P&&d2(p.pos,P.pos)<9?.6:.35);if(p===P)S.pitch=.1}break;
   case 'down':if(p){if(p===P)S.wh=null;Object.assign(p,{ward:0,mgT:0,mgW:0,spin:0,dance:0,boost:0,haste:0,slur:0,down:true,hp:0,act:null,charge:-1,held:false,rap:0,fist:0,rev:0});p.pos.y=0;if(p===P){S.pitch=.45;V.item.visible=false}tone(220,60,.5,'triangle',.5)}break;
   case 'up':if(p){p.down=false;p.rev=0;p.act=null;p.hp=p.ch.hp*CFG.revive.hp;burst(p.pos,.3,0xffd23a,16,3);tone(330,660,.3,'triangle',.5);if(p===P)S.pitch=.04}break;
 }}
 function beginMatch(m){endDuel();
   for(const s of shots)scene.remove(s.o);shots.length=hShots.length=heals.length=spins.length=0;clearRolls();
   for(const p of all()){freshPL(p);const q=m.sp[p.id]||[-7,0];p.pos.set(q[0],0,q[1]);p.ry=PI/2;p.hx=p.hz=null}
-  setEnemies(m.n);const n=ES.length,row=min(n,6);for(const e of ES){Object.assign(e,{hp:m.max,max:m.max,ry:-PI/2,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,vis:1,target:null,think:0});e.pos.set(5+(e.i%2)*1.2+(e.i/6|0)*2.4,0,(e.i%6-(row-1)/2)*2.3);e.buf.clear()}
+  setEnemies(m.n);const n=ES.length,row=min(n,6);for(const e of ES){Object.assign(e,{hp:m.max,max:m.max,ry:-PI/2,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,kx:0,kz:0,gone:0,wasGone:false,vis:1,target:null,think:0});e.pos.set(5+(e.i%2)*1.2+(e.i/6|0)*2.4,0,(e.i%6-(row-1)/2)*2.3);e.buf.clear()}
   E=ES[(n-1)/2|0];P.tgt=null;S.wh=null;
   Object.assign(S,{mode:'play',yaw:PI/2,pitch:.04,shake:0,kick:0,tilt:0,eye:1.62,eyeY:null,overT:0});stick.x=stick.y=0;useVM(P.ch);ui.show('play');lock()}
 setEnemies(CFG.enemy.count);
@@ -211,11 +218,12 @@ function useSkill(k){if(!canAct()||P.dance>0||P[k]>0)return;const s=P.ch[k],act=
   P[k]=s.type=='rolls'&&P.rolls>1?0:s.type=='beer'&&P.beers!=1?DRINK.on+s.time:s.cd;if(act){P.charge=-1;V.item.visible=false}
   if(s.type=='leap'){P.from=P.pos.clone();const a=P.ry=toFoe(),d=min(dist(),s.range);P.to=new T.Vector3(P.pos.x+sin(a)*d,0,P.pos.z+cos(a)*d)}
   P.tgt=foe;Net.toHost({t:k,e:foe.i,to:P.to?.id});playSkill(P,k)}
+const guardSnd=v=>{tone(500,900,.12,'triangle',.4*v);noise(.08,2200,.7*v)};
 function playSkill(p,k){const s=p.ch[k],me=p===P,v=me?1:.4;
   if(s.type=='rap'){p.rap=s.time;beat(s.time,v);return}
   if(s.type=='fists'){p.fist=s.time;p.n=0;if(me)p.cd=min(p.cd,.2);tone(90,190,.35,'sawtooth',.4*v);noise(.12,420,v);return}
   if(s.type=='duel')return;if(s.type=='ward'){for(const [f,g,d,a] of [[300,640,.4,.05],[640,600,.55,.43],[600,300,.5,.95]]){tone(f,g,d,'triangle',.55*v,a);tone(f*1.5,g*1.5,d,'sine',.12*v,a)}}if(s.type=='rpg'){tone(180,320,.2,'triangle',.3*v);noise(.06,2600,.6*v,.05);noise(.05,1900,.7*v,.38)}
-  beginAct(p,s.type);p.actS=s;p.charge=-1;if(s.type=='rolls'){if(p.rolls<=0)p.rolls=s.count;p.rolls--;p.rq=s.cd;noise(.05,900,.4*v)}if(s.type=='beer'){if(p.beers<=0)p.beers=s.count;p.beers--;p.rq=s.cd;noise(.09,3400,.7*v,.12);for(let i=0;i<4;i++)tone(170+i*14,95,.12,'sine',.7*v,.5+i*.2)}if(s.type=='block'){tone(500,900,.12,'triangle',.4*v);noise(.08,2200,.7*v)}if(s.type=='wheel'){tone(300,900,.3,'square',.15*v);if(me)for(let i=0;i<22;i++)tone(1300,1000,.03,'square',.16,WHEEL.spin*(1-(1-i/22)**.45))}if(s.type=='lick')for(let i=0;i<4;i++)noise(.13,700+i*120,.6*v,.2+i*.19);if(s.type=='dance'){tone(700,1100,.12,'square',.2*v);noise(.04,2600,.5*v,.28)}
+  beginAct(p,s.type);p.actS=s;p.charge=-1;if(s.type=='rolls'){if(p.rolls<=0)p.rolls=s.count;p.rolls--;p.rq=s.cd;noise(.05,900,.4*v)}if(s.type=='beer'){if(p.beers<=0)p.beers=s.count;p.beers--;p.rq=s.cd;noise(.09,3400,.7*v,.12);for(let i=0;i<4;i++)tone(170+i*14,95,.12,'sine',.7*v,.5+i*.2)}if(s.type=='bike'){noise(.12,300,.9*v);noise(.35,900,.8*v,.12);if(me){P.speed=min(P.speed,3);S.pitch=lerp(S.pitch,.16,.7)}}if(s.type=='wheel'){tone(300,900,.3,'square',.15*v);if(me)for(let i=0;i<22;i++)tone(1300,1000,.03,'square',.16,WHEEL.spin*(1-(1-i/22)**.45))}if(s.type=='lick')for(let i=0;i<4;i++)noise(.13,700+i*120,.6*v,.2+i*.19);if(s.type=='dance'){tone(700,1100,.12,'square',.2*v);noise(.04,2600,.5*v,.28)}
   if(s.type=='leap')tone(140,420,.4,'triangle',.5*v);if(s.type=='shield')noise(.25,2400,.5*v)}
 // --- булочки в польоті ---
 const rollFx=[];function clearRolls(){for(const r of rollFx)scene.remove(r.o);rollFx.length=0}
@@ -241,7 +249,7 @@ function wardFx(){for(const e of ES)if(e.mN&&(S.time-e.mS>.28||S.time<e.mS)){if(
 function moveVec(){let mx=0,mz=0;if(canAct()){mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x;mz=(keys.KeyW?1:0)-(keys.KeyS?1:0)-stick.y}return {l:hypot(mx,mz),a:S.yaw+atan2(-mx,mz)}}
 const LC=.22,LF=.72;
 // хід дії (стрибок, ривок, кидок…): спільний для свого й чужих персонажів
-function actTick(p,dt){const me=p===P,s=p.actS;p.t+=dt*(p.act=='throw'&&p.haste>0?p.ch.q.mult:1);if(S.duel)dt=0; // аура батл ставить на паузу перезарядку й ефекти
+function actTick(p,dt){const me=p===P,s=p.actS;p.t+=(S.duel&&p.act=='bike'?0:dt)*(p.act=='throw'&&p.haste>0?p.ch.q.mult:1);if(S.duel)dt=0; // аура батл ставить на паузу перезарядку й ефекти
   p.haste=max(0,p.haste-dt);p.slur=max(0,p.slur-dt);if(p.ch.e.type=='beer'&&p.beers<=0&&(p.rq-=dt)<=0)p.beers=p.ch.e.count;p.cd-=dt;p.q=max(0,p.q-dt);p.e=max(0,p.e-dt);p.inv-=dt;p.rap=max(0,p.rap-dt);p.fist=max(0,p.fist-dt);p.ward=max(0,p.ward-dt);p.mgT=max(0,p.mgT-dt);if(!me)p.spin=lerp(p.spin,p.mgT>0?1:0,FLT(dt,p.mgT>0?14:3));if(p.dance>0){p.dance=max(0,p.dance-dt);if(me&&!p.dance)S.pitch=.04}if(p.ch.q.type=='rolls'&&p.rolls<=0&&(p.rq-=dt)<=0)p.rolls=p.ch.q.count;p.shT=max(0,p.shT-dt);if(p.shT<=0)p.sh=0;
   p.bub.visible=p.sh>0&&!p.down&&!(me&&S.mode=='play');if(p.bub.visible){p.bub.position.set(p.pos.x,p.pos.y+1,p.pos.z);p.bub.material.uniforms.k.value=min(1,p.shT*2)*(p.inv>0?1.5:1)}
   const t=p.t;
@@ -249,7 +257,8 @@ function actTick(p,dt){const me=p===P,s=p.actS;p.t+=dt*(p.act=='throw'&&p.haste>
   else if(p.act=='rolls'){if(t>=ROLL.rel&&!p.fired){p.fired=true;throwRoll(p)}if(t>ROLL.len)p.act=null}
   else if(p.act=='slash'){if(!p.fired&&t>=SLASH.hit){p.fired=true;if(me){Net.toHost({t:'punch',ry:S.yaw});p.hs=ES.some(e=>here(e)&&d2(e.pos,p.pos)<p.ch.attack.reach&&abs(angD(atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z),S.yaw))<p.ch.attack.arc);if(p.hs)S.shake=max(S.shake,.1)}}if(t>SLASH.len)p.act=null}
   else if(p.act=='rpg'){if(t>=RPG.fire&&!p.fired){p.fired=true;if(me)fireRpg()}if(t>RPG.len)p.act=null}
-  else if(p.act=='block'){if(t>s.time)p.act=null}
+  else if(p.act=='block'){} // щит тримається, поки затиснуто праву кнопку
+  else if(p.act=='bike'){if(t>s.time){p.act=null;burst(p.pos,.3,0xcfc8bb,14,3,1.2)}}
   else if(p.act=='wheel'){if(t>WHEEL.spin+.6)p.act=null}
   else if(p.act=='lick'){if(t>=LICK.on&&!p.fired){p.fired=true;p.haste=s.time;tone(300,900,.25,'triangle',me?.5:.2);burst(p.pos,1.1,0x3f6df0,10,2.6,.5)}if(t>LICK.len)p.act=null}
   else if(p.act=='beer'){if(t>=DRINK.on&&!p.fired){p.fired=true;p.slur=s.time;mumble(s.time,me?1:P&&d2(p.pos,P.pos)<9?.6:.3);wave(p.pos,0xf0b429,s.radius)}if(t>DRINK.len)p.act=null}
@@ -263,19 +272,24 @@ function actTick(p,dt){const me=p===P,s=p.actS;p.t+=dt*(p.act=='throw'&&p.haste>
 }
 function localTick(dt){
   const ch=P.ch,C=ch.charged?.charge;if(P.charge>=0&&canAct()){const o=P.charge;P.charge+=dt;if(o<C&&P.charge>=C)tone(520,1040,.18,'triangle',.5)}
-  if(canAct()&&!(P.dance>0)){if(P.next&&!P.act)useSkill(P.next);if(P.fist>0){if((P.held||P.tap)&&P.cd<=0&&!P.act){P.tap=false;const n=P.n?0:1;beginAct(P,'punch');P.n=n;P.cd=ch.q.rate;noise(.1,700,.6);Net.toHost({t:'anim',k:'punch',n,s:0})}}else if(ch.attack.style=='sword'){if(P.act=='block'||P.act=='wheel')P.tap=false;if((P.held||P.tap)&&P.cd<=0&&!P.act){P.tap=false;const n=P.combo=((P.combo??-1)+1)&3;beginAct(P,'slash');P.n=n;P.hs=false;P.cd=ch.attack.cd;noise(.2,[1400,1700,1100,1900][n],.65);Net.toHost({t:'anim',k:'slash',n,s:0})}}else if(ch.attack.style=='mini')miniTick(dt);else if(!ch.charged){if((P.held||P.tap)&&P.cd<=0&&!P.act){P.tap=false;beginAct(P,'throw');P.cd=ch.attack.cd/(P.haste>0?ch.q.mult:1);Net.toHost({t:'anim',k:'throw',s:0})}}else if(P.held&&P.charge<0&&P.cd<=0&&!P.act)P.charge=0} // натиснуте під час кидка виконається одразу після нього
-  P.fKey=canAct()&&!(P.dance>0)&&(!!keys.KeyF||S.fBtn);
+  if(ch.r&&canAct()){const g=S.rh&&!(P.dance>0)&&!P.fKey&&(!P.act||P.act=='slash'&&P.t>SLASH.hit+.05);
+    if(g){beginAct(P,'block');guardSnd(1);Net.toHost({t:'r',on:1})}else if(P.act=='block'&&(!S.rh||P.fKey||P.next)){P.act=null;Net.toHost({t:'r',on:0})}}
+  if(canAct()&&!(P.dance>0)){if(P.next&&!P.act)useSkill(P.next);if(P.fist>0){if((P.held||P.tap)&&P.cd<=0&&!P.act){P.tap=false;const n=P.n?0:1;beginAct(P,'punch');P.n=n;P.cd=ch.q.rate;noise(.1,700,.6);Net.toHost({t:'anim',k:'punch',n,s:0})}}else if(ch.attack.style=='sword'){if(P.act=='block'||P.act=='wheel'||P.act=='bike')P.tap=false;if((P.held||P.tap)&&P.cd<=0&&!P.act){P.tap=false;const n=P.combo=((P.combo??-1)+1)&3;beginAct(P,'slash');P.n=n;P.hs=false;P.cd=ch.attack.cd;noise(.2,[1400,1700,1100,1900][n],.65);Net.toHost({t:'anim',k:'slash',n,s:0})}}else if(ch.attack.style=='mini')miniTick(dt);else if(!ch.charged){if((P.held||P.tap)&&P.cd<=0&&!P.act){P.tap=false;beginAct(P,'throw');P.cd=ch.attack.cd/(P.haste>0?ch.q.mult:1);Net.toHost({t:'anim',k:'throw',s:0})}}else if(P.held&&P.charge<0&&P.cd<=0&&!P.act)P.charge=0} // натиснуте під час кидка виконається одразу після нього
+  P.fKey=canAct()&&!(P.dance>0)&&P.act!='bike'&&(!!keys.KeyF||S.fBtn);
   const m=moveVec(),fast=keys.ShiftLeft||keys.ShiftRight||hypot(stick.x,stick.y)>.93,mov=!P.act||P.act=='throw'||P.act=='throw2'||P.act=='shield'||P.act=='punch'||P.act=='rolls'||P.act=='dance'||P.act=='lick'||P.act=='beer'||P.act=='slash'||P.act=='block'||P.act=='wheel'||P.act=='rpg'||P.act=='ward';
   const sp=m.l>.12&&mov?min(1,m.l)*(P.dance>0?ch.walk*.7:fast?ch.run:ch.walk)*(P.charge>.2||P.fKey||P.act=='block'||P.act=='rpg'?.5:P.spin>.5?.62:1):0;
-  P.speed=lerp(P.speed,sp,FLT(dt,12));if(m.l>.12)P.dir=m.a;
+  if(P.act=='bike'){ // газ відкрито завжди: кермо — погляд і A/D, назад — гальмо
+    const go=canAct(),x=go?clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x,-1,1):0,br=go&&(keys.KeyS||stick.y>.5);if(go)S.yaw-=x*2.1*dt;
+    P.speed=lerp(P.speed,!go?0:P.actS.speed*(br?.35:1)*smooth(.1,.7,P.t),FLT(dt,br?4:5));P.dir=S.yaw}
+  else{P.speed=lerp(P.speed,sp,FLT(dt,12));if(m.l>.12)P.dir=m.a}
   if(canAct()){if(P.act=='leap')S.yaw+=angD(P.ry,S.yaw)*FLT(dt,14);else P.ry=S.yaw}
   actTick(P,dt);if(P.down)P.speed=0;
   if(P.act!='leap'){P.pos.x+=sin(P.dir)*P.speed*dt;P.pos.z+=cos(P.dir)*P.speed*dt;
-    if(canAct()){for(const e of ES)if(here(e)){const q=d2(e.pos,P.pos);if(q<.95){const a=q>.01?atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z):0,k=(.95-q)/2;P.pos.x-=sin(a)*k;P.pos.z-=cos(a)*k}}
+    if(canAct()&&P.act!='bike'){for(const e of ES)if(here(e)){const q=d2(e.pos,P.pos);if(q<.95){const a=q>.01?atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z):0,k=(.95-q)/2;P.pos.x-=sin(a)*k;P.pos.z-=cos(a)*k}}
       for(const o of all())if(o!==P&&!o.down){const q=d2(o.pos,P.pos);if(q<.7&&q>.01){const k=(.7-q)*FLT(dt,14)/q;P.pos.x-=(o.pos.x-P.pos.x)*k;P.pos.z-=(o.pos.z-P.pos.z)*k}}}}
-  if(S.mode!='menu'&&S.mode!='lobby')bound(P.pos);P.step+=P.speed*dt*2.35;pose(P,dt)}
-function remoteTick(p,dt){const g=p.buf.get();if(g&&(S.mode=='play'||S.mode=='over')){const x=p.pos.x,z=p.pos.z;p.pos.set(g[0],p.act=='leap'?g[1]:0,g[2]);p.ry=g[3];const v=min(8,hypot(p.pos.x-x,p.pos.z-z)/max(dt,.001));p.speed=lerp(p.speed,p.act=='leap'?0:v,FLT(dt,10))}else p.speed=0;
-  if(p.charge>=0)p.charge+=dt;actTick(p,dt);p.step+=p.speed*dt*2.35;pose(p,dt)}
+  if(S.mode!='menu'&&S.mode!='lobby')bound(P.pos);P.step+=P.act=='bike'?0:P.speed*dt*2.35;pose(P,dt)}
+function remoteTick(p,dt){const g=p.buf.get();if(g&&(S.mode=='play'||S.mode=='over')){const x=p.pos.x,z=p.pos.z;p.pos.set(g[0],p.act=='leap'?g[1]:0,g[2]);p.ry=g[3];const v=min(p.act=='bike'?12:8,hypot(p.pos.x-x,p.pos.z-z)/max(dt,.001));p.speed=lerp(p.speed,p.act=='leap'?0:v,FLT(dt,10))}else p.speed=0;
+  if(p.charge>=0)p.charge+=dt;actTick(p,dt);p.step+=p.act=='bike'?0:p.speed*dt*2.35;pose(p,dt)}
 
 /* ============ ПОЗИ ============ */
 function gait(h,o,amt,ph,extra){const s=sin(ph),c=cos(ph),b=o.belly?1:0,g=o.stride||1;return {lL:[-s*.62*amt*g,0,.07],lR:[s*.62*amt*g,0,-.07],kL:[.05+max(0,c)*.95*amt*g,0,0],kR:[.05+max(0,-c)*.95*amt*g,0,0],aL:[s*.55*amt+.04,0,h.rest.aL[2]+.03*sin(S.time*1.8)],aR:[-s*.55*amt+.04,0,h.rest.aR[2]-.03*sin(S.time*1.8)],eL:[-.3-.55*amt,0,0],eR:[-.3-.55*amt,0,0],sp:[.09*amt+.012*sin(S.time*1.8),s*.09*amt,b*c*.05*amt],by:[0,-.012-abs(c)*.045*amt*(1+b*.3)+.02*amt,0],hd:[-.05*amt,-s*.05*amt,0],bd:[0,0,0],...extra}}
@@ -311,7 +325,8 @@ function pose(p,dt){const ch=p.ch,h=p.body,t=p.t;let x={},k=16,amt=clamp(p.speed
   if(p.act=='lick'){k=22;const o=smooth(0,.2,t)*smooth(1.05,.95,t),q=.09*sin(t*16);x={aR:[-.92*o,0,.5*o],eR:[-1.3*o-.2,0,0],aL:[-.92*o,0,-.5*o],eL:[-1.3*o-.2,0,0],hd:[.3+q,0,0]}}
   if(p.act=='beer'){k=16;const u=t>.22&&t<1.32;x=u?{aR:[-1.42,0,.5],eR:[-1.6,0,0],hd:[-.42,0,0],sp:[-.12,0,0],aL:[-.1,0,.35]}:{aR:[-.7,0,.1],eR:[-1.2,0,0]}}
   else if(slurring(p)&&!p.act&&!(p.dance>0)){const b=S.time;x={...x,sp:[.07*sin(b*1.7),.12*sin(b*1.1),.1*sin(b*1.4)],hd:[.1*sin(b*2.3),.2*sin(b*1.9),.16*sin(b*1.5)],aR:[-.8+.35*sin(b*2.6),0,-.35+.2*sin(b*1.8)],eR:[-1.0+.4*sin(b*3.1),0,0]}}
-  let face=p.ry;if(S.duel&&!p.down){if(S.duel.p===p){const d=S.duel,m=auraMove(dBeat(d));x=m.x;amt=0;k=24;face+=m.turn;if(d.bad>0)x={...x,sp:[.45*d.bad/.35,0,.3],hd:[.3,.2,0]}}else x={...x,...watching()}}
+  if(p.act=='bike'){amt=0;k=t<.3?22:30;const j=.012*sin(S.time*38)*min(1,p.speed/5),l=p.lean||0;x={...BIKE,by:[0,BIKE.by[1]+j,0],hd:[BIKE.hd[0],-l*.5,0]}}
+  let face=p.ry;if(S.duel&&!p.down){if(S.duel.p===p){const d=S.duel,m=auraMove(dBeat(d));x=m.x;amt=0;k=24;face+=m.turn;if(d.bad>0)x={...x,sp:[.45*d.bad/.35,0,.3],hd:[.3,.2,0]}}else if(p.act!='bike')x={...x,...watching()}}
   if(p.dance>0&&!p.down&&p.act!='leap'&&!S.duel){ // танець під фонк: три рухи по чотири долі
     const b=(p.danceN-p.dance)*BPM/60,s=sin(b*PI),c=abs(cos(b*PI)),m=(b/4|0)%3;k=26;amt*=.3;const lg={lL:[-.25*max(0,s),0,.2],lR:[-.25*max(0,-s),0,-.2],kL:[.2+.55*max(0,s),0,0],kR:[.2+.55*max(0,-s),0,0],by:[0,-.03-.07*c,0],hd:[.12*c,.12*s,-.14*s]};
     x=m==0?{...lg,aL:[-2.5,0,.55+.3*s],aR:[-2.5,0,-.55+.3*s],eL:[-1.1-.55*s,0,0],eR:[-1.1+.55*s,0,0],bd:[0,.25*s,.1*s],sp:[.05,0,-.16*s]}
@@ -320,7 +335,22 @@ function pose(p,dt){const ch=p.ch,h=p.body,t=p.t;let x={},k=16,amt=clamp(p.speed
     face=p===P?S.yaw+PI-.25:p.ry}
   if(p.down){amt=0;k=7;const r=p.rev/CFG.revive.time;x={bd:[-1.5+.35*r,0,0],by:[0,-.66,0],aL:[.1,0,1.2],aR:[.1,0,-1.2],lL:[0,0,.25],lR:[0,0,-.25],hd:[.1+.3*r,.3,0]}}
   else if(p.inv>0)x.sp=[-.25,.2,0];
-  h.set(gait(h,ch,amt,p.step,x),FLT(dt,k));h.root.rotation.y=face;h.show?.(p)}
+  h.set(gait(h,ch,amt,p.step,x),FLT(dt,k));h.root.rotation.y=face;h.show?.(p);if(p.ch.q.type=='bike')bikeTick(p,dt)}
+/* ============ ПІТБАЙК: модель, нахил, пил і звук ============ */
+const BIKE={sp:[.42,0,0],hd:[-.4,0,0],bd:[0,0,0],by:[0,-.02,0],aL:[-.26,-.19,.61],aR:[-.26,.19,-.61],eL:[-1.86,0,0],eR:[-1.86,0,0],lL:[-1.31,0,.29],lR:[-1.31,0,-.29],kL:[1.95,0,0],kR:[1.95,0,0]};
+function bikeTick(p,dt){const on=p.act=='bike'&&!p.down&&(S.mode=='play'||S.mode=='over'),h=p.body;let b=p.bk;
+  if(!on){if(b){if(b.o.visible){b.o.visible=false;p.lean=0;h.root.rotation.z=0}bikeSnd(b,0,0)}return}
+  if(!b){b=p.bk=makeBike();scene.add(b.o);b.o.visible=false}
+  if(!b.o.visible){b.o.visible=true;b.ry=p.ry;b.du=0;burst(p.pos,.3,0xcfc8bb,16,3.4,1.3)}
+  const w=angD(p.ry,b.ry)/max(dt,.001);b.ry=p.ry;p.lean=lerp(p.lean||0,clamp(-w*p.speed*.024,-.36,.36),FLT(dt,7));
+  const s=clamp(p.t/.22)*clamp((p.actS.time-p.t)/.15+.05);b.o.scale.setScalar(max(.01,s));b.o.position.set(p.pos.x,0,p.pos.z);b.o.rotation.set(0,p.ry,p.lean);h.root.rotation.z=p.lean;
+  b.steer(clamp(w*.09,-.35,.35));const r=p.speed*dt;b.wF.rotation.x+=r/.27;b.wR.rotation.x+=r/.285;
+  if(p.speed>2&&(b.du-=dt)<=0){b.du=.05;const q={x:p.pos.x-sin(p.ry)*.6,z:p.pos.z-cos(p.ry)*.6};burst(q,.08,0xbdb6a8,1+(abs(p.lean)>.2?2:0),1.6,1)}
+  bikeSnd(b,p===P?1:P?clamp(1-d2(p.pos,P.pos)/16)*.6:0,p.speed/p.actS.speed)}
+// двигун 125: пилка з басом, частота росте зі швидкістю й «перемикає» передачі
+function bikeSnd(b,v,k){if(!AC)return;if(!v){if(b.snd){const {o,g}=b.snd,t=AC.currentTime;b.snd=null;g.gain.setTargetAtTime(0,t,.06);for(const q of o)q.stop(t+.4)}return}
+  if(!b.snd){const g=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.Q.value=2;g.gain.value=0;f.connect(g).connect(master);const o=[['sawtooth',1,.5],['square',.5,.35],['sawtooth',2.02,.12]].map(([y,m,a])=>{const q=AC.createOscillator(),c=AC.createGain();q.type=y;q.m=m;c.gain.value=a;q.connect(c).connect(f);q.start();return q});b.snd={o,g,f}}
+  const r=k*2.6,gr=min(2,r|0),n=58+26*gr+(r-gr)*62+5*sin(S.time*31),t=AC.currentTime;for(const q of b.snd.o)q.frequency.setTargetAtTime(n*q.m,t,.04);b.snd.f.frequency.setTargetAtTime(420+k*1500,t,.06);b.snd.g.gain.setTargetAtTime(.34*v,t,.05)}
 function enemyPose(e,dt){const {body:dummy,stars,debuff,slowM}=e;dummy.root.visible=true;
   // забраний колесом: стискається у спалах і зникає
   const gn=e.gone>0;if(gn!==!!e.wasGone){e.wasGone=gn;if(S.mode=='play'){burst(e.pos,1.1,0xffb02e,18,3.6,.5);tone(gn?700:200,gn?120:640,.28,'triangle',.4);noise(.12,gn?2400:1200,.6)}}
@@ -355,6 +385,7 @@ function swordTick(dt,X,bx,by){
   const pa=v.trail.geometry.attributes.position;v.trail.material.opacity=smooth(.12,.17,v.tv)*(1-smooth(.26,.36,v.tv));v.trail.material.color.setHex(P.boost>0?0xd6ff7a:0xffffff);
   for(let i=0;i<TRN;i++){const q=swordAt(swordKeys(SW[P.n&3],v.s0,max(.1,v.tv-i*.0065),SWF),X);sX.set(q[0]*X,q[1],q[2]).addScaledVector(sA,.078);pa.setXYZ(i*2,...sX.clone().addScaledVector(sB,.2).toArray());pa.setXYZ(i*2+1,...sX.addScaledVector(sB,.66).toArray())}
   pa.needsUpdate=true}
+const BKB=.2,bkX=new T.Vector3(1,0,0),bkZ=new T.Vector3(0,0,1);let bkAx; // BKB — на скільки очі позаду точки посадки
 function handsTick(dt){
   const on=S.mode=='play'&&!P.down&&!(P.dance>0)&&!duelMe();if(V)V.g.visible=on;ghost(P.body,on);if(!on)return;
   const {vR,vL,props,item}=V,ch=P.ch,X=clamp(cam.aspect/1.25,.5,1),c=P.charge,t=P.t,C=ch.charged?.charge,sn=!ch.attack.style,thr=P.act=='throw',spit=P.act=='throw2',br=.004*sin(S.time*1.9),mv=min(1,P.speed/3),bx=.007*sin(P.step)*mv,by=.006*abs(cos(P.step))*mv,bt=S.time*2*PI*92/60;
@@ -420,10 +451,13 @@ function handsTick(dt){
   if(P.act=='leap'){const a=t<.22,b=t<.94;kl=kr=16;const y=a?-.26:b?-.12:t<1.3?-.1:-.28,x=a?.14:b?.27:.22;Rr={p:[x*X,y,a?-.24:-.34],r:[a?0:b?.5:.95,b&&!a?-.35:0,0],f:HF.flat};L={p:[-x*X,y,a?-.24:-.34],r:[a?.5:.4,.25,PI-.1],f:HF.cup}}
   if(P.fKey&&nearDown())(kl=kr=14,Rr={p:[.09*X,-.17+.02*sin(S.time*9),-.4],r:[-.35,.2,0],f:HF.flat},L={p:[-.09*X,-.17-.02*sin(S.time*9),-.4],r:[-.35,-.2,0],f:HF.flat});
   if(P.inv>0){L.p[1]-=.04;Rr.p[1]-=.04}
-  vL.to(L,FLT(dt,kl));vR.to(Rr,FLT(dt,kr),FLT(dt,kf));if(ch.attack.style=='sword')swordTick(dt,X,bx,br-by);
+  const bike=P.act=='bike';if(bike){ // руки на кермі: рахуємо, де ручки відносно очей, бо байк стоїть у світі, а руки — перед камерою
+    const o=smooth(.05,.3,t)*smooth(ch.q.time,ch.q.time-.15,t),g=s=>{const q=makeBike.grip(s).sub(makeBike.pivot()).applyAxisAngle(bkAx??=makeBike.ax(),P.bk?.a||0).add(makeBike.pivot());q.applyAxisAngle(bkZ,P.lean||0);q.set((S.bkx||0)-q.x,q.y-S.eye,-(q.z+BKB));q.applyAxisAngle(bkX,-cam.rotation.x).applyAxisAngle(bkZ,-cam.rotation.z);return q},l=g(1),r=g(-1);
+    L={p:[l.x+.004,l.y+.028-.5*(1-o),l.z+.075],r:[.12-cam.rotation.x,-.12,.05],f:HF.fist};Rr={p:[r.x-.004,r.y+.028-.5*(1-o),r.z+.075],r:[.12-cam.rotation.x,.12,-.05],f:HF.fist};kl=kr=400}
+  vL.to(L,FLT(dt,kl));vR.to(Rr,FLT(dt,kr),FLT(dt,kf));if(ch.attack.style=='sword'&&!bike)swordTick(dt,X,bx,br-by);if(bike&&V.trail)V.trail.visible=false;
   if(ch.attack.style=='mini')item.visible=!(P.fKey&&nearDown());
   else if(ch.attack.style=='gun')item.visible=P.act!='rpg'&&!(P.fKey&&nearDown());
-  else if(ch.attack.style=='sword'){item.visible=!(P.fKey&&nearDown());if(P.fKey&&nearDown())V.shield.visible=false}
+  else if(ch.attack.style=='sword'){item.visible=!bike&&!(P.fKey&&nearDown());if(bike||P.fKey&&nearDown())V.shield.visible=false}
   else if(!sn)item.visible=!(P.fist>0&&!thr)&&!(thr&&P.fired)&&(!P.act||thr)&&!(P.fired&&P.cd>.2)&&!(P.fKey&&nearDown());
   else item.visible=(c>=.17&&c<.9)||(thr&&t>=.17&&!P.fired);if(sn&&item.visible){item.position.copy(vR.pinch());item.rotation.set(0,.9,.3)}}
 const nearDown=()=>all().find(q=>q.down&&q!==P&&d2(q.pos,P.pos)<CFG.revive.dist);
@@ -444,21 +478,21 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,look=new T.Vect
 function eyes(dt){
   const mv=min(1,P.speed/3),c=P.charge,H=P.ch.eye||1.62*P.ch.scale;let e=H,tl=0,k=14;
   if(P.act=='leap'){const s=(P.t-LC)/LF;if(s<0){e=H-.3;tl=-.05}else if(s<1){e=H-.75*smooth(.55,1,s);tl=lerp(-.12,.62,smooth(.1,.7,s))}else if(P.t<1.3){e=.42;tl=-.12;k=30}else{e=H-.12;k=8}}
-  if(P.fKey&&nearDown())(e=H-.5,tl=.25);
+  if(P.fKey&&nearDown())(e=H-.5,tl=.25);const bk=P.act=='bike';if(bk){e=1.47+(calm?0:.006*sin(S.time*41)*min(1,P.speed/5))}S.bkb=lerp(S.bkb||0,bk?BKB:0,FLT(dt,12));S.bkx=bk?-sin(P.lean||0)*1.4:lerp(S.bkx||0,0,FLT(dt,9));
   if(c>=.95){tl+=.012*sin(S.time*15)*(c<2?1:.3);if(c>=1.5)tl-=.06*smooth(1.5,2,c)}
   S.kick=max(0,S.kick-dt*3.2);S.eyeY=lerp(S.eyeY??e,e,FLT(dt,k));S.tilt=lerp(S.tilt,tl,FLT(dt,k));S.eye=S.eyeY+P.pos.y;
   const j=calm?0:1,q=j*S.shake*.1,n=()=>(Math.random()-.5)*q;
   if(P.slur>0&&!calm){const w=min(1,P.slur);S.tilt+=.0022*sin(S.time*1.9)*w}
-  cam.position.set(P.pos.x+n(),S.eye+j*.028*abs(cos(P.step))*mv+n(),P.pos.z+n());
+  cam.position.set(P.pos.x-sin(P.ry)*S.bkb+cos(P.ry)*S.bkx+n(),S.eye+(bk?0:j*.028*abs(cos(P.step))*mv)+n(),P.pos.z-cos(P.ry)*S.bkb-sin(P.ry)*S.bkx+n());
   let cr=0,cp=0,cy=0;if(P.act=='slash'){const w=sin(PI*clamp(P.t/.14))*(P.t<.14?1:0),u=P.t>.12?sin(PI*clamp((P.t-.12)/.32)):0,[y,q]=[[1,-1],[-1,0],[0,-1.3],[1,1]][P.n&3];cy=.022*y*(u-w*.5);cp=-.02*q*(u-w*.6);cr=.03*y*u}
-  cam.rotation.set(-S.pitch-S.tilt-j*cp-j*.09*sin(S.kick*PI)*(S.kick>0?1:0),S.yaw+PI+j*cy,j*(cr+.006*sin(P.step)*mv+(P.slur>0?.07*min(1,P.slur)*sin(S.time*1.5):0)+(P.inv>0?.05*P.inv:0)),'YXZ')}
+  cam.rotation.set(-S.pitch-S.tilt-j*cp-j*.09*sin(S.kick*PI)*(S.kick>0?1:0),S.yaw+PI+j*cy,(bk?-(P.lean||0)*(calm?.2:.6):0)+j*(cr+.006*sin(P.step)*(bk?0:mv)+(P.slur>0?.07*min(1,P.slur)*sin(S.time*1.5):0)+(P.inv>0?.05*P.inv:0)),'YXZ')}
 function cameraTick(dt){
-  const wide=innerWidth>760,dn=dancing(),bt=dn?(P.danceN-P.dance)*BPM/60:0,pl=dn&&!calm?(1-bt%1)**2:0,fp=S.mode=='play'&&!P.down&&!dn&&!duelMe(),fv=fp?(cam.aspect<.8?82:70):(cam.aspect<.8?62:50)-7*pl;if(abs(cam.fov-fv)>.05){cam.fov=S.mode=='play'?lerp(cam.fov,fv,FLT(dt,12)):fv;cam.updateProjectionMatrix()}
+  const wide=innerWidth>760,dn=dancing(),bt=dn?(P.danceN-P.dance)*BPM/60:0,pl=dn&&!calm?(1-bt%1)**2:0,fp=S.mode=='play'&&!P.down&&!dn&&!duelMe(),fv=fp?(cam.aspect<.8?82:70)+(P.act=='bike'&&!calm?9*min(1,P.speed/8):0):(cam.aspect<.8?62:50)-7*pl;if(abs(cam.fov-fv)>.05){cam.fov=S.mode=='play'?lerp(cam.fov,fv,FLT(dt,12)):fv;cam.updateProjectionMatrix()}
   S.shake=max(0,S.shake-dt*1.3);
   if(S.mode=='menu'){if(!drag.on&&!calm)menuRy+=dt*.28;P.pos.set(0,0,0);P.ry=menuRy;const d=wide?3.7:4.6,x=wide?-.8:0;cam.position.set(x,1.3,d);cam.lookAt(x,wide?1:.45,0);return}
   if(S.mode=='lobby'){const L=all(),n=L.length;L.forEach((p,i)=>{p.pos.set((i-(n-1)/2)*(wide?.92:.6),0,i%2?-.75:0);p.ry=(p===P?menuRy-.35:0)-p.pos.x*.08});const w=max(1.6,n*.62),d=min(7.6,w/Math.tan(cam.fov*PI/360)/min(1.6,cam.aspect)*(wide?1.35:1)+1.2),x=wide?-w*.62:0;cam.position.set(x,1.5,d);cam.lookAt(x,wide?.95:.2,0);return}
   if(keys.ArrowLeft)S.yaw+=dt*2;if(keys.ArrowRight)S.yaw-=dt*2;
-  if(S.noLock&&!locked()&&!drag.on&&fp&&E.hp>0){S.yaw+=angD(toFoe(),S.yaw)*FLT(dt,2.4);S.pitch+=(atan2(S.eye-1.35,max(1,dist()))-S.pitch)*FLT(dt,2.4)} // без миші камера сама тримає ворога в кадрі
+  if(S.noLock&&!locked()&&!drag.on&&fp&&E.hp>0&&P.act!='bike'){S.yaw+=angD(toFoe(),S.yaw)*FLT(dt,2.4);S.pitch+=(atan2(S.eye-1.35,max(1,dist()))-S.pitch)*FLT(dt,2.4)} // без миші камера сама тримає ворога в кадрі
   if(duelMe()&&S.mode=='play'){duelCam(dt);return}
   if(fp){eyes(dt);return}
   const D=dn?(cam.aspect<.8?4.8:4):cam.aspect<.8?5.2:4.3,of=dn?0:.62,rx=-cos(S.yaw)*of,rz=sin(S.yaw)*of;look.set(P.pos.x+rx,dn?1.1:1.45,P.pos.z+rz);const cy=max(.35,look.y+sin(S.pitch)*D),h=cos(S.pitch)*D;
