@@ -300,7 +300,7 @@ function localTick(dt){
     if(canAct()&&P.act!='bike'){for(const e of ES)if(here(e)){const q=d2(e.pos,P.pos);if(q<.95){const a=q>.01?atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z):0,k=(.95-q)/2;P.pos.x-=sin(a)*k;P.pos.z-=cos(a)*k}}
       for(const o of all())if(o!==P&&!o.down&&!o.fl){const q=d2(o.pos,P.pos);if(q<.7&&q>.01){const k=(.7-q)*FLT(dt,14)/q;P.pos.x-=(o.pos.x-P.pos.x)*k;P.pos.z-=(o.pos.z-P.pos.z)*k}}}}
   if(S.mode!='menu'&&S.mode!='lobby')bound(P.pos);P.step+=P.act=='bike'?0:P.speed*dt*2.35;pose(P,dt)}
-function remoteTick(p,dt){const vis=inTown()&&S.mode=='play'&&!p.fl?seen(p.pos):2;p.body.root.visible=vis>0;castBody(p.body,vis>1);if(p.fl){flyTick(p);p.speed=0;actTick(p,dt);pose(p,dt);return}const g=p.buf.get();if(g&&(S.mode=='play'||S.mode=='over')){const x=p.pos.x,z=p.pos.z;p.pos.set(g[0],p.act=='leap'?g[1]:0,g[2]);p.ry=g[3];const v=min(p.act=='bike'?12:8,hypot(p.pos.x-x,p.pos.z-z)/max(dt,.001));p.speed=lerp(p.speed,p.act=='leap'?0:v,FLT(dt,10))}else p.speed=0;
+function remoteTick(p,dt){const vis=inTown()&&S.mode=='play'&&!p.fl?seen(p.pos):2;p.body.root.visible=vis>0;castBody(p.body,vis>1);if(S.mode=='play'&&!S.duel)lodAt(p.body,p.pos);else p.body.lv=0;if(p.fl){flyTick(p);p.speed=0;actTick(p,dt);pose(p,dt);return}const g=p.buf.get();if(g&&(S.mode=='play'||S.mode=='over')){const x=p.pos.x,z=p.pos.z;p.pos.set(g[0],p.act=='leap'?g[1]:0,g[2]);p.ry=g[3];const v=min(p.act=='bike'?12:8,hypot(p.pos.x-x,p.pos.z-z)/max(dt,.001));p.speed=lerp(p.speed,p.act=='leap'?0:v,FLT(dt,10))}else p.speed=0;
   if(p.charge>=0)p.charge+=dt;actTick(p,dt);p.step+=p.act=='bike'?0:p.speed*dt*2.35;pose(p,dt)}
 
 /* ============ ПОЗИ ============ */
@@ -364,7 +364,7 @@ function bikeTick(p,dt){const on=p.act=='bike'&&!p.down&&(S.mode=='play'||S.mode
 function bikeSnd(b,v,k){if(!AC)return;if(!v){if(b.snd){const {o,g}=b.snd,t=AC.currentTime;b.snd=null;g.gain.setTargetAtTime(0,t,.06);for(const q of o)q.stop(t+.4)}return}
   if(!b.snd){const g=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.Q.value=2;g.gain.value=0;f.connect(g).connect(master);const o=[['sawtooth',1,.5],['square',.5,.35],['sawtooth',2.02,.12]].map(([y,m,a])=>{const q=AC.createOscillator(),c=AC.createGain();q.type=y;q.m=m;c.gain.value=a;q.connect(c).connect(f);q.start();return q});b.snd={o,g,f}}
   const r=k*2.6,gr=min(2,r|0),n=58+26*gr+(r-gr)*62+5*sin(S.time*31),t=AC.currentTime;for(const q of b.snd.o)q.frequency.setTargetAtTime(n*q.m,t,.04);b.snd.f.frequency.setTargetAtTime(420+k*1500,t,.06);b.snd.g.gain.setTargetAtTime(.34*v,t,.05)}
-function enemyPose(e,dt){const {body:dummy,stars,debuff,slowM}=e;dummy.root.visible=true;
+function enemyPose(e,dt){const {body:dummy,stars,debuff,slowM}=e;dummy.root.visible=true;lodAt(dummy,e.pos,1.5);
   // забраний колесом: стискається у спалах і зникає
   const gn=e.gone>0;if(gn!==!!e.wasGone){e.wasGone=gn;if(S.mode=='play'){burst(e.pos,1.1,0xffb02e,18,3.6,.5);tone(gn?700:200,gn?120:640,.28,'triangle',.4);noise(.12,gn?2400:1200,.6)}}
   e.vis=clamp((e.vis??1)+(gn?-dt:dt)/.2);dummy.root.scale.set(max(.001,e.vis**2),max(.001,e.vis),max(.001,e.vis**2));dummy.root.visible=e.vis>.02;
