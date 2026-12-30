@@ -57,7 +57,7 @@ const watching=()=>{const c=abs(cos(dBeat(S.duel)*PI));return {hd:[.14*c,0,0],by
 /* --- камера й екран --- */
 function duelCam(dt){const d=S.duel,mx=(d.p.pos.x+d.e.pos.x)/2,mz=(d.p.pos.z+d.e.pos.z)/2,a=atan2(d.e.pos.x-d.p.pos.x,d.e.pos.z-d.p.pos.z)+PI/2;d.side??=(sin(a)*mx+cos(a)*mz>0?-1:1);
   const b=dBeat(d),r=(cam.aspect<.8?6.2:3.9)-(calm?0:.18*(1-b%1)**2),w=a+(d.side<0?PI:0)+(calm?0:.35*sin(d.t*.45));look.set(mx,.98,mz);const y=1.35;
-  const q=new T.Vector3(mx+sin(w)*r,y,mz+cos(w)*r);if(!d.cut){d.cut=true;cam.position.copy(q)}else cam.position.lerp(q,FLT(dt,7));cam.lookAt(look);if(!calm)cam.rotateZ(.025*sin(b*PI/2))}
+  const q=clipCam(mx,mz,new T.Vector3(mx+sin(w)*r,y,mz+cos(w)*r));if(!d.cut){d.cut=true;cam.position.copy(q)}else cam.position.lerp(q,FLT(dt,7));cam.lookAt(look);if(!calm)cam.rotateZ(.025*sin(b*PI/2))}
 function duelUI(){const d=S.duel,B=$('duel'),on=!!d&&S.mode=='play';if(B.hidden===on){B.hidden=!on;document.body.classList.toggle('duel',on)}if(!on)return;
   const b=dBeat(d),gone=d.notes.filter(q=>q.b<=b).length/d.notes.length,es=DUEL.need*gone;put('duA',d.p.name);put('duB',foeName(d.e));put('duN','♪ '+d.tk.name);$('duP').style.width=d.s*100+'%';$('duE').style.width=es*100+'%';B.classList.toggle('lead',d.s>=es);
   const c=$('duL');c.hidden=!d.mine;$('duel').style.setProperty('--b',calm?.3:((1-b%1)**2).toFixed(2));put('duT',!d.mine?'':b<4?'Тисни ПРОБІЛ, коли нота в колі':d.tt>0?d.txt:'');$('duT').className=d.tt>0&&b>=4?(d.txt=='Ідеально!'?'top':d.bad>0?'bad':'ok'):'';if(!d.mine)return;

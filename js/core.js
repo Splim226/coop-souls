@@ -33,7 +33,8 @@ const cr=(a,b,c,d,t)=>.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t)
 function ringAt(r,t){const n=r.length-1,f=clamp(t)*n,i=min(n-1,f|0),k=f-i,q=j=>r[clamp(j,0,n)];return [0,1,2,3,4].map(c=>cr(q(i-1)[c]??0,q(i)[c]??0,q(i+1)[c]??0,q(i+2)[c]??0,k))}
 // Точка на поверхні: кільця [y, rx, rz, cz, cx], кут 0 = перед
 function surf(r,t,a,fold){const [y,rx,rz,cz,cx]=ringAt(r,t),s=sin(a),c=cos(a),n=.88,f=1+(fold?fold(t,a,y):0);return [cx+Math.sign(s)*abs(s)**n*max(rx,.001)*f,y,cz+Math.sign(c)*abs(c)**n*max(rz,.001)*f]}
-function loft(r,{seg=40,rows=44,tile,fold}={}){
+let loftQ=1; // 1 — повна деталізація; менше — простіші моделі для натовпу
+function loft(r,{seg=40,rows=44,tile,fold}={}){if(loftQ<1){seg=max(10,Math.round(seg*loftQ/2)*2);rows=max(8,Math.round(rows*loftQ))}
   const P=[],U=[],I=[];let len=0,prev;
   for(let j=0;j<=rows;j++){const q=ringAt(r,j/rows);if(prev)len+=hypot(q[0]-prev[0],q[2]+q[3]-prev[2]-prev[3]);prev=q;
     for(let i=0;i<=seg;i++){P.push(...surf(r,j/rows,-PI+i/seg*2*PI,fold));U.push(i/seg*(tile?6:1),tile?len/tile:j/rows)}}
