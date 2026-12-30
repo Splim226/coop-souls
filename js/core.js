@@ -3,11 +3,12 @@ const T=THREE;
 const $=i=>document.getElementById(i),{sin,cos,PI,min,max,abs,exp,hypot,atan2}=Math;
 const clamp=(v,a=0,b=1)=>min(b,max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
 let seed=7;const rnd=(a=0,b=1)=>{seed=(seed*16807)%2147483647;return a+(b-a)*(seed/2147483647)};
-const touch=matchMedia('(pointer:coarse)').matches;if(touch)document.documentElement.classList.add('touch');
+// гра лише для комп'ютера: на телефоні чи планшеті замість меню видно пояснення
+const phone=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;if(phone)document.documentElement.classList.add('phone');
 
 /* ============ СЦЕНА ============ */
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
-R.setPixelRatio(min(devicePixelRatio,touch?1.5:2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+R.setPixelRatio(min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
 R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
 const scene=new T.Scene();scene.background=new T.Color(0xc3ccd6);const cam=new T.PerspectiveCamera(50,1,.03,220);
 scene.fog=new T.Fog(0xc3ccd6,34,120);

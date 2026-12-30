@@ -60,7 +60,7 @@ function duelCam(dt){const d=S.duel,mx=(d.p.pos.x+d.e.pos.x)/2,mz=(d.p.pos.z+d.e
   const q=new T.Vector3(mx+sin(w)*r,y,mz+cos(w)*r);if(!d.cut){d.cut=true;cam.position.copy(q)}else cam.position.lerp(q,FLT(dt,7));cam.lookAt(look);if(!calm)cam.rotateZ(.025*sin(b*PI/2))}
 function duelUI(){const d=S.duel,B=$('duel'),on=!!d&&S.mode=='play';if(B.hidden===on){B.hidden=!on;document.body.classList.toggle('duel',on)}if(!on)return;
   const b=dBeat(d),gone=d.notes.filter(q=>q.b<=b).length/d.notes.length,es=DUEL.need*gone;put('duA',d.p.name);put('duB',foeName(d.e));put('duN','♪ '+d.tk.name);$('duP').style.width=d.s*100+'%';$('duE').style.width=es*100+'%';B.classList.toggle('lead',d.s>=es);
-  const c=$('duL');c.hidden=!d.mine;$('duel').style.setProperty('--b',calm?.3:((1-b%1)**2).toFixed(2));put('duT',!d.mine?'':b<4?(touch?'Торкайся екрана, коли нота в колі':'Тисни ПРОБІЛ, коли нота в колі'):d.tt>0?d.txt:'');$('duT').className=d.tt>0&&b>=4?(d.txt=='Ідеально!'?'top':d.bad>0?'bad':'ok'):'';if(!d.mine)return;
+  const c=$('duL');c.hidden=!d.mine;$('duel').style.setProperty('--b',calm?.3:((1-b%1)**2).toFixed(2));put('duT',!d.mine?'':b<4?'Тисни ПРОБІЛ, коли нота в колі':d.tt>0?d.txt:'');$('duT').className=d.tt>0&&b>=4?(d.txt=='Ідеально!'?'top':d.bad>0?'bad':'ok'):'';if(!d.mine)return;
   const g=c.getContext('2d'),W=c.width,H=c.height,x0=130,sp=150,y=H/2;g.clearRect(0,0,W,H);g.fillStyle='#120a1fd8';g.beginPath();g.roundRect(0,y-46,W,92,46);g.fill();
   for(let i=Math.ceil(b);i<b+6;i++){g.fillStyle='#ffffff20';g.fillRect(x0+(i-b)*sp-1,y-34,2,68)}
   const pr=1-b%1;g.lineWidth=7;g.strokeStyle=d.tt>.3&&d.bad<=0?'#b7ee3a':'#fff6ea';g.beginPath();g.arc(x0,y,36+3*pr*pr,0,7);g.stroke();

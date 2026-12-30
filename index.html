@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <title>Тестова арена</title>
 <meta name="claude:search" content="A first-person 3D browser co-op prototype in Ukrainian for up to 7 players. Pick a character, create a game with a six-digit code or play solo, and test attacks and skills against a training dummy on a plain grid floor. Also known as: co-op test arena, action game prototype.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Rubik:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <canvas id="c" aria-label="Ігрове поле"></canvas>
@@ -23,15 +23,14 @@
   <div id="rap" hidden></div>
   <div id="duel" hidden><h2>Аура батл</h2><small id="duN"></small><div class="aur"><b id="duA"></b><div class="bar"><i id="duP"></i></div></div><div class="aur foe"><b id="duB"></b><div class="bar"><i id="duE"></i></div></div><p id="duT"></p><canvas id="duL" width="900" height="110"></canvas></div>
   <div id="wheel" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57" fill="#0b0d14e6"/><circle cx="60" cy="60" r="46" fill="none" stroke="#1d2230" stroke-width="13"/><path id="whArc" fill="none" stroke="url(#whG)" stroke-width="13"/><circle cx="60" cy="60" r="38" fill="#1a1b20" stroke="#343843" stroke-width="1.6" stroke-dasharray="1.6 3"/><g id="whP"><path d="M60 3l5 9-5 14-5-14z" fill="#ffd34a" stroke="#0b0d14" stroke-width="1.4"/></g><defs><linearGradient id="whG" x1="0" x2="1"><stop offset="0" stop-color="#ffb02e"/><stop offset=".5" stop-color="#ff3b1f"/><stop offset="1" stop-color="#ffb02e"/></linearGradient></defs></svg><b id="whN"></b><span id="whT"></span></div>
-  <div id="stick"><i></i></div>
   <div id="skills"><button class="sk" id="sA"></button><button class="sk" id="sR" hidden></button><button class="sk" id="sQ"></button><button class="sk" id="sE"></button></div>
-  <button id="sF" type="button" hidden>Підняти</button>
 </div>
 
 <div id="menu">
   <div id="panel">
     <h1>Тестова арена</h1>
     <p id="loading">Завантаження…</p>
+    <p id="pcOnly">Гра працює лише на комп’ютері: потрібні клавіатура й миша. Відкрий це посилання на комп’ютері.</p>
     <div id="chars" role="group" aria-label="Персонаж"></div>
     <dl id="kit"></dl>
     <div id="home">
@@ -52,28 +51,28 @@
 <div id="toasts" role="status"></div>
 
 <!-- ?v= — версія: збільшуй число після кожної зміни, щоб браузери гравців не брали старі файли з кешу -->
-<script src="lib/three.min.js?v=24"></script>
-<script src="lib/peerjs.min.js?v=24"></script>
-<script src="js/config.js?v=24"></script>
-<script src="js/core.js?v=24"></script>
-<script src="js/models.js?v=24"></script>
-<script src="js/arena.js?v=24"></script>
-<script src="js/dummy.js?v=24"></script>
-<script src="js/chars.js?v=24"></script>
-<script src="js/bike.js?v=24"></script>
-<script src="js/plane.js?v=24"></script>
+<script src="lib/three.min.js?v=25"></script>
+<script src="lib/peerjs.min.js?v=25"></script>
+<script src="js/config.js?v=25"></script>
+<script src="js/core.js?v=25"></script>
+<script src="js/models.js?v=25"></script>
+<script src="js/arena.js?v=25"></script>
+<script src="js/dummy.js?v=25"></script>
+<script src="js/chars.js?v=25"></script>
+<script src="js/bike.js?v=25"></script>
+<script src="js/plane.js?v=25"></script>
 <!-- персонажі: щоб додати нового, підключи його файл тут -->
-<script src="js/chars/hero1.js?v=24"></script>
-<script src="js/chars/koliados.js?v=24"></script>
-<script src="js/chars/posuda.js?v=24"></script>
-<script src="js/chars/bigden.js?v=24"></script>
-<script src="js/chars/david.js?v=24"></script>
-<script src="js/chars/karim.js?v=24"></script>
-<script src="js/chars/dudania.js?v=24"></script>
-<script src="js/game.js?v=24"></script>
-<script src="js/tracks.js?v=24"></script>
-<script src="js/duel.js?v=24"></script>
-<script src="js/net.js?v=24"></script>
-<script src="js/main.js?v=24"></script>
+<script src="js/chars/hero1.js?v=25"></script>
+<script src="js/chars/koliados.js?v=25"></script>
+<script src="js/chars/posuda.js?v=25"></script>
+<script src="js/chars/bigden.js?v=25"></script>
+<script src="js/chars/david.js?v=25"></script>
+<script src="js/chars/karim.js?v=25"></script>
+<script src="js/chars/dudania.js?v=25"></script>
+<script src="js/game.js?v=25"></script>
+<script src="js/tracks.js?v=25"></script>
+<script src="js/duel.js?v=25"></script>
+<script src="js/net.js?v=25"></script>
+<script src="js/main.js?v=25"></script>
 </body>
 </html>

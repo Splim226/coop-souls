@@ -39,7 +39,7 @@ const ui={
   chars(){const box=$('chars');box.replaceChildren(...Object.entries(ROLES).flatMap(([r,t])=>[el('h3',r,t),...CHARS.filter(c=>c.role==r).map(c=>{const b=el('button','ch');b.type='button';b.dataset.id=c.id;b.setAttribute('aria-pressed',c.id===P.ch.id);b.append(el('b','',c.name));b.onclick=()=>pick(c.id);return b})]));
     const c=P.ch;
     const d=s=>s.type=='ward'?`+${s.heal} здоров’я щосекунди й броня ${s.armor}, ${s.time} с`:s.type=='rpg'?`${s.dmg} урону по області`:s.type=='duel'?`виграш: ${s.win} урону ворогу; програш: −${s.lose} здоров’я`:s.type=='block'?`витримує ${s.hp} урону, повне відновлення ${s.rest} с`:s.type=='bike'?`їде ${s.time} с`:s.type=='wheel'?`ворог, на якого дивишся, зникає назавжди. ${Math.round(s.chance*100)}%: +${s.bonus} урону на ${s.hits} удари; інакше до −${max(...s.lose)} здоров’я`:s.type=='lick'?`×${s.mult} швидкість атаки, ${s.time} с`:s.type=='beer'?`${s.count} пляшки, діє ${s.time} с`:s.type=='rolls'?`+${s.heal} здоров’я, ${s.count} штук`:s.type=='dance'?`повне здоров’я за ${s.time} с`:s.type=='fists'?`${num(s.dmg)} урону кожному, ${s.time} с`:s.dmg?`${num(s.dmg)} урону`:s.bonus?`+${Math.round(s.bonus*100)}% урону, ${s.time} с`:s.shield?`${s.shield} броні`+(s.time?` на ${s.time} с`:'')+(s.cd?'':', без перезарядки'):'';
-    $('kit').replaceChildren(...[[touch?'Дотик':'ЛКМ',c.attack],...(c.charged?[[num(c.charged.charge)+' с',c.charged]]:[]),...(c.r?[[touch?'Тримай':'ПКМ',c.r]]:[]),[touch?'Скіл':'Q',c.q],[touch?'Скіл':'E',c.e]].flatMap(([k,s])=>{const dd=el('dd');dd.append(el('b','',s.name),` ${s.about}. `,el('em','',d(s)+(s.stun?`, оглушення ${num(s.stun)} с`:'')));return [el('dt','',k),dd]}))},
+    $('kit').replaceChildren(...[['ЛКМ',c.attack],...(c.charged?[[num(c.charged.charge)+' с',c.charged]]:[]),...(c.r?[['ПКМ',c.r]]:[]),['Q',c.q],['E',c.e]].flatMap(([k,s])=>{const dd=el('dd');dd.append(el('b','',s.name),` ${s.about}. `,el('em','',d(s)+(s.stun?`, оглушення ${num(s.stun)} с`:'')));return [el('dt','',k),dd]}))},
   lobby(){if(S.mode!='lobby')return;const L=all(),h=S.host;$('roster').replaceChildren(...Array.from({length:CFG.maxPlayers},(_,i)=>{const p=L[i],li=el('li',p?(p===P?'me':''):'free');li.append(el('b','',p?p.name:'Вільне місце'),el('span','',p?ROLES[p.ch.role]+': '+p.ch.name+(p.id===0?' · головний':''):''));return li}));
     put('count',`${L.length} з ${CFG.maxPlayers}`);$('begin').hidden=!h;$('wait').hidden=h;put('begin',L.length>1?'Почати бій':'Почати без друзів')},
   skills(){const c=P.ch;$('sA').dataset.f='';$('sR').hidden=!c.r;for(const [id,k,s] of [['sA','ЛКМ',c.attack],...(c.r?[['sR','ПКМ',c.r]]:[]),['sQ','Q',c.q],['sE','E',c.e]]){const b=$(id);b.innerHTML=`<kbd>${k}</kbd>${svg(s.icon)}<b></b><u></u><em></em>`;b.querySelector('b').textContent=s.name;b.querySelector('b').classList.toggle('long',s.name.length>11);b.setAttribute('aria-label',s.name)}},
@@ -52,8 +52,8 @@ const ui={
     // команда
     const mates=all().filter(p=>p!==P),tm=$('team');if(tm.children.length!==mates.length)tm.replaceChildren(...mates.map(()=>{const li=el('li');li.append(el('span'),el('i'));return li}));mates.forEach((p,i)=>{const li=tm.children[i],t=p.name+(p.down?' лежить':'');if(li.firstChild.textContent!==t)li.firstChild.textContent=t;li.classList.toggle('down',p.down);li.classList.toggle('shd',p.sh>0);li.lastChild.style.width=(p.down?p.rev/CFG.revive.time:clamp(p.hp/p.ch.hp))*100+'%'});
     // підняти друга
-    const nd=P.down||P.fl?null:nearDown(),h=$('help'),txt=P.down?(P.rev>0?'Тебе піднімають…':'Ти лежиш. Друг може підняти тебе.'):nd?(P.fKey?`Піднімаєш: ${nd.name}`:touch?'':`Тримай F, щоб підняти: ${nd.name}`):'';h.hidden=!txt;put('helpT',txt);$('helpB').style.width=(P.down?P.rev:nd?.rev||0)/CFG.revive.time*100+'%';$('sF').hidden=!(touch&&nd);
-    $('clickme').hidden=touch||S.noLock||locked()||S.mode!='play'},
+    const nd=P.down||P.fl?null:nearDown(),h=$('help'),txt=P.down?(P.rev>0?'Тебе піднімають…':'Ти лежиш. Друг може підняти тебе.'):nd?(P.fKey?`Піднімаєш: ${nd.name}`:`Тримай F, щоб підняти: ${nd.name}`):'';h.hidden=!txt;put('helpT',txt);$('helpB').style.width=(P.down?P.rev:nd?.rev||0)/CFG.revive.time*100+'%';
+    $('clickme').hidden=S.noLock||locked()||S.mode!='play'},
   tags(){for(const e of ES){const d=e.tag,[x,y,v]=toScreen(e.pos,2.12);if(S.mode!='play'||ES.length<2||!here(e)||!v||y<130){d.style.display='none';continue}d.style.display='';d.classList.toggle('cur',e===E);d.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;const t=String(e.i+1);if(d.firstChild.textContent!==t)d.firstChild.textContent=t;d.lastChild.style.width=e.hp/e.max*100+'%'}
     const al=S.mode=='play'&&helper(P.ch)&&canAct()&&PLS.size>1?aimAlly():null;
     for(const p of all()){const d=p.tag,on=p!==P&&S.mode!='menu'||S.mode=='lobby';if(!on){d.style.display='none';continue}const [x,y,v]=toScreen(p.pos,p.down?.7:1.98*p.ch.scale);const say=speech(p),t=say&&p!==P?say:p.act=='wheel'?p.name+': крутить колесо':p.name;d.style.display=v?'':'none';d.classList.toggle('say',!!say&&p!==P);d.classList.toggle('down',p.down);d.classList.toggle('ally',S.mode=='play'&&p===al);d.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;if(d.firstChild.textContent!==t)d.firstChild.textContent=t;d.lastChild.style.width=S.mode=='play'?clamp(p.hp/p.ch.hp)*100+'%':'0'}
@@ -68,26 +68,25 @@ function leave(){Net.close();toMenu();ui.note('')}
 
 /* --- керування --- */
 const turn=(dx,dy,k)=>{if(S.mode=='menu'||S.mode=='lobby'){menuRy+=dx*.01;return}if(S.duel)return;S.yaw-=dx*k;S.pitch=clamp(S.pitch+dy*k,-1.1,1.2)};
-function lock(){if(touch||S.noLock||locked())return;try{const p=cv.requestPointerLock?.();if(!cv.requestPointerLock)S.noLock=true;p?.catch?.(()=>{})}catch{S.noLock=true}}
+function lock(){if(S.noLock||locked())return;try{const p=cv.requestPointerLock?.();if(!cv.requestPointerLock)S.noLock=true;p?.catch?.(()=>{})}catch{S.noLock=true}}
 let lockFails=0;document.addEventListener('pointerlockerror',()=>{if(S.clicked&&++lockFails>=2)S.noLock=true});document.addEventListener('pointerlockchange',()=>{if(locked())lockFails=0;else{P.charge=-1;P.held=S.rh=false}});
 const typing=e=>/^(INPUT|TEXTAREA)$/.test(e.target.tagName);
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||typing(e))return;if(/^(Arrow|Space)/.test(e.code)&&S.mode=='play')e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(S.mode!='play')return;if(e.code=='KeyQ')useSkill('q');if(e.code=='KeyE')useSkill('e');if(e.code=='Space')pressA()});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code=='Space'&&S.mode=='play')releaseA()});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;P.charge=-1;P.held=S.rh=false;stick.x=stick.y=0;stick.id=null});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;P.charge=-1;P.held=S.rh=false;S.edge=0});
+document.addEventListener('mouseleave',()=>{S.edge=0});
 addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{audio();if(duelMe()&&S.mode=='play'&&e.pointerType=='mouse'&&!locked()){judge();return}if(e.pointerType=='mouse'&&S.mode=='play'&&(e.button==0||e.button==2&&locked()&&!S.duel))return;if(S.duel&&S.mode=='play'){judge();return}if(drag.on)return;Object.assign(drag,{on:true,id:e.pointerId,x:e.clientX,y:e.clientY})});
-addEventListener('pointermove',e=>{if(locked())return turn(e.movementX,e.movementY,.0024);if(drag.on&&e.pointerId===drag.id){turn(e.clientX-drag.x,e.clientY-drag.y,.006);drag.x=e.clientX;drag.y=e.clientY}});
+addEventListener('pointermove',e=>{if(locked())return turn(e.movementX,e.movementY,.0024);
+  if(S.noLock&&S.mode=='play'){turn(e.movementX,e.movementY,.0032);const x=e.clientX/innerWidth;S.edge=x<.05?-1:x>.95?1:0;return} // мишу не вдалося захопити: камера йде за курсором
+  if(drag.on&&e.pointerId===drag.id){turn(e.clientX-drag.x,e.clientY-drag.y,.006);drag.x=e.clientX;drag.y=e.clientY}});
 const up=e=>{if(drag.id===e.pointerId){drag.on=false;drag.id=null}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
 // кнопки миші — через mouse-події: pointerdown/up мовчить, якщо друга кнопка вже натиснута
 let ptr='mouse';addEventListener('pointerdown',e=>{ptr=e.pointerType},true);
 cv.addEventListener('mousedown',e=>{if(ptr!='mouse'||S.mode!='play')return;if(e.button==2){if(!S.duel)S.rh=true;return}if(e.button!=0||duelMe()&&!locked())return;if(!locked()&&!S.noLock){S.clicked=true;lock();return}pressA()});
 addEventListener('mouseup',e=>{if(ptr!='mouse')return;if(e.button==2)S.rh=false;if(e.button==0&&P.held)releaseA()});
-{const a=$('sA');a.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType!='mouse')a.setPointerCapture(e.pointerId);pressA()});for(const n of ['pointerup','pointercancel'])a.addEventListener(n,e=>{if(e.pointerType!='mouse')releaseA()});
-$('sQ').addEventListener('pointerdown',()=>useSkill('q'));$('sE').addEventListener('pointerdown',()=>useSkill('e'));
-const r=$('sR');r.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType!='mouse')r.setPointerCapture(e.pointerId);S.rh=true});for(const n of ['pointerup','pointercancel'])r.addEventListener(n,()=>{S.rh=false});
-const f=$('sF');f.addEventListener('pointerdown',e=>{f.setPointerCapture(e.pointerId);S.fBtn=true});for(const n of ['pointerup','pointercancel'])f.addEventListener(n,()=>{S.fBtn=false});
-const st=$('stick'),kn=st.firstElementChild,mv=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46;const l=max(1,hypot(x,y));stick.x=x/l;stick.y=y/l;kn.style.transform=`translate(${stick.x*40}px,${stick.y*40}px)`};
-st.addEventListener('pointerdown',e=>{stick.id=e.pointerId;st.setPointerCapture(e.pointerId);mv(e)});st.addEventListener('pointermove',e=>{if(e.pointerId===stick.id)mv(e)});for(const n of ['pointerup','pointercancel'])st.addEventListener(n,()=>{stick.id=null;stick.x=stick.y=0;kn.style.transform=''})}
+$('sA').addEventListener('pointerdown',e=>{e.preventDefault();pressA()});$('sQ').addEventListener('pointerdown',()=>useSkill('q'));$('sE').addEventListener('pointerdown',()=>useSkill('e'));
+$('sR').addEventListener('pointerdown',e=>{e.preventDefault();S.rh=true});for(const n of ['pointerup','pointercancel'])addEventListener(n,e=>{if(e.target.closest?.('#sR'))S.rh=false});
 
 /* --- кнопки меню --- */
 const saveName=()=>{P.name=cleanName($('name').value);store.set('name',P.name)};
