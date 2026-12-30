@@ -25,7 +25,7 @@ function gear(){const H=new T.Group(),fd=(t,a)=>.018*sin(a*7+t*23);
   return H}
 const TR=[[-.135,.001,.001],[-.135,.205,.155],[-.08,.21,.158],[.02,.2,.15],[.12,.198,.148],[.24,.215,.155],[.34,.235,.162],[.42,.245,.16],[.49,.225,.145],[.53,.17,.125],[.555,.12,.11],[.565,.105,.1]];
 addChar({
-  id:'karim', name:'Карім', role:'dmg',
+  id:'karim', name:'Карім', role:'support',
   hp:120, walk:3.6, run:5.6, scale:1.04,
   attack:{name:'Пістолет',about:'постріли здалеку, можна затиснути',icon:'pistol',style:'gun',item:'bullet',dmg:7,cd:.32,speed:55,size:1},
   q:{name:'РПГ',about:'ракета вибухає й дістає всіх ворогів поруч',icon:'rpg',type:'rpg',dmg:75,radius:3.2,speed:24,cd:20},
