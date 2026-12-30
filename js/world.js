@@ -18,12 +18,21 @@ function pushOut(p,r=.35){for(let n=0;n<3;n++){let hit=false;for(const s of near
 // чи впирається точка (куля) у щось
 function solidAt(p){for(const s of near(p.x,p.z)){if(p.y>s.h)continue;const dx=p.x-s.x,dz=p.z-s.z;if(s.rad?hypot(dx,dz)<s.rad:abs(dx*s.c-dz*s.s)<s.hw&&abs(dx*s.s+dz*s.c)<s.hd)return true}return false}
 // частка шляху (0–1) до першої перешкоди, вищої за h; 1 — шлях вільний. jump — рахувати й те, що не можна перестрибнути
-function rayHit(x0,z0,x1,z1,h,jump){let best=1;const X=x1-x0,Z=z1-z0;for(const s of SOL){if(!(s.h>h||jump&&!s.jump))continue;const ox=x0-s.x,oz=z0-s.z;let a,b;
+function rayHit(x0,z0,x1,z1,h,jump,list=SOL){let best=1;const X=x1-x0,Z=z1-z0;for(const s of list){if(!(s.h>h||jump&&!s.jump))continue;const ox=x0-s.x,oz=z0-s.z;let a,b;
     if(s.rad){const A=X*X+Z*Z,B=ox*X+oz*Z,D=B*B-A*(ox*ox+oz*oz-s.rad*s.rad);if(D<0||A<1e-9)continue;a=(-B-Math.sqrt(D))/A;b=(-B+Math.sqrt(D))/A}
     else{const ou=ox*s.c-oz*s.s,ov=ox*s.s+oz*s.c,du=X*s.c-Z*s.s,dv=X*s.s+Z*s.c;a=-1e9;b=1e9;for(const [o,d,m] of [[ou,du,s.hw],[ov,dv,s.hd]]){if(abs(d)<1e-9){if(abs(o)>m){b=-1e9;break}continue}const p=(-m-o)/d,q=(m-o)/d;a=max(a,min(p,q));b=min(b,max(p,q))}}
     if(a<b&&b>0&&a<best)best=max(0,a)}return best}
 const bound=p=>{if(inTown()){pushOut(p);return}p.x=clamp(p.x,-CFG.field.x,CFG.field.x);p.z=clamp(p.z,-CFG.field.z,CFG.field.z)};
 const shotOut=p=>inTown()?solidAt(p):abs(p.x)>14.4||abs(p.z)>8.9;
+// чи варто малювати бійця: 0 — ні (збоку від екрана, задалеко або за будинком), 1 — без тіні (далеко), 2 — повністю
+let housesN=-1,houses=[];
+function seen(o){const x=o.x-cam.position.x,z=o.z-cam.position.z,q=hypot(x,z);if(q>95)return 0;
+  if(q>9&&S.mode=='play'&&!P.down&&!S.duel&&!P.fl){const f=x*sin(S.yaw)+z*cos(S.yaw),r=abs(x*cos(S.yaw)-z*sin(S.yaw));if(f<-2||q>16&&r>f*Math.tan(cam.fov*PI/360)*cam.aspect*1.08+3)return 0;
+    if(housesN!=SOL.length){housesN=SOL.length;houses=SOL.filter(s=>!s.rad&&s.h>6&&s.hw>3&&s.hd>3)}
+    const nx=z/q*1.3,nz=-x/q*1.3;let v=false;for(const k of [0,1,-1])if(rayHit(cam.position.x,cam.position.z,o.x+nx*k,o.z+nz*k,6,false,houses)>=1){v=true;break}if(!v)return 0}
+  return q>32?1:2}
+// тінь далекого бійця не видно, а малювати її так само важко
+function castBody(b,on){if((b.cast??true)===on)return;b.cast=on;b.root.traverse(m=>{if(m.isMesh){m.cs??=m.castShadow;m.castShadow=on&&m.cs}})}
 // камера збоку не повинна дивитися крізь стіну
 function clipCam(x,z,q){if(!inTown())return q;const t=rayHit(x,z,q.x,q.z,q.y-.2);if(t<1){const d=hypot(q.x-x,q.z-z),k=max(.25,t-.35/max(d,.1));q.x=lerp(x,q.x,k);q.z=lerp(z,q.z,k)}return q}
 

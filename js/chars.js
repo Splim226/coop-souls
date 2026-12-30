@@ -24,7 +24,7 @@ const CHARS=[],addChar=c=>CHARS.push(c),charById=id=>CHARS.find(c=>c.id===id)||C
 
 // тіла з уже зіграних матчів використовуються повторно, щоб не будувати їх знову
 const bodyPool={};
-function getBody(ch){let b=bodyPool[ch.id]?.pop();if(!b){b=ch.body();b.root.scale.setScalar(ch.scale);b.chId=ch.id}ghost(b,false);b.root.visible=true;scene.add(b.root);return b}
+function getBody(ch){let b=bodyPool[ch.id]?.pop();if(!b){b=ch.body();b.root.scale.setScalar(ch.scale);b.chId=ch.id}ghost(b,false);b.root.visible=true;castBody(b,true);scene.add(b.root);return b}
 function freeBody(b){scene.remove(b.root);(bodyPool[b.chId]??=[]).push(b)}
 // у грі власне тіло невидиме, але його тінь лишається
 const GHOST=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});

@@ -97,6 +97,7 @@ const saveName=()=>{P.name=cleanName($('name').value);store.set('name',P.name)};
 $('solo').onclick=()=>{audio();saveName();Net.close();hostStart()};
 $('host').onclick=()=>{audio();saveName();Net.create()};
 $('joinF').onsubmit=e=>{e.preventDefault();audio();saveName();Net.join($('joinC').value)};
+for(const b of $('gfxB').children)b.onclick=()=>{store.set('gfx',b.dataset.g);gfx.pick(b.dataset.g)};
 for(const b of $('mapsB').children)b.onclick=()=>{store.set('map',b.dataset.map);ui.maps()};
 $('saveX').onclick=()=>{store.set('town','');ui.maps()};
 $('begin').onclick=()=>{audio();hostStart()};
@@ -121,11 +122,21 @@ function step(dt){S.time+=dt;if(S.mode=='play'&&!S.duel)focusFoe();duelTick(dt);
   handsTick(dt);fxTick(dt);cameraTick(dt);cam.updateMatrixWorld();worldTick(dt);
   if(S.mode=='play')ui.hud();if(S.mode=='over'){S.overT+=dt;if(S.overT>1.5&&$('end').hidden)ui.end()}ui.tags();editTick();wheelTick(dt);duelUI();Net.tick(dt)}
 let last=performance.now();const advance=()=>{const n=performance.now();let d=clamp((n-last)/1000,0,.5);last=n;while(d>0){const q=min(d,.05);step(q);d-=q}};
-function frame(){requestAnimationFrame(frame);advance();R.render(scene,cam)}
+/* --- якість картинки --- [найбільша роздільність, раз на скільки кадрів оновлювати тіні]. «Авто» саме шукає рівень, на якому гра плавна */
+const GFX=[[2,1],[1.5,2],[1.15,2],[.9,3],[.7,5]],gfx={mode:'auto',l:1,n:0,t:0,f:0,good:0,bad:-1,from:0,lock:false,fps:0,
+  set(l){this.l=l=clamp(l,0,GFX.length-1);const r=min(devicePixelRatio,GFX[l][0]);if(abs(r-R.getPixelRatio())>.01){R.setPixelRatio(r);size()}this.t=this.f=0},
+  pick(m){this.mode=m=['auto','high','low'].includes(m)?m:'auto';this.good=this.from=0;this.bad=-1;this.lock=false;this.set({auto:1,high:0,low:3}[m]);for(const b of $('gfxB').children)b.setAttribute('aria-pressed',b.dataset.g==m)},
+  tick(dt){R.shadowMap.needsUpdate=this.n++%GFX[this.l][1]==0;if(S.mode!='play'||document.hidden||dt>1){this.t=this.f=0;return}
+    this.t+=dt;this.f++;if(this.t<2)return;const F=this.fps=this.f/this.t;this.t=this.f=0;put('perf',Math.round(F)+' к/с'+(Net.role=='guest'&&Net.rtt?' · зв’язок '+Math.round(Net.rtt)+' мс':''));
+    if(this.mode!='auto'||this.lock)return;
+    if(F<45){this.good=0;this.from||=F;if(this.l<GFX.length-1){this.bad=this.l;this.set(this.l+(F<25?2:1))}else if(F<this.from*1.12){this.lock=true;this.set(2)}} // не допомогло — справа не в роздільності, тож не псуємо картинку
+    else if(F>57&&this.l-1>this.bad&&++this.good>8){this.good=0;this.set(this.l-1)}}};
+R.shadowMap.autoUpdate=false;
+let lastF=performance.now();function frame(){requestAnimationFrame(frame);const n=performance.now();gfx.tick((n-lastF)/1000);lastF=n;advance();R.render(scene,cam)}
 // коли вкладка згорнута, браузер зупиняє кадри; таймер у Worker не дає грі завмерти для інших
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'})));w.onmessage=()=>{if(document.hidden&&Net.role!='solo')advance()}}catch{}
 
 const code0=/^#(\d{6})$/.exec(location.hash)?.[1];
 P=addPL(0,cleanName(store.get('name')),store.get('char'));$('name').value=store.get('name')||'';if(code0){$('joinC').value=code0;ui.note('Друг кличе в гру: введи ім’я, обери персонажа й натисни «Приєднатися».')}
-setWorld('arena');S.mode='menu';ui.show('menu');ui.chars();$('loading').hidden=true;requestAnimationFrame(frame);
-window.game={S,get E(){return E},ES,CFG,Net,PLS,cam,step,ui,get P(){return P},draw:()=>R.render(scene,cam)};
+gfx.pick(store.get('gfx'));setWorld('arena');S.mode='menu';ui.show('menu');ui.chars();$('loading').hidden=true;requestAnimationFrame(frame);
+window.game={S,get E(){return E},ES,CFG,Net,PLS,cam,step,ui,get P(){return P},draw:()=>{R.shadowMap.needsUpdate=true;R.render(scene,cam)}};

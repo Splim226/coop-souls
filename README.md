@@ -42,3 +42,9 @@
 - `js/plane.js` — літачок, який скидає піднятого гравця назад у бій; `js/bike.js` (модель пітбайка), `js/duel.js` — аура батл (ритм-гра); треки в `snd/`, їхні ноти в `js/tracks.js`. `phonk.mp3` — «Phonk sample», автор Zanahary, ліцензія CC0, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Phonk_sample.ogg); решта — власні, їх створює `tools/make_phonk.py`
 - `js/main.js`, `style.css` — меню та інтерфейс
 - `lib/` — [three.js](https://threejs.org) 0.170 і [PeerJS](https://peerjs.com) 1.5.5 (обидві MIT)
+
+## Плавність
+
+- Картинка сама підлаштовується під комп'ютер: у меню «Графіка» є «Авто», «Гарна» і «Швидка» (`GFX` у `js/main.js`).
+- Ворогів і гравців за будинками, збоку від екрана й далеко гра не малює (`seen()` у `js/world.js`).
+- Під кнопкою «Вийти» видно кадри за секунду, а в гостя ще й затримку зв'язку з головним.
