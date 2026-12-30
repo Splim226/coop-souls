@@ -10,7 +10,7 @@ addChar({
   hp:150, walk:3.4, run:5.2, scale:1.1,
   attack:{name:'Сендвіч',about:'кидок здалеку',icon:'sandwich',style:'throw',item:'sandwich',dmg:15,cd:.7,speed:20,size:1.7},
   q:{name:'Голі руки',about:'атака стає ударами кулаків по всіх ворогах перед тобою',icon:'fist',type:'fists',time:8,dmg:30,rate:.45,reach:2.4,arc:1.05,cd:40},
-  e:{name:'Тушонка',about:'щит собі й усім союзникам',icon:'jar',type:'shield',shield:50,time:5,cd:0},
+  e:{name:'Тушонка',about:'броня собі й усім союзникам; тримається, доки її не проб’ють',icon:'jar',type:'shield',shield:50,time:0,cd:0},
   hands:{skin:K.skin,bare:true},
   body(){
     const hair=messyHair(K,{cap:0x453223,colors:[0x6b4f38,0x5a412d,0x7a5c42,0x4a3626],front:[.42,.68],side:[.22,.42],back:[-.2,.15],lift:.66});

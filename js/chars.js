@@ -17,7 +17,7 @@
      rpg    ракета (або снаряд із ручної гармати: shell): вибух завдає dmg усім ворогам у radius
      ward   аура на time секунд: щосекунди +heal здоров'я собі й союзникам у radius, кожен удар по них слабший на armor
      duel   аура батл (js/duel.js): ритм-гра з ворогом; виграш — win урону йому, програш — lose собі (не вбиває)
-     shield щит собі й усім союзникам (shield, time)
+     shield щит собі й усім союзникам (shield, time; time:0 — без обмеження в часі)
    attack.style:'throw' — кидок рукою, 'sponge' — губка з лівої руки й тарілка в правій, 'sword' — ближній удар (reach, arc), 'gun' — пістолет, 'mini' — мініган (spin — розкручування); без нього — постріл пальцями з шайби. charged можна не вказувати. */
 const ROLES={tank:'Танк',dmg:'Урон',support:'Сапорт'};
 const CHARS=[],addChar=c=>CHARS.push(c),charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
