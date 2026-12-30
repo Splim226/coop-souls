@@ -120,13 +120,13 @@ const pouchMat=mat(0xfbf8f0,{roughness:.8}),makePouch=()=>new T.Mesh(pouchGeo,po
 function vmHand(side,parent,o){
   const G=new T.Group(),H=new T.Group();parent.add(G);G.add(H);H.scale.x=side; // side: 1 права, -1 ліва
   const sk=mat(o.skin,{roughness:.6}),nail=mat(o.nail??0xf3cdbb,{roughness:.35}),turn=g=>g.rotateX(-PI/2);
-  mesh(turn(loft([[-.03,.001,.001],[-.03,.027,.021],[.0,.028,.0205],[.03,.037,.0205],[.065,.043,.0185],[.09,.0425,.0145],[.1,.037,.0105],[.103,.001,.001]],{seg:30,rows:30})),sk,0,0,0,H);
+  mesh(turn(loft([[-.03,.001,.001],[-.03,.027,.021],[.0,.028,.0205],[.03,.037,.0205],[.065,.043,.0185],[.09,.0425,.0145],[.1,.037,.0105],[.103,.001,.001]],{seg:22,rows:20})),sk,0,0,0,H);
   const th=mesh(new T.SphereGeometry(1,16,12),sk,-.026,-.011,-.03,H);th.scale.set(.018,.014,.03);th.rotation.y=.35;
-  if(o.bare)mesh(turn(loft([[-.86,.001,.001],[-.85,.07,.07],[-.6,.085,.085],[-.42,.068,.066],[-.31,.074,.069],[-.22,.07,.062],[-.13,.052,.045],[-.06,.036,.029],[-.02,.03,.0225],[.012,.031,.0215],[.02,.024,.016]].map(q=>[q[0],...q.slice(1).map(x=>x*(q[0]<-.1?o.arm||1:1))]),{seg:36,rows:36})),sk,0,0,0,H); // голе передпліччя
-  else mesh(turn(loft([[-.86,.001,.001],[-.85,.08,.08],[-.6,.085,.085],[-.4,.07,.07],[-.27,.063,.062],[-.17,.055,.052],[-.08,.045,.039],[-.025,.039,.032],[-.018,.035,.028]],{seg:36,rows:56,tile:.092,fold:(t,a)=>.035*sin(t*52+a*2)*t})),o.sleeve,0,0,0,H);
-  if(!o.bare){const cf=mesh(new T.TorusGeometry(.034,.0075,10,30),mat(o.cuff),0,0,.02,H);cf.scale.set(1.08,.88,2.2)}
-  const finger=(x,y,z,L,rad)=>{const j=[];let par=H;for(let i=0;i<L.length;i++){const g=new T.Group();if(i)g.position.z=-L[i-1];else g.position.set(x,y,z);par.add(g);const r=rad*(1-.09*i),c=mesh(new T.CapsuleGeometry(r,L[i],6,14),sk,0,0,-L[i]/2,g);c.rotation.x=PI/2;j.push(g);par=g}
-    const n=mesh(new T.SphereGeometry(1,12,8),nail,0,rad*.56,-L[L.length-1]*.8,par);n.scale.set(rad*.62,rad*.36,rad*.85);const tip=new T.Object3D();tip.position.set(0,-rad*.7,-L[L.length-1]);par.add(tip);return {j,tip}};
+  if(o.bare)mesh(turn(loft([[-.86,.001,.001],[-.85,.07,.07],[-.6,.085,.085],[-.42,.068,.066],[-.31,.074,.069],[-.22,.07,.062],[-.13,.052,.045],[-.06,.036,.029],[-.02,.03,.0225],[.012,.031,.0215],[.02,.024,.016]].map(q=>[q[0],...q.slice(1).map(x=>x*(q[0]<-.1?o.arm||1:1))]),{seg:24,rows:26})),sk,0,0,0,H); // голе передпліччя
+  else mesh(turn(loft([[-.86,.001,.001],[-.85,.08,.08],[-.6,.085,.085],[-.4,.07,.07],[-.27,.063,.062],[-.17,.055,.052],[-.08,.045,.039],[-.025,.039,.032],[-.018,.035,.028]],{seg:24,rows:44,tile:.092,fold:(t,a)=>.035*sin(t*52+a*2)*t})),o.sleeve,0,0,0,H);
+  if(!o.bare){const cf=mesh(new T.TorusGeometry(.034,.0075,6,22),mat(o.cuff),0,0,.02,H);cf.scale.set(1.08,.88,2.2)}
+  const finger=(x,y,z,L,rad)=>{const j=[];let par=H;for(let i=0;i<L.length;i++){const g=new T.Group();if(i)g.position.z=-L[i-1];else g.position.set(x,y,z);par.add(g);const r=rad*(1-.09*i),c=mesh(new T.CapsuleGeometry(r,L[i],3,12),sk,0,0,-L[i]/2,g);c.rotation.x=PI/2;j.push(g);par=g}
+    const n=mesh(new T.SphereGeometry(1,8,6),nail,0,rad*.56,-L[L.length-1]*.8,par);n.scale.set(rad*.62,rad*.36,rad*.85);const tip=new T.Object3D();tip.position.set(0,-rad*.7,-L[L.length-1]);par.add(tip);return {j,tip}};
   const f=[finger(-.031,-.001,-.09,[.041,.026,.018],.0108),finger(-.0105,.001,-.095,[.045,.029,.019],.0112),finger(.0105,0,-.092,[.041,.027,.018],.0107),finger(.03,-.002,-.083,[.032,.02,.016],.0096)];
   const thumb=finger(-.034,-.008,-.03,[.036,.026],.0125);for(const g of thumb.j)g.rotation.order='YXZ';
   G.traverse(o=>{o.castShadow=o.receiveShadow=false;o.frustumCulled=false});

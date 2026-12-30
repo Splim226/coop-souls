@@ -71,7 +71,7 @@ function lodify(b){b.lv=0;b.root.updateMatrixWorld(true);const s=new T.Vector3()
     const L=lodGeo(m.geometry,s,!!m.material.map);
     const set=l=>m.geometry.setDrawRange(...L[min(l,L.length-1)]),off=()=>m.geometry.setDrawRange(...L[0]);
     m.onBeforeRender=()=>b.ghosted?m.geometry.setDrawRange(0,0):set(b.lv);m.onAfterRender=off;m.onBeforeShadow=()=>set(max(inTown()?2:1,b.lv));m.onAfterShadow=off})}
-const lodAt=(b,p,k=1)=>{const q=hypot(p.x-cam.position.x,p.z-cam.position.z)*k*(cam.fov/70);b.lv=q<5?0:q<13?1:q<30?2:3};
+const lodAt=(b,p,k=1)=>{const q=hypot(p.x-cam.position.x,p.z-cam.position.z)*k*(cam.fov/70);b.lv=q<3.2?0:q<13?1:q<30?2:3};
 // усі сітки (й зігнуті кістками) — в одну нерухому, одразу спрощену
 function freeze(list,cell){const P=[],I=[],v=new T.Vector3();for(const m of list){const g=m.geometry,b=P.length/3,p=g.attributes.position;for(let i=0;i<p.count;i++){m.getVertexPosition(i,v).applyMatrix4(m.matrixWorld);P.push(v.x,v.y,v.z)}const J=idxOf(g),d=m.matrixWorld.determinant()<0;for(let i=0;i<J.length;i+=3)d?I.push(b+J[i],b+J[i+2],b+J[i+1]):I.push(b+J[i],b+J[i+1],b+J[i+2])}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const O=decimate(g,I,cell,{x:1,y:1,z:1},false),R=new Map(),n=g.attributes.normal,Q=[],N=[],J=O.map(i=>{let k=R.get(i);if(k===undefined){R.set(i,k=Q.length/3);Q.push(P[i*3],P[i*3+1],P[i*3+2]);N.push(n.getX(i),n.getY(i),n.getZ(i))}return k});
