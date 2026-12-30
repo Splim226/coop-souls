@@ -52,7 +52,7 @@ const ui={
     // команда
     const mates=all().filter(p=>p!==P),tm=$('team');if(tm.children.length!==mates.length)tm.replaceChildren(...mates.map(()=>{const li=el('li');li.append(el('span'),el('i'));return li}));mates.forEach((p,i)=>{const li=tm.children[i],t=p.name+(p.down?' лежить':'');if(li.firstChild.textContent!==t)li.firstChild.textContent=t;li.classList.toggle('down',p.down);li.classList.toggle('shd',p.sh>0);li.lastChild.style.width=(p.down?p.rev/CFG.revive.time:clamp(p.hp/p.ch.hp))*100+'%'});
     // підняти друга
-    const nd=P.down?null:nearDown(),h=$('help'),txt=P.down?(P.rev>0?'Тебе піднімають…':'Ти лежиш. Друг може підняти тебе.'):nd?(P.fKey?`Піднімаєш: ${nd.name}`:touch?'':`Тримай F, щоб підняти: ${nd.name}`):'';h.hidden=!txt;put('helpT',txt);$('helpB').style.width=(P.down?P.rev:nd?.rev||0)/CFG.revive.time*100+'%';$('sF').hidden=!(touch&&nd);
+    const nd=P.down||P.fl?null:nearDown(),h=$('help'),txt=P.down?(P.rev>0?'Тебе піднімають…':'Ти лежиш. Друг може підняти тебе.'):nd?(P.fKey?`Піднімаєш: ${nd.name}`:touch?'':`Тримай F, щоб підняти: ${nd.name}`):'';h.hidden=!txt;put('helpT',txt);$('helpB').style.width=(P.down?P.rev:nd?.rev||0)/CFG.revive.time*100+'%';$('sF').hidden=!(touch&&nd);
     $('clickme').hidden=touch||S.noLock||locked()||S.mode!='play'},
   tags(){for(const e of ES){const d=e.tag,[x,y,v]=toScreen(e.pos,2.12);if(S.mode!='play'||ES.length<2||!here(e)||!v||y<130){d.style.display='none';continue}d.style.display='';d.classList.toggle('cur',e===E);d.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;const t=String(e.i+1);if(d.firstChild.textContent!==t)d.firstChild.textContent=t;d.lastChild.style.width=e.hp/e.max*100+'%'}
     const al=S.mode=='play'&&helper(P.ch)&&canAct()&&PLS.size>1?aimAlly():null;
@@ -62,7 +62,7 @@ const ui={
 };
 function pick(id){setChar(P,id);store.set('char',id);ui.chars();if(Net.role=='guest')Net.send(Net.host?.ev,{t:'char',ch:id});else if(Net.role=='host')Net.sync();ui.lobby()}
 function toLobby(){endDuel();S.mode='lobby';clearField();ui.show('lobby')}
-function clearField(){clearRolls();heals.length=spins.length=0;for(const s of shots)scene.remove(s.o);shots.length=hShots.length=0;for(const p of all()){freshPL(p);p.pos.y=0;ghost(p.body,false)}if(V)V.g.visible=false;menuRy=.35;document.exitPointerLock?.()}
+function clearField(){clearRolls();clearFlights();heals.length=spins.length=0;for(const s of shots)scene.remove(s.o);shots.length=hShots.length=0;for(const p of all()){freshPL(p);p.pos.y=0;ghost(p.body,false)}if(V)V.g.visible=false;menuRy=.35;document.exitPointerLock?.()}
 function toMenu(){endDuel();const {name,ch}=P;for(const p of all())dropPL(p.id);P=addPL(0,name,ch.id);S.mode='menu';clearField();ui.show('menu');ui.chars()}
 function leave(){Net.close();toMenu();ui.note('')}
 
@@ -108,7 +108,7 @@ function wheelTick(dt){const w=S.wh,b=$('wheel');if(w&&(S.mode!='play'&&!(S.mode
   const q=clamp(w.t/WHEEL.spin),a=(w.f??0)+1800*(1-(1-q)**3);$('whP').setAttribute('transform',`rotate(${a.toFixed(1)} 60 60)`);
   if(w.end&&!w.dn){w.dn=1;b.className=w.end.win?'win':'lose'}put('whN',w.end?(w.end.win?'+'+P.ch.e.bonus:'−'+num(w.end.d)):Math.round(c*100)+'%');put('whT',w.end?(w.end.win?`урону, ударів: ${w.end.n}`:'здоров’я'):'шанс')}
 function editTick(){const on=dancing();document.body.classList.toggle('edit',on);if(on)$('edit').style.setProperty('--b',calm?.35:((1-(P.danceN-P.dance)*BPM/60%1)**2).toFixed(2))}
-function step(dt){S.time+=dt;if(S.mode=='play'&&!S.duel)focusFoe();duelTick(dt);
+function step(dt){S.time+=dt;if(S.mode=='play'&&!S.duel)focusFoe();duelTick(dt);planeTick(dt);
   for(const p of all())if(p===P)localTick(dt);else remoteTick(p,dt);
   let db=0;for(const p of all())if(p.rap>0)db=max(db,p.ch.e.bonus);for(const e of ES)e.db=db;auraTick();wardFx();
   const field=S.mode=='play'||S.mode=='over';

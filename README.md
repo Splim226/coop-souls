@@ -10,7 +10,7 @@
 
 Комп'ютер головного рахує весь бій: здоров'я, влучання, ворога. Якщо він закриє вкладку, гра закінчиться для всіх. Комп'ютери з'єднуються напряму, тому гравці можуть бачити IP-адреси одне одного; безкоштовний сервер PeerJS лише знаходить гру за кодом.
 
-Керування: WASD — рух, Shift — біг, миша — огляд, ЛКМ — атака (тримати — заряджена), ПКМ — щит (Давід), Q та E — скіли, F — підняти друга.
+Керування: WASD — рух, Shift — біг, миша — огляд, ЛКМ — атака (тримати — заряджена), ПКМ — щит (Давід), Q та E — скіли, F — підняти друга (його поверне в бій літачок).
 
 ## Як додати персонажа
 
@@ -26,6 +26,6 @@
 - `js/net.js` — кооператив
 - `js/models.js`, `js/arena.js`, `js/dummy.js` — моделі, тестова площа, противник
 - `img/` — малюнки щита й меча
-- `js/bike.js` (модель пітбайка), `js/duel.js` — аура батл (ритм-гра); треки в `snd/`, їхні ноти в `js/tracks.js`. `phonk.mp3` — «Phonk sample», автор Zanahary, ліцензія CC0, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Phonk_sample.ogg); решта — власні, їх створює `tools/make_phonk.py`
+- `js/plane.js` — літачок, який скидає піднятого гравця назад у бій; `js/bike.js` (модель пітбайка), `js/duel.js` — аура батл (ритм-гра); треки в `snd/`, їхні ноти в `js/tracks.js`. `phonk.mp3` — «Phonk sample», автор Zanahary, ліцензія CC0, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Phonk_sample.ogg); решта — власні, їх створює `tools/make_phonk.py`
 - `js/main.js`, `style.css` — меню та інтерфейс
 - `lib/` — [three.js](https://threejs.org) 0.170 і [PeerJS](https://peerjs.com) 1.5.5 (обидві MIT)
