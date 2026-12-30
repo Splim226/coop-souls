@@ -62,9 +62,9 @@ function slide(f){f.clear();const blk=mat(0x1d1d20,{roughness:.8});
   const so=mesh(new T.SphereGeometry(1,24,18),mat(0xf1eeee,{roughness:.95}),0,.066,.045,f);so.scale.set(.044,.036,.125);const an=mesh(new T.SphereGeometry(1,20,16),so.material,0,.085,-.03,f);an.scale.set(.042,.06,.05);
   const st=mesh(new T.CylinderGeometry(.06,.063,.095,28,1,true,-PI/2,PI),mat(0x1d1d20,{roughness:.75,side:T.DoubleSide}),0,.035,.065,f);st.rotation.x=-PI/2;st.scale.set(1,1,1.25)}
 addChar({
-  id:'posuda', name:'Посуда',
+  id:'posuda', name:'Посуда', role:'support',
   hp:100, walk:3.6, run:5.6, scale:.95,
-  attack:{name:'Губка',about:'протирає тарілку й вистрілює губкою',icon:'sponge',style:'sponge',item:'sponge',dmg:10,cd:.8,speed:21,size:1.7},
+  attack:{name:'Губка',about:'протирає тарілку й вистрілює губкою',icon:'sponge',style:'sponge',item:'sponge',dmg:8,cd:.8/1.5,anim:1.5,speed:21,size:1.7},
   q:{name:'Сінабон',about:'кидок союзнику з дека',icon:'roll',type:'rolls',count:9,heal:15,cd:10},
   e:{name:'Фонк',about:'союзник танцює: не атакує, але лікується',icon:'phonk',type:'dance',time:5,cd:20},
   hands:{skin:K.skin,bare:true,arm:.68},

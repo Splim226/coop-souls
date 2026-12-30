@@ -39,10 +39,10 @@ const print=canvasTex(1024,512,g=>{g.clearRect(0,0,1024,512);g.textAlign='center
 // одна текстура на всю ногу: шорти з салатовою смужкою, шкіра, шкарпетка
 const legTex=canvasTex(512,1024,(g,w,h)=>{const Y=v=>(1-v)*h;g.fillStyle='#e6b397';g.fillRect(0,0,w,h);g.fillStyle='#17191d';g.fillRect(0,Y(.458),w,h);g.fillStyle='#141518';g.fillRect(0,0,w,Y(.71));g.fillStyle='#ffffff10';for(let x=0;x<w;x+=6)g.fillRect(x,0,2,Y(.71));for(const u of [.25,.75]){g.fillStyle='#b7ee3a';g.fillRect(u*w-7,Y(.45),5,h);g.fillRect(u*w+3,Y(.45),5,h)}g.fillStyle='#0c0d10';g.fillRect(0,Y(.458),w,8);g.fillStyle='#00000055';g.fillRect(w*.5-1,Y(.45),3,h)});
 addChar({
-  id:'david', name:'Давід',
+  id:'david', name:'Давід', role:'tank',
   hp:150, walk:3.4, run:5.2, scale:1,
-  attack:{name:'Меч',about:'удар мечем по ворогах перед тобою',icon:'sword',style:'sword',item:'sword',dmg:17,cd:.65,reach:2.6,arc:.85},
-  r:{name:'Щит',about:'тримай, щоб блокувати весь урон; бити в цей час не можна',icon:'shieldh',type:'block'},
+  attack:{name:'Меч',about:'удар мечем по ворогах перед тобою',icon:'sword',style:'sword',item:'sword',dmg:13,cd:.65,reach:2.6,arc:.85},
+  r:{name:'Щит',about:'тримай, щоб блокувати урон; бити в цей час не можна. Опущений щит поступово відновлюється, а пробитий треба чекати',icon:'shieldh',type:'block',hp:200,rest:10},
   q:{name:'Пітбайк',about:'сідає на пітбайк і мчить уперед, збиваючи ворогів на шляху; кермуй мишею або A/D, S — гальмо',icon:'bike',type:'bike',time:7,stun:1.5,speed:9,cd:18},
   e:{name:'Апгрейд',about:'віддаєш ворога, на якого дивишся: він зникає, а колесо дає сильні удари або урон тобі',icon:'wheel',type:'wheel',chance:.45,bonus:35,hits:4,lose:[10,20,20,30,30,40,50],range:3,cd:25},
   hands:{skin:K.skin,bare:true,arm:.85},

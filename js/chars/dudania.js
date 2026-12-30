@@ -42,11 +42,11 @@ const MG=[-.19,.03,.3];
 const K={w:.8,skin:0x3f526c,shape,build:wolf};
 const TR=[[-.14,.001,.001],[-.14,.2,.17],[-.06,.205,.172],[.04,.2,.17],[.1,.24,.2],[.18,.3,.235,.01],[.3,.335,.25,.02],[.4,.33,.235,.012],[.47,.29,.2,0],[.52,.235,.18,-.005],[.55,.2,.17,-.005],[.555,.001,.001]];
 addChar({
-  id:'dudania', name:'Дуданя',
+  id:'dudania', name:'Дуданя', role:'tank',
   hp:135, walk:3.3, run:5, scale:1.13,
   attack:{name:'Мініган',about:'затисни: стовбури розкручуються і стріляють дуже швидко',icon:'minigun',style:'mini',item:'bullet',dmg:1,cd:.05,speed:62,size:.75,spin:.3},
   q:{name:'Х.У.Й Дудані',about:'величезний снаряд із ручної гармати, вибухає й дістає всіх поруч',icon:'shell',type:'rpg',shell:true,dmg:60,radius:2.6,speed:20,cd:15},
-  e:{name:'Аура',about:'виє й накриває аурою себе та союзників поруч',icon:'ward',type:'ward',time:5,heal:5,armor:5,radius:6,cd:20},
+  e:{name:'Аура',about:'виє й накриває аурою себе та союзників поруч',icon:'ward',type:'ward',time:15,heal:5,armor:5,radius:6,cd:20},
   hands:{skin:0x46597a,nail:0x5f7899,sleeve:blue,cuff:0xb9923f},
   body(){
     const h=human({k:K,torso:TR,top:blue,trim:dark,pants:dark,legMat:blue,

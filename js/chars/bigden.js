@@ -60,7 +60,7 @@ const jacketTex=canvasTex(1024,512,(g,w,h)=>{g.fillStyle='#2b3242';g.fillRect(0,
   g.strokeStyle='#1c212d';g.lineWidth=3;for(const s of [-1,1])g.strokeRect(cx+s*205-46,330,92,84)});
 const jacket=new T.MeshStandardMaterial({map:jacketTex,roughness:.88}),navy=mat(0x2b3242,{roughness:.88}),flTex=canvasTex(512,128,(g,w,h)=>fleece(g,0,0,w,h)),fl=new T.MeshStandardMaterial({map:flTex,roughness:.98,side:T.DoubleSide});
 addChar({
-  id:'bigden', name:'Біг Ден',
+  id:'bigden', name:'Біг Ден', role:'dmg',
   hp:120, walk:3.5, run:5.4, scale:1.05,
   attack:{name:'Зірка',about:'зірка Давида летить, як сюрикен',icon:'star',style:'throw',item:'star',dmg:12,cd:.6,speed:23,size:2.5,flat:true},
   q:{name:'Тарілка',about:'облизує тарілку й атакує втричі швидше',icon:'dish',type:'lick',mult:3,time:6,cd:18},

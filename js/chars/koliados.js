@@ -6,11 +6,11 @@ const jeans=new T.MeshStandardMaterial({map:jeansTex,roughness:.92});
 const K={w:.76,jaw:.0,cheek:0,dbl:0,sq:.17,long:.3,bone:.05,hollow:.06,ridge:1.3,nw:1.15,np:.72,lw:1.08,cleft:.8,blush:.35,lid:-.1,lid2:.24,browW:.033,
   brows:[[.09,.232],[.21,.262],[.36,.285],[.52,.24]],skin:0xd9a68a,lip:0xc27f72,hair:0x4a3626,eye:'#6a6656',stubble:.6};
 addChar({
-  id:'koliados', name:'Колядос',
+  id:'koliados', name:'Колядос', role:'dmg',
   hp:150, walk:3.4, run:5.2, scale:1.1,
   attack:{name:'Сендвіч',about:'кидок здалеку',icon:'sandwich',style:'throw',item:'sandwich',dmg:15,cd:.7,speed:20,size:1.7},
   q:{name:'Голі руки',about:'атака стає ударами кулаків по всіх ворогах перед тобою',icon:'fist',type:'fists',time:8,dmg:30,rate:.45,reach:2.4,arc:1.05,cd:40},
-  e:{name:'Тушонка',about:'щит собі й усім союзникам',icon:'jar',type:'shield',shield:50,time:5,cd:16},
+  e:{name:'Тушонка',about:'щит собі й усім союзникам',icon:'jar',type:'shield',shield:50,time:5,cd:0},
   hands:{skin:K.skin,bare:true},
   body(){
     const hair=messyHair(K,{cap:0x453223,colors:[0x6b4f38,0x5a412d,0x7a5c42,0x4a3626],front:[.42,.68],side:[.22,.42],back:[-.2,.15],lift:.66});
