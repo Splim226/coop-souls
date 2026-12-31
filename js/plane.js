@@ -1,7 +1,7 @@
 /* ============ ЛІТАЧОК ІЗ БОЧКИ ============
    Підняли союзника — він повертається в бій літаком: летить пасажиром за пілотом, літак робить бочку над місцем, де його підняли, і скидає.
    Модель за картинкою: синьо-жовта бочка, дві дошки-крила, стійки, гвинт із дощок. Ніс — уздовж +z, початок координат — на осі бочки. */
-const FLY={ride:3.6,fall:1.25,up:.4,v:12,alt:8,lead:6,seat:[0,.26,-.82],safe:1}; // ride — політ до скидання, fall — падіння, safe — скільки секунд після приземлення вороги не можуть поранити
+const FLY={ride:3.6,fall:1.25,up:.4,v:12,alt:8,town:{alt:34,fall:2.2},lead:6,seat:[0,.26,-.82],safe:1}; // alt — висота; town — висота й падіння в місті: найвищі дахи тут 29,4 м; ride — політ до скидання, fall — падіння, safe — скільки секунд після приземлення вороги не можуть поранити
 const makePlane=(()=>{
   /* --- обличчя пілота --- */
   function shape(d){
@@ -90,27 +90,27 @@ const makePlane=(()=>{
 const planes=[],flights=[],flyA=new T.Vector3(),flyQ=new T.Quaternion(),flyU=new T.Vector3();
 const planeFree=()=>{let p=planes.find(p=>!p.busy);if(!p){p=makePlane();planes.push(p)}return p};
 function planeWarm(){if(!planes.length){const p=planeFree();p.o.visible=false;scene.add(p.o);R.compile(scene,cam)}} // модель готуємо, поки хтось лежить, щоб потім не було ривка
-function startFlight(p,m){const pl=planeFree(),f={p,pl,t:m.s||0,x:m.x,z:m.z,a:m.a,hit:false,out:false};pl.busy=true;pl.o.visible=true;scene.add(pl.o);flights.push(f);planeAt(f);return f}
+function startFlight(p,m){const pl=planeFree(),{alt,fall}=inTown()?FLY.town:FLY,f={p,pl,alt,fall,t:m.s||0,x:m.x,z:m.z,a:m.a,hit:false,out:false};pl.busy=true;pl.o.visible=true;scene.add(pl.o);flights.push(f);planeAt(f);return f}
 function endFlight(f){f.pl.busy=false;f.pl.o.visible=false;bikeSnd(f.pl,0,0);const i=flights.indexOf(f);if(i>=0)flights.splice(i,1)}
 function clearFlights(){while(flights.length)endFlight(flights[0]);for(const p of all())p.fl=null}
 function planeAt(f){const F=FLY,s=f.t-F.ride,k=s*F.v-F.lead,o=f.pl.o,d=s<0?5*(s/F.ride)**2:9*(s/2.6)**2,sl=s<0?10*s/F.ride**2:18*s/2.6**2;
-  o.position.set(f.x+sin(f.a)*k,F.alt+d+.05*sin(f.t*5),f.z+cos(f.a)*k);o.rotation.set(-atan2(sl,F.v),f.a,2*PI*smooth(-.5,.5,s)+.05*sin(f.t*2.3))}
+  o.position.set(f.x+sin(f.a)*k,f.alt+d+.05*sin(f.t*5),f.z+cos(f.a)*k);o.rotation.set(-atan2(sl,F.v),f.a,2*PI*smooth(-.5,.5,s)+.05*sin(f.t*2.3))}
 function planeTick(dt){for(const f of [...flights]){f.t+=dt;planeAt(f);f.pl.prop.rotation.z-=dt*31;
   f.pl.h.neck.rotation.y=.75*smooth(.5,.9,f.t)*smooth(2,1.6,f.t); // пілот озирається на пасажира
   if(f.t>FLY.ride+4.6){endFlight(f);continue}
-  if(S.mode=='play'||S.mode=='over')bikeSnd(f.pl,P.fl===f&&!f.out?.6:.8*clamp(1-P.pos.distanceTo(f.pl.o.position)/48)**1.5,.3)}}
+  if(S.mode=='play'||S.mode=='over')bikeSnd(f.pl,P.fl===f&&!f.out?.6:.8*clamp(1-P.pos.distanceTo(f.pl.o.position)/(40+f.alt))**1.5,.3)}}
 // пасажир: сидить, випадає догори дриґом, перевертається й приземляється; точка відліку — таз
 function flyTick(p){const f=p.fl,F=FLY,s=f.t-F.ride,h=p.body.root,H=.93*p.ch.scale,me=p===P;h.rotation.order='YXZ';
   if(s<0){flyA.set(...F.seat);f.pl.o.updateMatrixWorld();f.pl.o.localToWorld(flyA);h.rotation.set(f.pl.o.rotation.x,f.a,f.pl.o.rotation.z)}
-  else{const q=clamp(s/F.fall),e=(1-q)**2,k=(F.seat[2]-F.lead)*e;if(!f.out){f.out=true;noise(.9,700,me?1.1:.4);if(me)tone(700,180,1.1,'sine',.18)}
-    flyA.set(f.x+sin(f.a)*k,lerp(F.alt-F.seat[1],H,q*q),f.z+cos(f.a)*k);h.rotation.set(0,f.a,PI+PI*smooth(0,.62,q));
+  else{const q=clamp(s/f.fall),e=(1-q)**2,k=(F.seat[2]-F.lead)*e;if(!f.out){f.out=true;noise(.9,700,me?1.1:.4);if(me)tone(700,180,1.1,'sine',.18)}
+    flyA.set(f.x+sin(f.a)*k,lerp(f.alt-F.seat[1],H,q*q),f.z+cos(f.a)*k);h.rotation.set(0,f.a,PI+PI*smooth(0,.62,q));
     if(q>=1){h.rotation.z=0;if(!f.hit){f.hit=true;const g={x:f.x,y:0,z:f.z};wave(g,0xffd23a,2.4);burst(g,.1,0xcfc8bb,22,4.4,1.1);tone(120,34,.35,'sine',me?1.2:.6);noise(.25,320,me?1.2:.6);if(me)S.shake=.4}}}
   h.position.copy(flyA).addScaledVector(flyU.set(0,1,0).applyQuaternion(h.quaternion),-H);
-  if(s>F.fall+F.up){h.position.set(f.x,0,f.z);h.rotation.set(0,f.a,0);p.fl=null;p.saf=F.safe;if(!me)p.ry=f.a}}
+  if(s>f.fall+F.up){h.position.set(f.x,0,f.z);h.rotation.set(0,f.a,0);p.fl=null;p.saf=F.safe;if(!me)p.ry=f.a}}
 const flyPose=p=>{const s=p.fl.t-FLY.ride,w=p.fl.t*17;return s<0?{aL:[-.75,0,.2],aR:[-.75,0,-.2],eL:[-.75,0,-.25],eR:[-.75,0,.25],lL:[-1.5,0,.03],lR:[-1.5,0,-.03],kL:[.1,0,0],kR:[.1,0,0],hd:[-.04,.12*sin(p.fl.t*1.6),0],sp:[.03,0,0]}
-  :s<FLY.fall?{aL:[-2.5+.5*sin(w),0,.75],aR:[-2.5-.5*sin(w),0,-.75],eL:[-.4,0,0],eR:[-.4,0,0],lL:[-.5+.55*sin(w*.8),0,.2],lR:[-.5-.55*sin(w*.8),0,-.2],kL:[.8,0,0],kR:[.8,0,0],hd:[.2,0,0]}
+  :s<p.fl.fall?{aL:[-2.5+.5*sin(w),0,.75],aR:[-2.5-.5*sin(w),0,-.75],eL:[-.4,0,0],eR:[-.4,0,0],lL:[-.5+.55*sin(w*.8),0,.2],lR:[-.5-.55*sin(w*.8),0,-.2],kL:[.8,0,0],kR:[.8,0,0],hd:[.2,0,0]}
   :{by:[0,-.36,0],lL:[-1.35,0,.14],kL:[1.75,0,0],lR:[-.5,0,-.14],kR:[1.5,0,0],sp:[.5,0,0],aL:[-.5,0,.5],aR:[-.7,0,-.25],hd:[-.3,0,0]}};
 // погляд пасажира: дивитися можна куди завгодно, а літак хитає камеру
 function flyEyes(dt){const f=P.fl,h=P.body.root,H=P.ch.eye||1.62*P.ch.scale,s=f.t-FLY.ride,q=calm?0:S.shake*.1,n=()=>(Math.random()-.5)*q;
-  S.eyeY=lerp(S.eyeY??H,s>FLY.fall?H-.5:H,FLT(dt,s>FLY.fall?22:14));flyU.set(0,1,0).applyQuaternion(h.quaternion);cam.position.copy(h.position).addScaledVector(flyU,S.eyeY+(.3*smooth(.05,-.45,s)||0));cam.position.x+=n();cam.position.y=max(.3,cam.position.y+n());S.eye=S.eyeY+max(0,h.position.y);S.tilt=S.bkb=S.bkx=0;S.kick=0;
+  S.eyeY=lerp(S.eyeY??H,s>f.fall?H-.5:H,FLT(dt,s>f.fall?22:14));flyU.set(0,1,0).applyQuaternion(h.quaternion);cam.position.copy(h.position).addScaledVector(flyU,S.eyeY+(.3*smooth(.05,-.45,s)||0));cam.position.x+=n();cam.position.y=max(.3,cam.position.y+n());S.eye=S.eyeY+max(0,h.position.y);S.tilt=S.bkb=S.bkx=0;S.kick=0;
   cam.rotation.set(-S.pitch,S.yaw+PI,0,'YXZ');if(calm)return;flyQ.setFromAxisAngle(flyU.set(0,1,0),-f.a).premultiply(h.quaternion);cam.quaternion.premultiply(flyQ)}
