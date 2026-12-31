@@ -15,7 +15,7 @@ class Smooth{constructor(){this.a=[];this.off=null}
   clear(){this.a=[];this.off=null}}
 
 /* --- вороги --- */
-function setEnemies(n){n=clamp(Math.round(n)||1,1,56);while(ePool.length<n){const body=makeDummy(),i=ePool.length,e={i,body,pos:body.root.position,hp:0,max:100,ry:0,st:'chase',t:0,stun:0,hit:0,step:i*2,speed:0,side:1,db:0,target:null,think:0,stars:makeStars(),debuff:makeDebuff(),slowM:makeSlow(),slow:1,buf:new Smooth()};mkTag(e);e.tag.classList.add('foe');ePool.push(e)}
+function setEnemies(n){n=clamp(Math.round(n)||1,1,110);while(ePool.length<n){const body=makeDummy(),i=ePool.length,e={i,body,pos:body.root.position,hp:0,max:100,ry:0,st:'chase',t:0,stun:0,hit:0,step:i*2,speed:0,side:1,db:0,target:null,think:0,stars:makeStars(),debuff:makeDebuff(),slowM:makeSlow(),slow:1,buf:new Smooth()};mkTag(e);e.tag.classList.add('foe');ePool.push(e)}
   ES.length=0;hideBoss();ePool.forEach((e,i)=>{if(i<n)ES.push(e);else hideEnemy(e)});E=ES[0]}
 function hideEnemy(e){e.body.root.visible=e.stars.visible=e.debuff.visible=e.slowM.visible=false;e.tag.style.display='none'}
 const live=e=>e.hp>0,here=e=>e.hp>0&&!(e.gone>0), // here — живий і не забраний колесом апгрейду
@@ -178,15 +178,15 @@ function onEvent(m){const p=PLS.get(m.id);switch(m.t){
   case 'down':if(p){if(p===P)S.wh=null;Object.assign(p,{ward:0,mgT:0,mgW:0,spin:0,dance:0,boost:0,haste:0,slur:0,down:true,hp:0,act:null,charge:-1,held:false,rap:0,fist:0,rev:0});p.pos.y=0;p.fKey=false;if(PLS.size>1)planeWarm();if(p===P){S.pitch=.45;V.item.visible=false}tone(220,60,.5,'triangle',.5)}break;
   case 'up':if(p){p.down=false;p.rev=0;p.act=null;p.hp=p.ch.hp*CFG.revive.hp;burst(p.pos,.3,0xffd23a,16,3);tone(330,660,.3,'triangle',.5);p.fKey=false;p.speed=0;p.buf.clear();p.fl=startFlight(p,m);p.ry=m.a;if(p===P){S.pitch=.3;S.yaw=m.a;S.eyeY=null}}break;
 }}
-function beginMatch(m){endDuel();clearFlights();const town=m.map=='town';setWorld(town?'town':'arena');S.wipe=0;S.lit=(m.lit||[]).map(Boolean);S.fire=m.k??-1;S.bossDone=!!m.b;S.bossMet=!!m.f;const A=m.a??PI/2;
+function beginMatch(m){endDuel();clearFlights();const town=isLoc(m.map);setWorld(town?m.map:'arena');S.wipe=0;S.lit=(m.lit||[]).map(Boolean);S.fire=m.k??-1;S.bossDone=!!m.b;S.bossMet=!!m.f;const A=m.a??PI/2;
   for(const s of shots)scene.remove(s.o);shots.length=hShots.length=heals.length=spins.length=0;clearRolls();
   for(const p of all()){freshPL(p);const q=m.sp[p.id]||[-7,0];p.pos.set(q[0],0,q[1]);p.ry=A;p.hx=p.hz=null}
   if(town)placeSquads(m.pn);else{setEnemies(m.n);const n=ES.length,row=min(n,6);for(const e of ES){Object.assign(e,{home:null,g:-1,aw:true,back:false,hp:m.max,max:m.max,ry:-PI/2,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,kx:0,kz:0,gone:0,wasGone:false,vis:1,target:null,think:0});e.pos.set(5+(e.i%2)*1.2+(e.i/6|0)*2.4,0,(e.i%6-(row-1)/2)*2.3);e.buf.clear()}
   E=ES[(n-1)/2|0]}P.tgt=null;S.wh=null;
-  Object.assign(S,{mode:'play',yaw:A,pitch:.04,shake:0,kick:0,tilt:0,eye:1.62,eyeY:null,overT:0});camKey='';castOff();document.body.classList.remove('boot');P.body.root.visible=true;useVM(P.ch);ui.show('play');if(town)ui.fade('Тернівка',2.2);lock()}
+  Object.assign(S,{mode:'play',yaw:A,pitch:.04,shake:0,kick:0,tilt:0,eye:1.62,eyeY:null,overT:0});camKey='';castOff();document.body.classList.remove('boot');P.body.root.visible=true;useVM(P.ch);ui.show('play');if(town)ui.fade(LOCS[S.map].name,2.2);lock()}
 setEnemies(CFG.enemy.count);
 // again — відродження після загибелі всієї команди: та сама локація, останній костьор
-function hostStart(again){const L=all(),sp={},town=again===true?inTown():pickedMap()=='town';S.round=(S.round||0)+1;if(town){const s=again===true?{k:S.fire,lit:S.lit,boss:S.bossDone,met:S.bossMet}:readSave()||{k:-1,lit:FIRES.map(()=>false)};S.bossDone=!!s.boss;S.bossMet=!!s.met;emit(townStart(s.k,s.lit));return}
+function hostStart(again){const L=all(),sp={},map=again===true?S.map:pickedMap(),town=isLoc(map);S.round=(S.round||0)+1;if(town){startLoc(map,again===true?{k:S.fire,lit:S.lit,boss:S.bossDone,met:S.bossMet}:undefined);return}
   L.forEach((p,i)=>{sp[p.id]=[-7-(i%2)*1.1,L.length>1?(i-(L.length-1)/2)*1.35:0]});emit({t:'start',map:'arena',round:S.round,sp,n:CFG.enemy.count,max:Math.round(CFG.enemy.hp*(1+CFG.enemy.perPlayer*(L.length-1)))})}
 function finish(win){if(S.mode!='play')return;endDuel();S.mode='over';S.overT=0;S.win=win;S.pitch=.2;for(const p of all()){p.charge=-1;p.held=false;p.cheer=win}tone(win?330:220,win?660:80,.5,'triangle',.5)}
 

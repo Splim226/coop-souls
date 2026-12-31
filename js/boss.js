@@ -106,7 +106,7 @@ return ()=>{
 function getBoss(){if(BS)return BS;const body=makeBoss();BS={boss:true,i:0,body,pos:body.root.position,hp:0,max:BOSS.hp,ry:0,st:'chase',t:0,stun:0,hit:0,step:0,speed:0,side:1,db:0,target:null,think:0,stars:makeStars(),debuff:makeDebuff(),slowM:makeSlow(),slow:1,buf:new Smooth(),pt:0,pst:'',shown:-1};BS.debuff.geometry=BS.debuff.geometry.clone().scale(1.9,1.9,1);BS.slowM.geometry=BS.slowM.geometry.clone().scale(1.7,1.7,1);BS.stars.scale.setScalar(1.6);mkTag(BS);return BS}
 function hideBoss(){if(!BS)return;hideEnemy(BS);BS.body.hose.visible=BS.body.js.visible=BS.body.lump.visible=false;for(const s of bFx)scene.remove(s.o);bFx.length=bShots.length=0}
 // ставимо боса останнім у списку ворогів
-function placeBoss(pn){hideBoss();if(S.bossDone)return;const b=getBoss(),H=bossHp(pn);Object.assign(b,{i:ES.length,hp:H,max:H,home:{...BOSS.home},g:99,aw:false,back:false,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,target:null,think:0,ry:0,bar:0,ph:0,tC:1.5,hC:0,imm:0,lost:0,combo:0,shown:-1,pt:0});b.pos.set(b.home.x,0,b.home.z);b.buf.clear();ES.push(b);if(!S.bossMet){b.st='up';b.gone=1}}
+function placeBoss(pn){hideBoss();if(S.bossDone||S.map!='town')return;const b=getBoss(),H=bossHp(pn);Object.assign(b,{i:ES.length,hp:H,max:H,home:{...BOSS.home},g:99,aw:false,back:false,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,target:null,think:0,ry:0,bar:0,ph:0,tC:1.5,hC:0,imm:0,lost:0,combo:0,shown:-1,pt:0});b.pos.set(b.home.x,0,b.home.z);b.buf.clear();ES.push(b);if(!S.bossMet){b.st='up';b.gone=1}}
 
 /* ============ РОЗУМ (лише в головного) ============ */
 const inYard=p=>p.x>BOSS.yard.x0-3&&p.x<BOSS.yard.x1+3&&p.z<BOSS.yard.z1+.8,bossPrey=()=>all().filter(p=>ground(p)&&inYard(p.pos));
@@ -204,12 +204,12 @@ function juiceFx(e,dt,on,t){const m=e.body.js;m.visible=on;if(!on)return;const J
 /* ============ БІЛА СТІНА НА ВХОДІ ============
    З'являється, щойно бос уперше зістрибнув, і стоїть, поки його не переможено. Ззовні крізь неї проходять на F, назад виходу немає. */
 const FOG={x0:189.4,x1:204.6,z:49.2,h:8,near:2.4,to:46.9,speed:2,k:0,o:0},fogS=solidBox(197,FOG.z,16,.5,99,0,false);let fogW=null;fogS.hw=-9;fogS.h=-1;
-const fogOn=()=>S.mode=='play'&&inTown()&&S.bossMet&&!S.bossDone,
+const fogOn=()=>S.mode=='play'&&S.map=='town'&&S.bossMet&&!S.bossDone,
   fogNear=()=>fogOn()&&canAct()&&P.act!='bike'&&P.act!='leap'&&P.pos.z>FOG.z&&P.pos.z<FOG.z+FOG.near&&P.pos.x>FOG.x0-.5&&P.pos.x<FOG.x1+.5;
 function enterFog(){if(!fogNear())return;P.act=null;P.next=0;P.charge=-1;P.held=P.tap=false;P.fogT=.001;noise(1.5,380,.6);tone(180,320,1.4,'sine',.2)}
 // прохід крізь стіну: герой іде сам, керування повертається за нею
 function fogWalk(dt){P.fogT+=dt;S.yaw+=angD(PI,S.yaw)*FLT(dt,5);S.pitch=lerp(S.pitch,0,FLT(dt,4));P.ry=S.yaw;P.dir=PI;P.speed=lerp(P.speed,FOG.speed,FLT(dt,8));if(P.pos.z<=FOG.to||P.fogT>4||!fogOn()||P.down)P.fogT=0}
-function fogTick(dt){const on=fogOn(),town=S.mode=='play'&&inTown()&&townG;fogS.hw=on?8:-9;fogS.h=on?99:-1;FOG.k=clamp(FOG.k+(on?dt:-dt)/1.2);
+function fogTick(dt){const on=fogOn(),town=S.mode=='play'&&S.map=='town'&&townG;fogS.hw=on?8:-9;fogS.h=on?99:-1;FOG.k=clamp(FOG.k+(on?dt:-dt)/1.2);
   if(on&&!fogW){fogW=new T.Group();townG.add(fogW);
     const vs='varying vec3 w;varying float d;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;p=viewMatrix*p;d=-p.z;gl_Position=projectionMatrix*p;}',
       fs='varying vec3 w;varying float d;uniform float t,k,s;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}'

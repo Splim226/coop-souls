@@ -37,7 +37,7 @@ const ui={
   banner(t,s=3){const f=$('ban');put('ban',t);f.style.animation='none';void f.offsetWidth;f.style.animation=`ban ${s}s ease-out forwards`}, // напис без затемнення
   fade(t,s=1.6){const f=$('fade');put('fadeT',t);f.style.animation='none';void f.offsetWidth;f.style.animation=`fade ${s}s ease-out forwards`},
   // вибір місця гри
-  maps(){const m=pickedMap(),s=readSave();for(const b of $('mapsB').children)b.setAttribute('aria-pressed',b.dataset.map==m);$('saveR').hidden=m!='town'||!s;if(s)put('saveT','Збережено: '+(FIRES[s.k]?.name||'початок')+(s.boss?'. Боса переможено':''))},
+  maps(){const m=pickedMap(),s=isLoc(m)&&readSave(m);for(const b of $('mapsB').children)b.setAttribute('aria-pressed',b.dataset.map==m);$('saveR').hidden=!s;if(s)put('saveT','Збережено: '+(LOCS[m].fires[s.k]?.name||'початок')+(s.boss?'. Боса переможено':''))},
   // сторінки меню: main — головна, solo — грати самому, friends — грати з друзями, set — налаштування
   scr(s){S.scr=s;menuRy=.35;ui.note('');ui.show('menu');$('menu').scrollTop=0},
   show(m){const s=m=='menu'?S.scr:m=='lobby'?'lobby':'',on=(id,...L)=>{$(id).hidden=!L.includes(s)};$('menu').hidden=!s;on('main','main');on('top','solo','friends','set','lobby');on('chars','solo','friends','lobby');on('kit','solo','friends');on('solo','solo');on('home','friends');on('setP','set');on('lobby','lobby');$('back').hidden=s=='lobby';put('scT',{solo:'Грати самому',friends:'Грати з друзями',set:'Налаштування',lobby:'Збір команди'}[s]||'');
@@ -60,7 +60,7 @@ const ui={
     // команда
     const mates=all().filter(p=>p!==P),tm=$('team');if(tm.children.length!==mates.length)tm.replaceChildren(...mates.map(()=>{const li=el('li');li.append(el('span'),el('i'));return li}));mates.forEach((p,i)=>{const li=tm.children[i],t=p.name+(p.down?' лежить':'');if(li.firstChild.textContent!==t)li.firstChild.textContent=t;li.classList.toggle('down',p.down);li.classList.toggle('shd',p.sh>0);li.lastChild.style.width=(p.down?p.rev/CFG.revive.time:clamp(p.hp/p.ch.hp))*100+'%'});
     // підняти друга
-    const fk=fireNear(P.pos),nd=P.down||P.fl?null:nearDown(),h=$('help'),txt=P.down?(P.rev>0?'Тебе піднімають…':inTown()&&!all().some(alive)?'Усі впали. Зараз повернетесь до костра.':'Ти лежиш. Друг може підняти тебе.'):nd?(P.fKey?`Піднімаєш: ${nd.name}`:`Тримай F, щоб підняти: ${nd.name}`):fk>=0&&canAct()?S.lit[fk]?'Натисни F, щоб відпочити':'Натисни F, щоб запалити костьор':fogNear()?'Натисни F, щоб пройти крізь туман':inTown()&&!S.bossMet&&!S.bossDone&&PLS.size>1&&inYard(P.pos)&&!allArrived()?`Чекаємо всіх у дворі: ${arrived()} / ${PLS.size}`:'';$('helpB').parentNode.hidden=!P.down&&!nd;h.hidden=!txt;put('helpT',txt);$('helpB').style.width=(P.down?P.rev:nd?.rev||0)/CFG.revive.time*100+'%';
+    const fk=fireNear(P.pos),nd=P.down||P.fl?null:nearDown(),h=$('help'),txt=P.down?(P.rev>0?'Тебе піднімають…':inTown()&&!all().some(alive)?'Усі впали. Зараз повернетесь до костра.':'Ти лежиш. Друг може підняти тебе.'):nd?(P.fKey?`Піднімаєш: ${nd.name}`:`Тримай F, щоб підняти: ${nd.name}`):fk>=0&&canAct()?S.lit[fk]?'Натисни F, щоб відпочити':'Натисни F, щоб запалити костьор':fogNear()?'Натисни F, щоб пройти крізь туман':canAct()&&gateNear(P.pos)?'Натисни F, щоб іти далі: '+LOCS[GATE.to].name:S.map=='town'&&!S.bossMet&&!S.bossDone&&PLS.size>1&&inYard(P.pos)&&!allArrived()?`Чекаємо всіх у дворі: ${arrived()} / ${PLS.size}`:'';$('helpB').parentNode.hidden=!P.down&&!nd;h.hidden=!txt;put('helpT',txt);$('helpB').style.width=(P.down?P.rev:nd?.rev||0)/CFG.revive.time*100+'%';
     $('clickme').hidden=S.noLock||locked()||S.mode!='play'},
   tags(){for(const e of ES){if(e.boss)continue;const d=e.tag,[x,y,v]=toScreen(e.pos,2.12);if(S.mode!='play'||ES.length<2||!here(e)||!v||y<130||e.home&&(!e.aw||d2(e.pos,P.pos)>22)){d.style.display='none';continue}d.style.display='';d.classList.toggle('cur',e===E);d.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;const t=e.home?'':String(e.i+1);if(d.firstChild.textContent!==t)d.firstChild.textContent=t;d.lastChild.style.width=e.hp/e.max*100+'%'}
     const al=S.mode=='play'&&helper(P.ch)&&canAct()&&PLS.size>1?aimAlly():null;
@@ -79,7 +79,7 @@ const turn=(dx,dy,k)=>{if(S.mode=='menu'||S.mode=='lobby'){menuRy+=dx*.01;return
 function lock(){if(S.noLock||locked())return;try{const p=cv.requestPointerLock?.();if(!cv.requestPointerLock)S.noLock=true;p?.catch?.(()=>{})}catch{S.noLock=true}}
 let lockFails=0;document.addEventListener('pointerlockerror',()=>{if(S.clicked&&++lockFails>=2)S.noLock=true});document.addEventListener('pointerlockchange',()=>{if(locked())lockFails=0;else{P.charge=-1;P.held=S.rh=false}});
 const typing=e=>/^(INPUT|TEXTAREA)$/.test(e.target.tagName);
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||typing(e))return;if(/^(Arrow|Space)/.test(e.code)&&S.mode=='play')e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(S.mode!='play')return;if(e.code=='KeyQ')useSkill('q');if(e.code=='KeyE')useSkill('e');if(e.code=='KeyF'&&canAct()&&!nearDown()){if(fireNear(P.pos)>=0)Net.toHost({t:'rest'});else enterFog()}if(e.code=='Space')pressA()});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||typing(e))return;if(/^(Arrow|Space)/.test(e.code)&&S.mode=='play')e.preventDefault();if(e.repeat)return;keys[e.code]=true;if(S.mode!='play')return;if(e.code=='KeyQ')useSkill('q');if(e.code=='KeyE')useSkill('e');if(e.code=='KeyF'&&canAct()&&!nearDown()){if(fireNear(P.pos)>=0||gateNear(P.pos))Net.toHost({t:'rest'});else enterFog()}if(e.code=='Space')pressA()});
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code=='Space'&&S.mode=='play')releaseA()});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;P.charge=-1;P.held=S.rh=false;S.edge=0});
 document.addEventListener('mouseleave',()=>{S.edge=0});
@@ -103,7 +103,7 @@ $('host').onclick=()=>{audio();saveName();Net.create()};
 $('joinF').onsubmit=e=>{e.preventDefault();audio();saveName();Net.join($('joinC').value)};
 for(const b of $('gfxB').children)b.onclick=()=>{store.set('gfx',b.dataset.g);gfx.pick(b.dataset.g)};
 for(const b of $('mapsB').children)b.onclick=()=>{store.set('map',b.dataset.map);ui.maps()};
-$('saveX').onclick=()=>{store.set('town','');ui.maps()};
+$('saveX').onclick=()=>{store.set(pickedMap(),'');ui.maps()};
 $('begin').onclick=()=>{audio();hostStart()};
 $('again').onclick=()=>{audio();hostStart()};
 $('change').onclick=()=>{if(Net.role=='host'){Net.broadcast({t:'tolobby'});toLobby();Net.sync()}else leave('solo')};
@@ -143,7 +143,8 @@ R.shadowMap.autoUpdate=false;
 let lastF=performance.now();function frame(){requestAnimationFrame(frame);const n=performance.now();gfx.tick((n-lastF)/1000);lastF=n;menuWorld();advance();R.render(scene,cam)}
 // тло меню готуємо по частинах після першого кадру: спершу кнопки й знімок майданчика, потім сам майданчик і по одному герою
 let bootN=0;function menuWorld(){if(S.mode!='menu'&&S.mode!='lobby'||phone||bootN++<2)return;if(S.map!='yard'){setWorld('yard');return}if(S.mode=='menu'&&cast.length<CHARS.length){castAdd();return}
-  if(!townG){buildTown();townG.visible=skyDome.visible=false;return} // «Тернівка» готується наперед, щоб бій починався одразу
+  if(!townG){buildTown();townG.visible=skyDome.visible=false;return}
+  if(!villageG){if(!villageReady())return;useLoc('village');buildVillage();useLoc('town');villageG.visible=false;return} // «Тернівка» готується наперед, щоб бій починався одразу
   document.body.classList.remove('boot')}
 // коли вкладка згорнута, браузер зупиняє кадри; таймер у Worker не дає грі завмерти для інших
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'})));w.onmessage=()=>{if(document.hidden&&Net.role!='solo')advance()}}catch{}
