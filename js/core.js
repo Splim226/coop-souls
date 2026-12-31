@@ -67,10 +67,53 @@ function lodGeo(g,sc,uvs){if(g.userData.lod)return g.userData.lod;let I=idxOf(g)
   if(g.userData.add){const A=I.concat(...g.userData.add);delete g.userData.add;g.setIndex(g.attributes.position.count>65535?new T.Uint32BufferAttribute(A,1):new T.Uint16BufferAttribute(A,1));g.setDrawRange(...L[0])}
   return g.userData.lod=L}
 // тіло бійця: b.lv — рівень (0 — впритул, 3 — далеко); тінь завжди спрощена
-function lodify(b){b.lv=0;b.root.updateMatrixWorld(true);const s=new T.Vector3();b.root.traverse(m=>{if(!m.isMesh||Array.isArray(m.material))return;s.setFromMatrixScale(m.matrixWorld);m.geometry.computeBoundingSphere();if(!m.isSkinnedMesh&&m.geometry.boundingSphere.radius*max(s.x,s.y,s.z)<.06)m.castShadow=false; // тінь від ґудзика ніхто не помітить
+function lodify(b){b.lv=0;b.root.updateMatrixWorld(true);const s=new T.Vector3();b.root.traverse(m=>{if(!m.isMesh||m.isSquash||!m.layers.mask||Array.isArray(m.material))return;s.setFromMatrixScale(m.matrixWorld);m.geometry.computeBoundingSphere();if(!m.isSkinnedMesh&&m.geometry.boundingSphere.radius*max(s.x,s.y,s.z)<.06)m.castShadow=false; // тінь від ґудзика ніхто не помітить
     const L=lodGeo(m.geometry,s,!!m.material.map);
     const set=l=>m.geometry.setDrawRange(...L[min(l,L.length-1)]),off=()=>m.geometry.setDrawRange(...L[0]);
     m.onBeforeRender=()=>b.ghosted?m.geometry.setDrawRange(0,0):set(b.lv);m.onAfterRender=off;m.onBeforeShadow=()=>set(max(inTown()?2:1,b.lv));m.onAfterShadow=off})}
+/* ============ ПЕРСОНАЖ ОДНІЄЮ СІТКОЮ ============
+   squash зварює всі деталі тіла в одну геометрію: кожна деталь стає «кісткою», тож рухається й ховається, як і раніше,
+   але відеокарта малює все тіло кількома командами (по одній на текстуру), а тінь — однією.
+   Рівні деталізації: 0 — впритул … 3 — далеко. Прозорі речі, що змінюють прозорість, лишаються окремими. */
+const CELLS=[.015,.032,.05];
+// просту фігуру (кулю, кільце, циліндр…) перебудувати з меншою кількістю граней — відповідно до її справжнього розміру
+function thinPrim(g,k){const p=g.parameters,t=g.type;if(!p||g.userData.thin)return g.userData.thin||g;const n=(r,o,a=6)=>min(o,max(a,Math.round((8+r*k*90)/2)*2));let make;
+  if(t=='SphereGeometry')make=q=>new T.SphereGeometry(p.radius,q?n(p.radius,p.widthSegments,8):p.widthSegments,q?n(p.radius*.6,p.heightSegments):p.heightSegments,p.phiStart,p.phiLength,p.thetaStart,p.thetaLength);
+  else if(t=='TorusGeometry')make=q=>new T.TorusGeometry(p.radius,p.tube,q?min(p.radialSegments,5):p.radialSegments,q?n(p.radius,p.tubularSegments,10):p.tubularSegments,p.arc);
+  else if(t=='CylinderGeometry'||t=='ConeGeometry')make=q=>new T.CylinderGeometry(p.radiusTop??0,p.radiusBottom??p.radius,p.height,q?n(max(p.radiusTop??0,p.radiusBottom??p.radius),p.radialSegments):p.radialSegments,p.heightSegments,p.openEnded,p.thetaStart,p.thetaLength);
+  else if(t=='CapsuleGeometry')make=q=>new T.CapsuleGeometry(p.radius,p.length,q?min(3,p.capSegments):p.capSegments,q?min(8,p.radialSegments):p.radialSegments);
+  else if(t=='LatheGeometry')make=q=>new T.LatheGeometry(p.points,q?n(max(...p.points.map(v=>v.x)),p.segments,12):p.segments,p.phiStart,p.phiLength);
+  else return g;
+  const o=make(0).attributes.position.array,a=g.attributes.position.array;if(o.length!=a.length)return g;for(let i=0;i<a.length;i+=7)if(abs(o[i]-a[i])>1e-5)return g; // форму вже змінювали руками
+  return g.userData.thin=make(1)}
+const RMX=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 rm;varying vec2 vRm;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRm=rm;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vRm;').replace('#include <roughnessmap_fragment>','float roughnessFactor=vRm.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vRm.y;')};
+const plainM=new Map(); // матеріали без текстури однакові для всіх тіл: колір і блиск лежать у вершинах
+function squash(b,tpl){const root=b.root,parts=[];root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),ok=m=>m&&m.isMeshStandardMaterial&&!(m.transparent&&!m.alphaTest);
+  root.traverse(m=>{if(!m.isMesh||m.isSquash)return;const A=[].concat(m.material);if(A.every(ok)&&abs(m.matrixWorld.determinant())>1e-14)parts.push(m)});
+  let D=tpl;if(!D){const P=[],N=[],U=[],C=[],Q=[],SI=[],SW=[],G=new Map(),SH=[[],[]],BI=[],v=new T.Vector3(),c=new T.Color(),rs=root.scale.x||1;let bn=0;
+    for(const m of parts){const R=inv.clone().multiply(m.matrixWorld),NM=new T.Matrix3().getNormalMatrix(R),IR=R.clone().invert(),k=new T.Vector3().setFromMatrixScale(R),flip=R.determinant()<0,sk=m.isSkinnedMesh,A=[].concat(m.material);
+      const g=sk?m.geometry:thinPrim(m.geometry,max(k.x,k.y,k.z)),p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,cc=g.attributes.color,base=P.length/3,I0=idxOf(g);
+      if(sk)for(const [i,q] of m.skeleton.bones.entries())BI.push(m.skeleton.boneInverses[i].clone().multiply(m.bindMatrix).multiply(IR));else BI.push(IR);
+      const gr=A.length>1?g.groups.filter(q=>A[q.materialIndex]):[{start:0,count:I0.length,materialIndex:0}],mv=new Int16Array(p.count).fill(-1);
+      // вершина може належати двом матеріалам лише в різних групах — у наших моделей такого немає
+      for(const q of gr)for(let i=q.start;i<min(I0.length,q.start+q.count);i++)mv[I0[i]]=q.materialIndex;
+      const L=new Float32Array(p.count*3),LN=new Float32Array(p.count*3);let rad=0;
+      for(let i=0;i<p.count;i++){const M=A[max(0,mv[i])];v.fromBufferAttribute(p,i).applyMatrix4(R).toArray(L,i*3);v.fromBufferAttribute(n,i).applyMatrix3(NM).normalize().toArray(LN,i*3);u?U.push(u.getX(i),u.getY(i)):U.push(0,0);c.copy(M.color);if(cc&&M.vertexColors){c.r*=cc.getX(i);c.g*=cc.getY(i);c.b*=cc.getZ(i)}C.push(c.r,c.g,c.b);Q.push(M.roughness,M.metalness);
+        if(sk){const s=g.attributes.skinIndex,w=g.attributes.skinWeight;SI.push(bn+s.getX(i),bn+s.getY(i),0,0);SW.push(w.getX(i),w.getY(i),0,0)}else{SI.push(bn,0,0,0);SW.push(1,0,0,0)}}
+      for(const x of L)P.push(x);for(const x of LN)N.push(x);bn+=sk?m.skeleton.bones.length:1;
+      const tg=new T.BufferGeometry();tg.setAttribute('position',new T.BufferAttribute(L,3));tg.setAttribute('normal',new T.BufferAttribute(LN,3));if(u)tg.setAttribute('uv',u);tg.computeBoundingSphere();rad=tg.boundingSphere.radius*rs;
+      for(const q of gr){const M=A[q.materialIndex],em=M.emissive.getHex()?M.uuid:'',key=(M.map?.uuid||'')+M.side+em+(M.alphaTest?'a':'');let o=G.get(key);if(!o)G.set(key,o={M,key,em,L:[[],[],[],[]]});let I=I0.slice(q.start,q.start+q.count);if(flip)for(let i=0;i<I.length;i+=3){const t=I[i+1];I[i+1]=I[i+2];I[i+2]=t}
+        const lv=[I];const fine=!sk&&g.type!='BufferGeometry'&&g.type!='SphereGeometry';for(let e of CELLS){const l=lv[lv.length-1];if(fine)e*=lv.length<2?.3:.7;lv.push(rad<e*.55?[]:l.length<150?l:(z=>z.length<l.length*.9?z:l)(decimate(tg,I,e,{x:rs,y:rs,z:rs},!!M.map)))}
+        lv.forEach((l,i)=>{for(const x of l)o.L[i].push(base+x)});if(m.castShadow&&rad>.05)for(const [i,j] of [[0,2],[1,3]])for(const x of lv[j])SH[i].push(base+x)}}
+    const g=new T.BufferGeometry(),I=[],put=l=>{const s=I.length;for(const x of l)I.push(x);return [s,l.length]},F=(k,a,n)=>g.setAttribute(k,new T.Float32BufferAttribute(a,n));F('position',P,3);F('normal',N,3);F('uv',U,2);F('color',C,3);F('rm',Q,2);F('skinWeight',SW,4);g.setAttribute('skinIndex',new T.Uint16BufferAttribute(SI,4));
+    const grp=[...G.values()].map(({M,key,em,L})=>{let m=!M.map&&!em&&plainM.get(key);if(!m){m=M.clone();m.color.set(0xffffff);m.vertexColors=true;m.transparent=false;m.onBeforeCompile=RMX;if(!M.map&&!em)plainM.set(key,m)}return {m,r:L.map(put)}}),sh=SH.map(put);g.setIndex(P.length/3>65535?new T.Uint32BufferAttribute(I,1):new T.Uint16BufferAttribute(I,1));g.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),3);D={g,grp,sh,BI}}
+  // кістки — самі деталі; схована деталь стискається в точку
+  const bones=[];for(const m of parts)m.isSkinnedMesh?bones.push(...m.skeleton.bones):bones.push(m);const S_=new T.Skeleton(bones,D.BI),M_=new T.Matrix4(),own=parts.flatMap(m=>m.isSkinnedMesh?m.skeleton.bones.map(()=>m):[m]);
+  S_.update=function(){const O=this.boneMatrices;for(let i=0;i<bones.length;i++){let vis=true;for(let q=own[i];q&&q!==root;q=q.parent)if(!q.visible){vis=false;break}if(vis)M_.multiplyMatrices(bones[i].matrixWorld,D.BI[i]).toArray(O,i*16);else O.fill(0,i*16,i*16+16)}if(this.boneTexture)this.boneTexture.needsUpdate=true};
+  for(const m of parts){m.layers.mask=0;m.castShadow=false;if(!m.isSkinnedMesh&&!m.userData.keep)m.geometry=NOGEO}
+  b.lv=0;b.sq=D.grp.map(({m,r},i)=>{const o=new T.SkinnedMesh(D.g,m);o.isSquash=true;o.frustumCulled=false;o.bind(S_,new T.Matrix4());o.receiveShadow=true;o.castShadow=!i;root.add(o);o.onBeforeRender=()=>D.g.setDrawRange(...b.ghosted?[0,0]:r[b.lv]);o.onBeforeShadow=()=>D.g.setDrawRange(...D.sh[b.lv<2?0:1]);return o});
+  return D}
+const NOGEO=new T.BufferGeometry();NOGEO.setAttribute('position',new T.Float32BufferAttribute([],3));
 const lodAt=(b,p,k=1)=>{const q=hypot(p.x-cam.position.x,p.z-cam.position.z)*k*(cam.fov/70);b.lv=q<3.2?0:q<13?1:q<30?2:3};
 // усі сітки (й зігнуті кістками) — в одну нерухому, одразу спрощену
 function freeze(list,cell){const P=[],I=[],v=new T.Vector3();for(const m of list){const g=m.geometry,b=P.length/3,p=g.attributes.position;for(let i=0;i<p.count;i++){m.getVertexPosition(i,v).applyMatrix4(m.matrixWorld);P.push(v.x,v.y,v.z)}const J=idxOf(g),d=m.matrixWorld.determinant()<0;for(let i=0;i<J.length;i+=3)d?I.push(b+J[i],b+J[i+2],b+J[i+1]):I.push(b+J[i],b+J[i+1],b+J[i+2])}

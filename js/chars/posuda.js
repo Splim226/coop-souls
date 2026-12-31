@@ -43,22 +43,22 @@ const face=()=>paintedHead(shape,paint);
 // пряме волосся з проділом: пасма лягають по голові й спадають на груди, плечі та спину
 function longHair(){
   const H=new T.Group(),list=[],cs=[0x3a2b22,0x30231b,0x45342a,0x281c16],d=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();
-  {const g=new T.SphereGeometry(1,80,60),p=g.attributes.position;for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const h=shape(d),az=abs(atan2(d.x,d.z)),ln=az<1.05?.72-.46*(az/1.05)**2.4:lerp(.26,-.6,smooth(1.05,1.9,az)),k=lerp(.9,1.05,smooth(ln-.03,ln+.06,d.y));p.setXYZ(i,h[0]*k,h[1]*k,h[2]*k)}g.computeVertexNormals();mesh(g,mat(0x30231b,{roughness:.6}),0,0,0,H)}
+  {const g=new T.SphereGeometry(1,40,30),p=g.attributes.position;for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const h=shape(d),az=abs(atan2(d.x,d.z)),ln=az<1.05?.72-.46*(az/1.05)**2.4:lerp(.26,-.6,smooth(1.05,1.9,az)),k=lerp(.9,1.05,smooth(ln-.03,ln+.06,d.y));p.setXYZ(i,h[0]*k,h[1]*k,h[2]*k)}g.computeVertexNormals();mesh(g,mat(0x30231b,{roughness:.6}),0,0,0,H)}
   const N=270,A0=1.0;
   for(let n=0;n<N;n++){const s=n%2?1:-1,u=(n/N*7.3)%1,side=n>N-50,az=side?rnd(1.25,1.95):lerp(A0,PI,u),front=!side&&az<1.5,ph=lerp(.81,-1.1,(az-A0)/(PI-A0)),off=1.055+.075*(n/N)+rnd(0,.025),w=rnd(.07,.11),raw=[];
     a.set(s*rnd(.0,.03),cos(ph),sin(ph)).normalize();b.set(s*sin(az),-.15,cos(az)).normalize();
     for(let j=0;j<=7;j++){const t=j/7;d.copy(a).lerp(b,t).normalize();const h=shape(d),o=off+.05*sin(t*PI*.8);raw.push(new T.Vector3(h[0]*o,h[1]*o,h[2]*o))}
     const e=raw[7].clone(),end=side?rnd(-1.62,-1.4):rnd(-3.3,-2.7),zt=side?e.z*1.1:front?rnd(.98,1.16):-rnd(1.0,1.2),xt=side?e.x*1.16:front?s*lerp(.66,1.06,(az-A0)/.5):e.x*1.22+rnd(-.08,.08);
     for(let j=1;j<=6;j++){const t=j/6,q=smooth(-.25,side?1:.8,t)-.13*(1-t);raw.push(new T.Vector3(lerp(e.x,xt,q)+.025*sin(t*5+n),lerp(e.y,end,t),lerp(e.z,zt,q)-(front?.1:side?0:-.05)*smooth(.6,1,t)))}
-    const S=26,Q=6,P=[],I=[],pts=new T.CatmullRomCurve3(raw).getPoints(S);
+    const S=10,P=[],I=[],pts=new T.CatmullRomCurve3(raw).getPoints(S);
     for(let j=0;j<=S;j++){const t=j/S,c=pts[j],tan=pts[min(S,j+1)].clone().sub(pts[max(0,j-1)]).normalize(),nor=new T.Vector3(c.x*lerp(1,.6,t),max(0,c.y)+.001,c.z).normalize(),bi=tan.clone().cross(nor).normalize(),nn=bi.clone().cross(tan),ww=w*(t<.1?lerp(.75,1,t/.1):t>.8?lerp(1,.12,(t-.8)/.2):1);
-      for(let i=0;i<Q;i++){const q=i/Q*2*PI;P.push(...c.clone().addScaledVector(bi,cos(q)*ww).addScaledVector(nn,sin(q)*ww*.34).toArray())}}
-    for(let j=0;j<S;j++)for(let i=0;i<Q;i++){const A=j*Q+i,B=j*Q+(i+1)%Q,C=A+Q,D=B+Q;I.push(A,B,D,A,D,C)}
+      for(const [q,r] of STR)P.push(...c.clone().addScaledVector(bi,q*ww).addScaledVector(nn,r*ww*.34).toArray())}
+    for(let j=0;j<S;j++)for(let i=0;i<2;i++){const A=j*3+i,B=A+1,C=A+3,D=B+3;I.push(A,B,D,A,D,C)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();list.push([g,null,cs[(n>>1)%4]])}
   mesh(merge(list),new T.MeshStandardMaterial({vertexColors:true,roughness:.52,side:T.DoubleSide}),0,0,0,H);return H}
 // чорні шльопанці з білими шкарпетками
 function slide(f){f.clear();const blk=mat(0x1d1d20,{roughness:.8});
-  mesh(loft([[0,.001,.001,.035],[0,.056,.145,.035],[.012,.062,.154,.036],[.036,.061,.152,.036],[.042,.052,.142,.035],[.043,.001,.001,.035]],{seg:32,rows:20}),blk,0,0,0,f);
+  mesh(loft([[0,.001,.001,.035],[0,.056,.145,.035],[.012,.062,.154,.036],[.036,.061,.152,.036],[.042,.052,.142,.035],[.043,.001,.001,.035]],{seg:28,rows:14}),blk,0,0,0,f);
   const so=mesh(new T.SphereGeometry(1,24,18),mat(0xf1eeee,{roughness:.95}),0,.066,.045,f);so.scale.set(.044,.036,.125);const an=mesh(new T.SphereGeometry(1,20,16),so.material,0,.085,-.03,f);an.scale.set(.042,.06,.05);
   const st=mesh(new T.CylinderGeometry(.06,.063,.095,28,1,true,-PI/2,PI),mat(0x1d1d20,{roughness:.75,side:T.DoubleSide}),0,.035,.065,f);st.rotation.x=-PI/2;st.scale.set(1,1,1.25)}
 addChar({

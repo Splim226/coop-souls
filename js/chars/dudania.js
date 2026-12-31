@@ -10,25 +10,25 @@ function shape(d){const f=max(0,d.z),q=smooth(1,.42,hypot(d.x/.47,(d.y+.2)/.4))*
 const C=h=>new T.Color(h),cD=C(0x3a3c42),cG=C(0x6b6a69),cT=C(0x8f7f69),cW=C(0xe0d8c8);
 function tint(p,o){const [x,y,z]=p,c=cG.clone();c.lerp(cD,smooth(.25,.8,y)*.75);c.lerp(cD,.7*exp(-(((abs(x)-.5)/.13)**2)-(((y-.12)/.2)**2)));c.lerp(cT,.5*smooth(.2,.0,abs(x))*smooth(.6,1.2,z));
   c.lerp(cW,smooth(.02,-.35,y+.12*smooth(.9,1.6,z))*smooth(-.35,.35,z)*.95);c.lerp(cW,.75*exp(-(((abs(x)-.24)/.1)**2)-(((y-.36)/.07)**2)));c.multiplyScalar(o);return c}
-function wolf(){const H=new T.Group(),g=new T.SphereGeometry(1,120,90),p=g.attributes.position,co=[],d=new T.Vector3();
+function wolf(){const H=new T.Group(),g=new T.SphereGeometry(1,60,46),p=g.attributes.position,co=[],d=new T.Vector3();
   for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const q=shape(d);p.setXYZ(i,...q);const c=tint(q,rnd(.86,1.1));co.push(c.r,c.g,c.b)}g.setAttribute('color',new T.Float32BufferAttribute(co,3));g.computeVertexNormals();
   const fur=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,side:T.DoubleSide});mesh(g,fur,0,0,0,H);
   // шерсть: тонкі пасма, освітлені як поверхня під ними, тому виглядають м'якими
   const coat=()=>{const P=[],N=[],Q=[];return {add(v,dir,n,len,w,c){const y=dir.clone().normalize(),x=y.clone().cross(n).normalize(),a=v.clone().addScaledVector(x,-w),b=v.clone().addScaledVector(x,w),t=v.clone().addScaledVector(y,len),f=b.clone().sub(a).cross(t.clone().sub(a)).dot(n)>0?[a,b,t]:[b,a,t];f.forEach(q=>{P.push(q.x,q.y,q.z);N.push(n.x,n.y,n.z);const k=q===t?1.12:.86;Q.push(c.r*k,c.g*k,c.b*k)})},
     done(p){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(Q,3));mesh(g,fur,0,0,0,p)}}};
   const A=coat(),nr=g.attributes.normal,cnt=p.count;
-  for(let i=0;i<11000;i++){const k=rnd(0,cnt)|0,v=new T.Vector3().fromBufferAttribute(p,k),n=new T.Vector3().fromBufferAttribute(nr,k);if(v.z>1.42||hypot(abs(v.x)-.285,v.y-.15)<.13&&v.z>.4)continue;
-    const fr=smooth(.35,1,v.z),dir=new T.Vector3(v.x*.7,-.25-.6*smooth(.1,-.5,v.y),-1.05);dir.addScaledVector(n,-dir.dot(n)).normalize().addScaledVector(n,.3-.17*fr);v.x+=rnd(-.02,.02);v.y+=rnd(-.02,.02);A.add(v.addScaledVector(n,-.012),dir,n,lerp(rnd(.13,.24),rnd(.05,.09),fr),lerp(.02,.011,fr),tint([v.x,v.y,v.z],rnd(.78,1.14)))}
+  for(let i=0;i<5200;i++){const k=rnd(0,cnt)|0,v=new T.Vector3().fromBufferAttribute(p,k),n=new T.Vector3().fromBufferAttribute(nr,k);if(v.z>1.42||hypot(abs(v.x)-.285,v.y-.15)<.13&&v.z>.4)continue;
+    const fr=smooth(.35,1,v.z),dir=new T.Vector3(v.x*.7,-.25-.6*smooth(.1,-.5,v.y),-1.05);dir.addScaledVector(n,-dir.dot(n)).normalize().addScaledVector(n,.3-.17*fr);v.x+=rnd(-.02,.02);v.y+=rnd(-.02,.02);A.add(v.addScaledVector(n,-.012),dir,n,lerp(rnd(.13,.24),rnd(.05,.09),fr),lerp(.03,.015,fr),tint([v.x,v.y,v.z],rnd(.78,1.14)))}
   // густий комір, заправлений у броню
   const ruff=a=>.8+.12*cos(a),fc=(a,k)=>{const f=max(0,cos(a));return (f>.5?cW.clone().lerp(cG,.12+k*.35):cG.clone().lerp(k<.5?cD:cT,k*.7))};
   mesh(loft([[-1.25,.84,.84],[-.8,.84,.82],[-.5,.76,.74],[-.2,.62,.6],[.0,.4,.4]],{seg:40,rows:16}),mat(0x77736c,{roughness:1}),0,0,-.04,H);
-  for(let i=0;i<5200;i++){const a=rnd(-PI,PI),y=rnd(-.82,-.1),r=lerp(.66,.86,smooth(-.1,-.8,y)),n=new T.Vector3(sin(a),.12,cos(a)).normalize();A.add(new T.Vector3(sin(a)*r,y,cos(a)*r*.98-.04),new T.Vector3(sin(a)*.42,-1,cos(a)*.42),n,rnd(.2,.34),rnd(.022,.04),fc(a,rnd()).multiplyScalar(rnd(.82,1.1)))}
+  for(let i=0;i<2600;i++){const a=rnd(-PI,PI),y=rnd(-.82,-.1),r=lerp(.66,.86,smooth(-.1,-.8,y)),n=new T.Vector3(sin(a),.12,cos(a)).normalize();A.add(new T.Vector3(sin(a)*r,y,cos(a)*r*.98-.04),new T.Vector3(sin(a)*.42,-1,cos(a)*.42),n,rnd(.2,.34),rnd(.032,.055),fc(a,rnd()).multiplyScalar(rnd(.82,1.1)))}
   A.done(H);
   // точка на поверхні голови
   H.updateMatrixWorld(true);const skin=H.children[0],rc=new T.Raycaster(),hit=(o,d)=>{rc.set(new T.Vector3(...o),new T.Vector3(...d));return rc.intersectObject(skin,false)[0]?.point};
   // вуха
   for(const s of [-1,1]){const e=new T.Group();e.position.set(s*.46,.6,-.1);e.rotation.set(-.12,-s*.35,-s*.2);H.add(e);const o=mesh(new T.ConeGeometry(.27,.68,20),mat(0x47484d,{roughness:.95}),0,.26,0,e);o.scale.z=.5;const n=mesh(new T.ConeGeometry(.17,.5,18),mat(0xb39a86,{roughness:.95}),0,.22,.075,e);n.scale.z=.42;
-    const E=coat(),fz=new T.Vector3(0,.2,1).normalize();for(let i=0;i<420;i++){const k=rnd(),q=rnd(-1,1),sd=i%3,z=sd?-1:1,w=.26*(1-k);E.add(new T.Vector3(q*w,k*.6-.08,z*.13*(1-k)*Math.sqrt(1-q*q*.95)+(sd?0:.01)),new T.Vector3(-q*.3+(sd?0:-q*.5),1,0),sd?new T.Vector3(q,.2,-1).normalize():fz,rnd(.09,.17),.018,(sd?cG.clone().lerp(cD,rnd(.2,1)):abs(q)>.6?cD.clone():cW.clone().lerp(cT,rnd(.1,.8))).multiplyScalar(rnd(.8,1.1)))}E.done(e);
+    const E=coat(),fz=new T.Vector3(0,.2,1).normalize();for(let i=0;i<260;i++){const k=rnd(),q=rnd(-1,1),sd=i%3,z=sd?-1:1,w=.26*(1-k);E.add(new T.Vector3(q*w,k*.6-.08,z*.13*(1-k)*Math.sqrt(1-q*q*.95)+(sd?0:.01)),new T.Vector3(-q*.3+(sd?0:-q*.5),1,0),sd?new T.Vector3(q,.2,-1).normalize():fz,rnd(.09,.17),.024,(sd?cG.clone().lerp(cD,rnd(.2,1)):abs(q)>.6?cD.clone():cW.clone().lerp(cT,rnd(.1,.8))).multiplyScalar(rnd(.8,1.1)))}E.done(e);
     // очі
     const y=new T.Group();y.position.copy(hit([s*.285,.15,4],[0,0,-1])).z-=.012;y.rotation.set(-.12,s*.42,s*.2);H.add(y);const rm=mesh(new T.SphereGeometry(1,24,16),mat(0x17140f,{roughness:.5}),0,0,0,y);rm.scale.set(.118,.07,.05);const ey=mesh(new T.SphereGeometry(1,24,16),mat(0xe09a1c,{roughness:.12,emissive:0x5a3000,emissiveIntensity:.6}),0,.0,.026,y);ey.scale.set(.085,.062,.05);const pu=mesh(new T.SphereGeometry(1,16,12),mat(0x060505,{roughness:.1}),0,0,.062,y);pu.scale.set(.03,.034,.018);const gl=mesh(new T.SphereGeometry(.011,8,8),new T.MeshBasicMaterial({color:0xffffff}),-.022,.022,.078,y);
     const br=mesh(new T.SphereGeometry(1,20,12),mat(0x55534f,{roughness:.95}),0,.074,.03,y);br.scale.set(.125,.022,.05);br.rotation.z=s*.12;

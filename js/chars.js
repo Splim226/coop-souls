@@ -24,11 +24,11 @@ const CHARS=[],addChar=c=>CHARS.push(c),charById=id=>CHARS.find(c=>c.id===id)||C
 
 // тіла з уже зіграних матчів використовуються повторно, щоб не будувати їх знову
 const bodyPool={};
-function getBody(ch){let b=bodyPool[ch.id]?.pop();if(!b){b=ch.body();b.root.scale.setScalar(ch.scale);b.chId=ch.id;lodify(b)}b.lv=0;ghost(b,false);b.root.visible=true;castBody(b,true);scene.add(b.root);return b}
+function getBody(ch){let b=bodyPool[ch.id]?.pop();if(!b){loftQ=.6;b=ch.body();loftQ=1;b.root.scale.setScalar(ch.scale);b.chId=ch.id;squash(b);lodify(b)}b.lv=0;ghost(b,false);b.root.visible=true;castBody(b,true);scene.add(b.root);return b}
 function freeBody(b){scene.remove(b.root);(bodyPool[b.chId]??=[]).push(b)}
 // у грі власне тіло невидиме, але його тінь лишається
 const GHOST=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});
-function ghost(b,on){if(b.ghosted===on)return;b.ghosted=on;b.root.traverse(o=>{if(o.isMesh){o.userData.mat??=o.material;o.material=on?GHOST:o.userData.mat}})}
+function ghost(b,on){if(b.ghosted===on)return;b.ghosted=on;b.sq?.forEach((o,i)=>{o.visible=!on||!i});b.root.traverse(o=>{if(o.isMesh&&!o.isSquash&&o.layers.mask){o.userData.mat??=o.material;o.material=on?GHOST:o.userData.mat}})}
 
 /* --- предмети, які кидають --- */
 const toastTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#f3e3c4';g.fillRect(0,0,w,h);const q=g.createRadialGradient(140,120,10,128,128,120);q.addColorStop(0,'#c98d47');q.addColorStop(.55,'#dfb273cc');q.addColorStop(1,'#f3e3c400');g.fillStyle=q;g.fillRect(0,0,w,h);g.strokeStyle='#a9692d55';g.lineWidth=7;for(let i=0;i<6;i++){g.beginPath();g.moveTo(50,60+i*26);g.lineTo(205,48+i*26);g.stroke()}grain(g,w,h,2600,.05)});
@@ -57,7 +57,7 @@ function artItem(name,H,dx,dep){const A=ARTS[name],W=H*A.asp,G=new T.Group();
   return G}
 const spongeTex=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#e02a26';g.fillRect(0,0,w,h);for(let i=0;i<170;i++){g.fillStyle=['#a51613','#b81b18','#f04a42'][i%3];g.beginPath();g.ellipse(rnd(0,w),rnd(0,h),rnd(1.5,5),rnd(1.5,4),0,0,7);g.fill()}});spongeTex.wrapS=spongeTex.wrapT=T.RepeatWrapping;spongeTex.repeat.set(14,14);
 // булочка: спіраль із корицею, глазур і патьоки — усе кольором вершин
-const rollGeo=(()=>{const A=54,N=22,P=[],C=[],I=[],c=new T.Color(),dough=new T.Color(0xd9923f),cin=new T.Color(0x6e3418),ice=new T.Color(0xfff3dc);
+const rollGeo=(()=>{const A=40,N=16,P=[],C=[],I=[],c=new T.Color(),dough=new T.Color(0xd9923f),cin=new T.Color(0x6e3418),ice=new T.Color(0xfff3dc);
   for(let j=0;j<=N;j++)for(let i=0;i<=A;i++){const a=i/A*2*PI,t=j/N,top=min(1,t/.62),q=clamp((t-.62)/.38),R=.043,r=top*R*(1+.09*sin(q*PI))*(1+.02*sin(a*5));
     const sp=.5+.5*cos(2*PI*(top*3.1)-a),edge=smooth(.86,1,top),y=.03+.012*(1-top*top)+.0035*sp*(1-edge)-.006*edge*edge-q*.033;P.push(sin(a)*r,y,cos(a)*r);
     const drip=.32+.26*sin(a*3+1)+.2*sin(a*7);c.copy(ice).lerp(cin,(1-q)*(1-edge)*smooth(.34,.06,sp)*.92);if(q>0)c.lerp(dough,smooth(drip-.1,drip+.06,q));C.push(c.r,c.g,c.b)}

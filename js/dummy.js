@@ -17,11 +17,11 @@ const makeDummy=(()=>{
     leg:[[.03,.001,.001],[.01,.08,.09],[-.08,.095,.105],[-.24,.08,.088],[-.42,.06,.064],[-.58,.064,.07,-.008],[-.75,.05,.055],[-.83,.043,.048],[-.86,.04,.045],[-.865,.03,.04]],
     shX:.205,shY:.468,legX:.09,armOut:.16,shoe:0x3b3f46,sole:0x2c2f35});
   // гладка голова без обличчя з мітками, як у манекена для краш-тестів
-  d.neck.children[0].visible=false;const head=mesh(new T.SphereGeometry(1,26,18),skin,0,.13,.02,d.neck);head.scale.set(.108,.142,.125);
-  const put=(r,x,y,z,p,ry=0)=>{const m=mesh(new T.CircleGeometry(r,28),new T.MeshStandardMaterial({map:mark,transparent:true,roughness:.6}),x,y,z,p);m.rotation.y=ry;m.castShadow=false};
+  d.neck.remove(d.neck.children[0]);const head=mesh(new T.SphereGeometry(1,26,18),skin,0,.13,.02,d.neck);head.scale.set(.108,.142,.125);
+  const put=(r,x,y,z,p,ry=0)=>{const m=mesh(new T.CircleGeometry(r,28),new T.MeshStandardMaterial({map:mark,alphaTest:.5,roughness:.6}),x,y,z,p);m.rotation.y=ry;m.castShadow=false};
   put(.042,0,.15,.147,d.neck);put(.045,-.11,.14,.02,d.neck,-PI/2);put(.045,.11,.14,.02,d.neck,PI/2);put(.06,0,.36,.152,d.spine);
-  loftQ=1;for(const g of [d.J.aL.h,d.J.aR.h,d.J.lL.f,d.J.lR.f])bake(g);compact(d.root);const L=[];d.root.traverse(o=>{if(o.isMesh)L.push(o)});if(tpl)L.forEach((o,i)=>{o.geometry=tpl[i].geometry;o.material=tpl[i].material});else tpl=L; // усі манекени мають спільні геометрію й матеріали
-  lodify(d);scene.add(d.root);return d}})();
+  loftQ=1;for(const g of [d.J.aL.h,d.J.aR.h,d.J.lL.f,d.J.lR.f])bake(g);compact(d.root);tpl=squash(d,tpl); // усі манекени мають спільні геометрію й матеріали
+  scene.add(d.root);return d}})();
 // зірочки під час оглушення та кільце, коли діє «Фристайл»
 const makeStars=(()=>{const stars=new T.Group();const s=new T.Shape();for(let i=0;i<10;i++){const r=i%2?.045:.1,a=i/10*2*PI;s[i?'lineTo':'moveTo'](sin(a)*r,cos(a)*r)}const g=new T.ExtrudeGeometry(s,{depth:.03,bevelEnabled:false}),m=mat(0xffd23a,{emissive:0xffa000,emissiveIntensity:.7});for(let i=0;i<5;i++){const a=i/5*2*PI;mesh(g,m,sin(a)*.36,0,cos(a)*.36,stars)}return ()=>{const c=stars.clone();scene.add(c);return c}})();
 const makeDebuff=()=>{const debuff=new T.Mesh(new T.RingGeometry(.62,.78,48),new T.MeshBasicMaterial({color:0x7f9cf0,transparent:true,opacity:.85,side:T.DoubleSide,depthWrite:false}));debuff.rotation.x=-PI/2;scene.add(debuff);return debuff};

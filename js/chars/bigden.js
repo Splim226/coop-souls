@@ -37,15 +37,15 @@ const K={skin:0xe2ad92,w:.8,shape,build(){const H=paintedHead(shape,paint),sk=ma
   const t=H.tongue=mesh(new T.SphereGeometry(1,16,12),mat(0xd9606a,{roughness:.35}),0,-.6,.98,H);t.scale.set(.1,.035,.2);t.rotation.x=.5;t.visible=false;return H}};
 function hat(){const H=new T.Group(),m=mat(0x47464c,{roughness:.96}),b=mat(0x1d1d21,{roughness:.6});
   mesh(loft([[.4,.93,1.02],[.62,.95,1.04],[.85,.93,1.02],[1.05,.83,.92],[1.2,.6,.68],[1.27,.3,.35],[1.285,.001,.001]],{seg:48,rows:40}),m,0,0,0,H);
-  const g=new T.RingGeometry(.78,1.42,72,8),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),r=hypot(x,y),a=atan2(x,y),q=clamp((r-.9)/.52);p.setXYZ(i,x*.98,.42+.17*q*q*(.55+.45*sin(a)**2)-.02*q,y*1.04)}g.computeVertexNormals();const br=mesh(g,mat(0x47464c,{roughness:.96,side:T.DoubleSide}),0,0,0,H);br.castShadow=true;
-  const e=[];for(let i=0;i<=72;i++){const a=i/72*2*PI;e.push(new T.Vector3(sin(a)*1.42*.98,.42+.17*(.55+.45*sin(a)**2)-.02,cos(a)*1.42*1.04))}mesh(new T.TubeGeometry(new T.CatmullRomCurve3(e,true),96,.022,6,true),b,0,0,0,H);
+  const g=new T.RingGeometry(.78,1.42,40,4),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),r=hypot(x,y),a=atan2(x,y),q=clamp((r-.9)/.52);p.setXYZ(i,x*.98,.42+.17*q*q*(.55+.45*sin(a)**2)-.02*q,y*1.04)}g.computeVertexNormals();const br=mesh(g,mat(0x47464c,{roughness:.96,side:T.DoubleSide}),0,0,0,H);br.castShadow=true;
+  const e=[];for(let i=0;i<=72;i++){const a=i/72*2*PI;e.push(new T.Vector3(sin(a)*1.42*.98,.42+.17*(.55+.45*sin(a)**2)-.02,cos(a)*1.42*1.04))}mesh(new T.TubeGeometry(new T.CatmullRomCurve3(e,true),48,.022,4,true),b,0,0,0,H);
   mesh(loft([[.43,.945,1.035],[.6,.965,1.055]],{seg:48,rows:4}),b,0,0,0,H);H.rotation.x=-.1;H.position.y=.06;return H}
 // чорні пасма, що звисають з-під капелюха: косичка, донизу — кучері
 function locks(){const H=new T.Group();H.L=[];
   for(const s of [-1,1]){const G=new T.Group(),top=new T.Vector3(s*.95,.42,.12),c=new T.CatmullRomCurve3([[0,0,0],[.05,-.65,.08],[.09,-1.2,.3],[.07,-1.68,.72],[.04,-2.15,1.14]].map(q=>new T.Vector3(s*q[0],q[1],q[2]))),L=[],X=new T.Vector3(1,0,0),Z=new T.Vector3(0,.3,1).normalize();
-    const tube=(t0,t1,n,r,col,off)=>{const P=[];for(let i=0;i<=n;i++){const t=lerp(t0,t1,i/n),[a,q]=off(t,i/n);P.push(c.getPoint(t).addScaledVector(X,sin(a)*q).addScaledVector(Z,cos(a)*q))}L.push([new T.TubeGeometry(new T.CatmullRomCurve3(P),n,r,5),null,col])};
-    for(let k=0;k<3;k++)tube(0,.8,70,.047,[0x17130f,0x211a15,0x120f0c][k],t=>[t*32+k*2.094,.04]);
-    for(let i=0;i<46;i++){const t0=rnd(.52,.84),a=rnd(0,7),w=rnd(5,11),R=rnd(.06,.2);tube(t0,min(1,t0+rnd(.12,.26)),16,rnd(.012,.024),[0x17130f,0x241c16,0x0f0c0a][i%3],(t,q)=>[a+q*w,R*smooth(0,.45,q)+.03])}
+    const tube=(t0,t1,n,r,col,off)=>{const P=[];for(let i=0;i<=n;i++){const t=lerp(t0,t1,i/n),[a,q]=off(t,i/n);P.push(c.getPoint(t).addScaledVector(X,sin(a)*q).addScaledVector(Z,cos(a)*q))}L.push([new T.TubeGeometry(new T.CatmullRomCurve3(P),n,r,3),null,col])};
+    for(let k=0;k<3;k++)tube(0,.8,44,.047,[0x17130f,0x211a15,0x120f0c][k],t=>[t*32+k*2.094,.04]);
+    for(let i=0;i<46;i++){const t0=rnd(.52,.84),a=rnd(0,7),w=rnd(5,11),R=rnd(.06,.2);tube(t0,min(1,t0+rnd(.12,.26)),8,rnd(.012,.024),[0x17130f,0x241c16,0x0f0c0a][i%3],(t,q)=>[a+q*w,R*smooth(0,.45,q)+.03])}
     mesh(merge(L),new T.MeshStandardMaterial({vertexColors:true,roughness:.55}),0,0,0,G);G.position.copy(top);H.add(G);H.L.push(G)}
   return H}
 /* --- одяг --- */

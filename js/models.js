@@ -19,9 +19,12 @@ function headPoint(d,k){ // d — напрям на одиничній сфер�
   return [x,y,z,G,G2,f]}
 function makeHead(k){
   if(k.build)return k.build();
-  const g=new T.SphereGeometry(1,112,112),p=g.attributes.position,col=[],d=new T.Vector3(),c=new T.Color(),
+  const HS=56,CS=112,g=new T.SphereGeometry(1,HS,HS),p=g.attributes.position,uv=g.attributes.uv,im=new ImageData(CS+1,CS+1),d=new T.Vector3(),c=new T.Color(),
     skin=new T.Color(k.skin),lip=new T.Color(k.lip),red=new T.Color(0xd8735c),stub=new T.Color(0x8d7264),dark=new T.Color(0x6b2f2a);
-  for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const [x,y,z,G,G2,f]=headPoint(d,k);p.setXYZ(i,x,y,z);
+  // сітка густіша спереду, біля носа й губ, і рідша на потилиці
+  const wr=(s,o)=>s-.5*(sin(2*PI*(s-o))+sin(2*PI*o))/(2*PI);
+  for(let i=0;i<p.count;i++){const u=wr((i%(HS+1))/HS,.2),v=wr((i/(HS+1)|0)/HS,.585),a=u*2*PI,t=v*PI;d.set(-cos(a)*sin(t),cos(t),sin(a)*sin(t));const [x,y,z]=headPoint(d,k);p.setXYZ(i,x,y,z);uv.setXY(i,(u*CS+.5)/(CS+1),((1-v)*CS+.5)/(CS+1))}
+  for(let j=0,o=0;j<=CS;j++)for(let i=0;i<=CS;i++){const a=i/CS*2*PI,t=j/CS*PI;d.set(-cos(a)*sin(t),cos(t),sin(a)*sin(t));const [x,y,z,G,G2,f]=headPoint(d,k);
     c.copy(skin).lerp(red,f*(k.blush??1)*(.26*G2(.46,-.2,.24,.2)+.25*G(0,-.13,.12,.1))+.12*(abs(d.x)>.93?1:0));
     c.lerp(stub,k.stubble*f*clamp(G(0,-.68,.5,.2)+.7*G(0,-.29,.24,.045)+.5*G2(.5,-.55,.2,.25)));
     c.lerp(red,f*.18*G2(.29,.05,.16,.06));
@@ -29,11 +32,11 @@ function makeHead(k){
     c.lerp(lip,clamp(m*1.6)*clamp((abs(x)<w?(smooth(-.45,-.44,y)*(1-smooth(-.375,-.35,y)))+((1-smooth(-.44,-.43,y))*smooth(-.55,-.52,y)):0)));
     c.lerp(dark,f*.85*clamp(1.4*exp(-(((y+.432)/.013)**2))*smooth(.22*lw,.14*lw,abs(x))||0)*(abs(x)<.22*lw?1:0));
     c.lerp(dark,f*.6*G2(.075,-.225,.032,.02));
-    col.push(c.r,c.g,c.b)}
-  g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();
+    const h=c.getHex();im.data[o++]=h>>16;im.data[o++]=h>>8&255;im.data[o++]=h&255;im.data[o++]=255}
+  g.computeVertexNormals();
   // шов сфери
-  const n=g.attributes.normal;for(let j=0;j<=112;j++){const a=j*113,b=a+112,v=new T.Vector3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)}
-  const H=new T.Group(),sm=new T.MeshStandardMaterial({vertexColors:true,roughness:.62});mesh(g,sm,0,0,0,H);
+  const n=g.attributes.normal;for(let j=0;j<=HS;j++){const a=j*(HS+1),b=a+HS,v=new T.Vector3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)}
+  const H=new T.Group(),sm=new T.MeshStandardMaterial({map:canvasTex(CS+1,CS+1,c=>c.putImageData(im,0,0)),roughness:.62});mesh(g,sm,0,0,0,H);
   const eyeT=canvasTex(256,128,(c)=>{c.fillStyle='#f3ebe4';c.fillRect(0,0,256,128);const g=c.createRadialGradient(64,64,3,64,64,19);g.addColorStop(0,'#120b08');g.addColorStop(.42,'#120b08');g.addColorStop(.48,k.eye);g.addColorStop(.85,k.eye);g.addColorStop(1,'#20130d');c.fillStyle=g;c.beginPath();c.ellipse(64,64,13,19*.72,0,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(68,58,2.4,0,7);c.fill()});
   const lid=mat(k.skin,{roughness:.65}),ink=mat(k.hair,{roughness:.7});
   for(const s of [-1,1]){const e=new T.Group();e.position.set(s*.29,.115,.635);e.rotation.y=s*.14;H.add(e);
@@ -43,8 +46,8 @@ function makeHead(k){
     const la=mesh(new T.TorusGeometry(.149,.0095,6,24,PI),ink,0,0,0,e);la.scale.x=1.14;la.rotation.x=PI/2+k.lid;la.castShadow=false;
     const pts=(k.brows||[[.08,.285],[.2,.335],[.34,.345],[.50,.265]]).map(([x,y])=>new T.Vector3(s*x,y+(k.angry?(x-.3)*.35:0),0));
     const dd=new T.Vector3();for(const q of pts){let zz=.5;for(let i=0;i<8;i++){dd.set(q.x/k.w,q.y,zz).normalize();const h=headPoint(dd,k);zz*=1+ (hypot(q.x,q.y)/max(.05,hypot(h[0],h[1]))-1)*-1*.6;zz=clamp(zz,.2,3)}const h=headPoint(dd,k);q.z=h[2]+.012}
-    const tg=new T.TubeGeometry(new T.CatmullRomCurve3(pts),18,k.browW||.033,7),tp=tg.attributes.position;
-    for(let i=0;i<tp.count;i++){const j=(i/8|0)/18,cv=new T.CatmullRomCurve3(pts).getPoint(j),w=.45+.75*sin(PI*clamp(j*.8+.2));tp.setXYZ(i,lerp(cv.x,tp.getX(i),w),lerp(cv.y,tp.getY(i),w*1.15),lerp(cv.z,tp.getZ(i),w*.7))}tg.computeVertexNormals();mesh(tg,ink,0,0,0,H).castShadow=false;
+    const tg=new T.TubeGeometry(new T.CatmullRomCurve3(pts),9,k.browW||.033,4),tp=tg.attributes.position;
+    for(let i=0;i<tp.count;i++){const j=(i/5|0)/9,cv=new T.CatmullRomCurve3(pts).getPoint(j),w=.45+.75*sin(PI*clamp(j*.8+.2));tp.setXYZ(i,lerp(cv.x,tp.getX(i),w),lerp(cv.y,tp.getY(i),w*1.15),lerp(cv.z,tp.getZ(i),w*.7))}tg.computeVertexNormals();mesh(tg,ink,0,0,0,H).castShadow=false;
     const ear=merge([[new T.TorusGeometry(.13,.042,8,20),M4([0,0,0],[0,0,0],[.72,1.12,1]),k.skin],[new T.SphereGeometry(.12,12,10),M4([0,0,-.02],[0,0,0],[.7,1.1,.35]),0xc98a70],[new T.SphereGeometry(.05,8,8),M4([-.03*s,-.14,0]),k.skin]]);
     const eo=mesh(ear,new T.MeshStandardMaterial({vertexColors:true,roughness:.65}),s*(k.w+.035),-.03,-.02,H);eo.rotation.y=s*1.15}
   return H}
@@ -54,12 +57,13 @@ function faceKit(g){return {X:FX,Y:FY,
   blob(x,y,rx,ry,c,a){g.save();g.translate(FX(x),FY(y));g.scale(rx*FPX,ry*FPX);const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,c+a);q.addColorStop(1,c+'00');g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()},
   path(P,close){g.beginPath();g.moveTo(FX(P[0][0]),FY(P[0][1]));for(const q of P.slice(1))q.length==6?g.bezierCurveTo(FX(q[0]),FY(q[1]),FX(q[2]),FY(q[3]),FX(q[4]),FY(q[5])):q.length==4?g.quadraticCurveTo(FX(q[0]),FY(q[1]),FX(q[2]),FY(q[3])):g.lineTo(FX(q[0]),FY(q[1]));if(close)g.closePath()}}}
 function paintedHead(shape,paint){
-  const N=150,g=new T.SphereGeometry(1,N,N),p=g.attributes.position,uv=g.attributes.uv,d=new T.Vector3();
+  const N=52,g=new T.SphereGeometry(1,N,N),p=g.attributes.position,uv=g.attributes.uv,d=new T.Vector3();
   for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const [x,y,z]=shape(d);p.setXYZ(i,x,y,z);const u=d.z<0?(Math.sign(x)||1)*max(.76,abs(x)):x;uv.setXY(i,FX(u)/1024,1-FY(y)/1024)}
   g.computeVertexNormals();const n=g.attributes.normal;for(let j=0;j<=N;j++){const a=j*(N+1),b=a+N,v=new T.Vector3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)}
   const H=new T.Group();mesh(g,new T.MeshStandardMaterial({map:canvasTex(1024,1024,paint),roughness:.58}),0,0,0,H);return H}
 const hairLine=a=>{const f=(cos(a)+1)/2;return f>.75?lerp(.12,.5,(f-.75)/.25):f>.4?lerp(.1,.16,(f-.4)/.35):lerp(-.42,.1,f/.4)}; // a=0 перед
-function hairCap(k,off,m){const g=new T.SphereGeometry(1,72,56),p=g.attributes.position,d=new T.Vector3();for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const h=headPoint(d,k),ln=hairLine(atan2(d.x,d.z)),s=lerp(.9,off,smooth(ln-.05,ln+.09,d.y));p.setXYZ(i,h[0]*s,h[1]*s,h[2]*s)}g.computeVertexNormals();return mesh(g,m)}
+function hairCap(k,off,m){const g=new T.SphereGeometry(1,36,28),p=g.attributes.position,d=new T.Vector3();for(let i=0;i<p.count;i++){d.fromBufferAttribute(p,i).normalize();const h=headPoint(d,k),ln=hairLine(atan2(d.x,d.z)),s=lerp(.9,off,smooth(ln-.05,ln+.09,d.y));p.setXYZ(i,h[0]*s,h[1]*s,h[2]*s)}g.computeVertexNormals();return mesh(g,m)}
+const STR=[[1,-.1],[0,1],[-1,-.1]]; // переріз пасма: лише два зовнішні боки
 function messyHair(k,o={}){ // o: cap, colors, front/side/back — де закінчуються пасма (від і до), lift — об'єм, curl — кучерявість
   const fr=o.front||[.2,.4],sd=o.side||[.02,.3],bk=o.back||[-.42,.05],lf=o.lift||1,cu=o.curl||0,cs=o.colors||[0x2a1d18,0x211613,0x35261f,0x1a1210];
   const list=[],H=new T.Group();H.add(hairCap(k,1.05,mat(o.cap??0x1b1311,{roughness:.6})));
@@ -68,27 +72,27 @@ function messyHair(k,o={}){ // o: cap, colors, front/side/back — де закі
     const a0=rnd(-PI,PI),front=max(0,cos(a0)),side=abs(sin(a0)),layer=n/N, // чубчик, боки, потилиця
       endY=front>.55?rnd(...fr):cos(a0)>0?rnd(...sd):rnd(...bk),
       startT=lerp(.75,.08,layer)*rnd(.8,1.1),endT=Math.acos(clamp(endY,-1,1)),sw=rnd(-.5,.5)+(front>.5?-.2:0),
-      lift=lerp(.05,.17,layer)*rnd(.6,1.5)*lf,w=rnd(.075,.13),S=9,Q=6,P=[],I=[],pts=[];
+      lift=lerp(.05,.17,layer)*rnd(.6,1.5)*lf,w=rnd(.075,.13),S=6,P=[],I=[],pts=[];
     for(let j=0;j<=S;j++){const t=j/S,th=lerp(startT,endT,t),a=a0+sw*t*t+.09*sin(t*6+n)*t+cu*sin(t*13+n*1.7)*smooth(.15,.6,t),d=new T.Vector3(sin(th)*sin(a),cos(th),sin(th)*cos(a)),h=headPoint(d,k),r=1.03+lift*sin(PI*min(1,.18+t*.78))+(front>.55?.05*t:.045*t*t*(n%3))+cu*.45*cos(t*13+n*1.7)*smooth(.1,.5,t);pts.push(new T.Vector3(h[0]*r,h[1]*r,h[2]*r))}
     for(let j=0;j<=S;j++){const t=j/S,p=pts[j],tan=pts[min(S,j+1)].clone().sub(pts[max(0,j-1)]).normalize(),nor=p.clone().normalize(),b=tan.clone().cross(nor).normalize(),nn=b.clone().cross(tan),ww=w*(t<.3?lerp(.45,1,t/.3):Math.sqrt(max(0,1-((t-.3)/.7)**2.2)))+.002;
-      for(let i=0;i<Q;i++){const q=i/Q*2*PI;P.push(...p.clone().addScaledVector(b,cos(q)*ww).addScaledVector(nn,sin(q)*ww*.42).toArray())}}
-    for(let j=0;j<S;j++)for(let i=0;i<Q;i++){const a=j*Q+i,b=j*Q+(i+1)%Q,c=a+Q,d=b+Q;I.push(a,b,d,a,d,c)}
+      for(const [q,r] of STR)P.push(...p.clone().addScaledVector(b,q*ww).addScaledVector(nn,r*ww*.42).toArray())}
+    for(let j=0;j<S;j++)for(let i=0;i<2;i++){const a=j*3+i,b=a+1,c=a+3,d=b+3;I.push(a,b,d,a,d,c)}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();
     list.push([g,null,cs[n%4]])}
   mesh(merge(list),new T.MeshStandardMaterial({vertexColors:true,roughness:.5,side:T.DoubleSide}),0,0,0,H);return H}
 
 /* ============ ПЕРСОНАЖ ============ */
 function hand(skin,s,grip){
-  const L=[[new T.SphereGeometry(1,16,12),M4([0,-.05,0],[0,0,0],[.026,.058,.048])]];
+  const L=[[new T.SphereGeometry(1,10,8),M4([0,-.05,0],[0,0,0],[.026,.058,.048])]];
   for(let i=0;i<4;i++){const z=.033-i*.022,c=grip?.75:.3,l=[.034,.04,.038,.03][i];
-    L.push([new T.CapsuleGeometry(.0125,l,4,8),M4([-s*.004,-.108,z],[0,0,-s*c*.5])],[new T.CapsuleGeometry(.0115,l*.85,4,8),M4([-s*(.012+.03*c),-.108-l*.95,z],[0,0,-s*c*1.35])])}
-  L.push([new T.CapsuleGeometry(.0145,.036,4,8),M4([-s*.012,-.055,.056],[-.75,0,-s*.3])],[new T.CapsuleGeometry(.0125,.026,4,8),M4([-s*.03,-.09,.076],[-.3,0,-s*.5])]);
+    L.push([new T.CapsuleGeometry(.0125,l,2,6),M4([-s*.004,-.108,z],[0,0,-s*c*.5])],[new T.CapsuleGeometry(.0115,l*.85,2,6),M4([-s*(.012+.03*c),-.108-l*.95,z],[0,0,-s*c*1.35])])}
+  L.push([new T.CapsuleGeometry(.0145,.036,2,6),M4([-s*.012,-.055,.056],[-.75,0,-s*.3])],[new T.CapsuleGeometry(.0125,.026,2,6),M4([-s*.03,-.09,.076],[-.3,0,-s*.5])]);
   return mesh(merge(L),mat(skin,{roughness:.62}))}
 function shoe(main,sole,s){
-  const g=new T.SphereGeometry(1,28,20),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const heel=smooth(.35,-.7,z)||0,h=z<-.0?1.25:1.25-.55*smooth(0,.9,z);p.setXYZ(i,x*.057*(1-.12*(z<0?1:0)),max(-.02,y*.075*h),z*.145+.035)}g.computeVertexNormals();
+  const g=new T.SphereGeometry(1,18,12),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);const heel=smooth(.35,-.7,z)||0,h=z<-.0?1.25:1.25-.55*smooth(0,.9,z);p.setXYZ(i,x*.057*(1-.12*(z<0?1:0)),max(-.02,y*.075*h),z*.145+.035)}g.computeVertexNormals();
   const G=new T.Group();mesh(g,mat(main,{roughness:.6}),0,.045,0,G);
-  const so=loft([[0,.001,.001,.035],[0,.054,.142,.035],[.012,.061,.153,.036],[.026,.06,.151,.036],[.034,.052,.14,.035],[.036,.001,.001,.035]],{seg:32,rows:20});mesh(so,mat(sole,{roughness:.7}),0,0,0,G);
-  const lace=[];for(let i=0;i<4;i++)lace.push([new T.CapsuleGeometry(.0045,.045,3,6),M4([0,.118-i*.011,.045+i*.024],[0,0,PI/2])]);mesh(merge(lace),mat(sole),0,0,0,G);return G}
+  const so=loft([[0,.001,.001,.035],[0,.054,.142,.035],[.012,.061,.153,.036],[.026,.06,.151,.036],[.034,.052,.14,.035],[.036,.001,.001,.035]],{seg:28,rows:14});mesh(so,mat(sole,{roughness:.7}),0,0,0,G);
+  const lace=[];for(let i=0;i<4;i++)lace.push([new T.CapsuleGeometry(.0045,.045,1,4),M4([0,.118-i*.011,.045+i*.024],[0,0,PI/2])]);mesh(merge(lace),mat(sole),0,0,0,G);return G}
 
 function human(o){
   const root=new T.Group(),body=new T.Group(),inner=new T.Group(),HIP=.93;root.add(body);body.position.y=HIP;body.add(inner);
