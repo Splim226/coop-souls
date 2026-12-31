@@ -65,8 +65,8 @@ function buildVillage(){
   const uvOf=(k,f0=0,f1=1,g0=0,g1=1)=>{const [u,v,U,V]=VUV[k],a=lerp(u,U,f0),b=lerp(u,U,f1),c=lerp(v,V,g0),d=lerp(v,V,g1);return [a,c,b,c,b,d,a,d]};
   const pic=(k,P,o={})=>B.add(o.m||M.photo,quad(P,uvOf(k,o.f0,o.f1,o.g0,o.g1),o.n),o.M||I4,o.c??0xffffff,o);
   // коробка з розгорткою в метрах (s — метрів на повтор), без нижньої грані
-  const boxG=(w,h,d,s)=>{const g=new T.BoxGeometry(w,h,d),u=g.attributes.uv,D=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let i=0;i<24;i++){const [a,b]=D[i/4|0];u.setXY(i,u.getX(i)*a/s,u.getY(i)*b/s)}g.setIndex(Array.from(g.index.array).filter((_,i)=>i/6<3||i/6>=4));return g};
-  const box=(m,w,h,d,x,y,z,o={})=>B.add(m,boxG(w,h,d,o.s||4),o.M?o.M.clone().multiply(at(x,y,z,o.ry,o.rx,o.rz)):at(x,y,z,o.ry,o.rx,o.rz),o.c??0xffffff,o);
+  const boxG=(w,h,d,s,u0)=>{const g=new T.BoxGeometry(w,h,d),u=g.attributes.uv,D=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let i=0;i<24;i++){const [a,b]=D[i/4|0];const x=u.getX(i)*a,f=i>>2;u.setXY(i,(u0===undefined||f<2?x:f==5?x-w-u0:x+u0)/s,u.getY(i)*b/s)}g.setIndex(Array.from(g.index.array).filter((_,i)=>i/6<3||i/6>=4));return g};
+  const box=(m,w,h,d,x,y,z,o={})=>B.add(m,boxG(w,h,d,o.s||4,o.u),o.M?o.M.clone().multiply(at(x,y,z,o.ry,o.rx,o.rz)):at(x,y,z,o.ry,o.rx,o.rz),o.c??0xffffff,o);
 
   /* --- рельєф --- вздовж вулиці: відстань від осьової (праворуч — додатна) і номер відрізка */
   const ST=VIL.street,TR=VIL.trail,tan=(L,i)=>{const a=L[max(0,i-1)],b=L[min(L.length-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1]);return [(b[0]-a[0])/l,(b[1]-a[1])/l]},SN=ST.map((_,i)=>tan(ST,i)),
@@ -83,8 +83,11 @@ function buildVillage(){
   // ліворуч — смуги впоперек вулиці, решта — сітка
   {const O=[2.4,0,-3.6,-3.75,-4.05,-5.4,-7,-9,-11,-12.6,-18,-30,-70],g=(i,d)=>{const [x,z]=off(i,d);return V3(x,d>-3.6?-.004:left(d,i)+(d<-13?.12*nz(x,z)-.06:0),z)};
    for(let i=0;i<ST.length-1;i++)for(let k=0;k<O.length-1;k++){const P=[g(i+1,O[k+1]),g(i,O[k+1]),g(i,O[k]),g(i+1,O[k])];const n=V3().subVectors(P[1],P[0]).cross(V3().subVectors(P[3],P[0])).normalize();if(n.y<0)n.negate();const G=quad(P,P.flatMap(p=>[p.x/6,-p.z/6]),n);const a=V3().subVectors(P[1],P[0]).cross(V3().subVectors(P[2],P[0]));if(a.y<0)G.setIndex([0,2,1,0,3,2]);B.add(M.grass,G,I4,rgb(.96-(k>2&&k<8?.08:0)),{cast:false})}
-   const S_=5,H=new Map(),h=(i,j)=>{const k=i*1000+j;if(!H.has(k)){const x=i*S_,z=j*S_,[d,n]=sd(x,z);H.set(k,isL(d-3,n,z)?null:hgt(x,z))}return H.get(k)};
-   for(let i=-17;i<52;i++)for(let j=-38;j<44;j++){const y=[h(i,j+1),h(i+1,j+1),h(i+1,j),h(i,j)];if(y.some(v=>v===null))continue;const x=i*S_,z=j*S_,P=[V3(x,y[0],z+S_),V3(x+S_,y[1],z+S_),V3(x+S_,y[2],z),V3(x,y[3],z)];B.add(M.grass,quad(P,P.flatMap(p=>[p.x/6,-p.z/6])),I4,rgb(1),{cast:false})}
+   // клітинки по 5 м; ті, що впираються в смугу вулиці, ділимо на метрові, щоб між ними й смугою не лишалося дірок
+   const S_=5,H=new Map(),h=(i,j)=>{const k=i*1000+j;if(!H.has(k)){const x=i*S_,z=j*S_,[d,n]=sd(x,z);H.set(k,[isL(d-3,n,z)?0:hgt(x,z),isL(d-3,n,z)])}return H.get(k)},cell=(x,z,s,y)=>{const P=[V3(x,y[0],z+s),V3(x+s,y[1],z+s),V3(x+s,y[2],z),V3(x,y[3],z)];B.add(M.grass,quad(P,P.flatMap(p=>[p.x/6,-p.z/6])),I4,0xffffff,{cast:false})};
+   for(let i=-17;i<52;i++)for(let j=-38;j<44;j++){const c=[h(i,j+1),h(i+1,j+1),h(i+1,j),h(i,j)],y=c.map(v=>v[0]),x=i*S_,z=j*S_;if(!c.some(v=>v[1])){cell(x,z,S_,y);continue}
+     const Y=(a,b)=>lerp(lerp(y[3],y[2],a/5),lerp(y[0],y[1],a/5),b/5),out=(a,b)=>{const [d,n]=sd(x+a,z+b);return !isL(d-2.2,n,z+b)};
+     for(let a=0;a<5;a++)for(let b=0;b<5;b++)if(out(a,b)||out(a+1,b)||out(a,b+1)||out(a+1,b+1))cell(x+a,z+b,1,[Y(a,b+1),Y(a+1,b+1),Y(a+1,b),Y(a,b)])}
    const far=quad([V3(-300,-DROP-.1,420),V3(480,-DROP-.1,420),V3(480,-DROP-.1,40),V3(-300,-DROP-.1,40)],[-50,-70,80,-70,80,-6.67,-50,-6.67]);B.add(M.grass,far,at(0,0,0),0xffffff,{cast:false});
    const far2=quad([V3(-300,-.35,60),V3(480,-.35,60),V3(480,-.35,-380),V3(-300,-.35,-380)],[-50,-10,80,-10,80,63.3,-50,63.3]);B.add(M.grass,far2,I4,0xffffff,{cast:false})}
   // городи
@@ -96,12 +99,14 @@ function buildVillage(){
 
   /* --- будинки --- довга сторона (фасад із вікнами) дивиться на вулицю */
   // k — які «фото»; w — довжина вздовж вулиці, d — глибина, h — стіна, rh — дах; lean — нахил, sag — просілий дах
+  const HD={brick:[8,12],clayA:[6,8.5],clayB:[5.6,7.5],white:[7,10],grey:[6.5,8.5]}; // розміри будинків на «фото»: на краях знімка — прозорий відступ, його обрізаємо
   const house=(k,x,z,w,d,h,rh,roof,o={})=>{const i=o.i??sd(x,z)[1],s=sd(x,z)[0],[tx,tz]=SN[i],ry=(o.ry??Math.atan2(-tz,tx))+(s<0?0:PI),y=o.y??(s<0?-DROP*amp(i):hgt(x,z)-.12),T0=at(x,y,z,ry,0,o.lean||0),W2=w/2,D=d/2,c=o.c??0xffffff,P=(...a)=>a.map(p=>V3(...p));
     // місцеві осі: x — вздовж вулиці, z — до вулиці
-    pic(k+'_f',P([W2,0,-D],[-W2,0,-D],[-W2,h,-D],[W2,h,-D]),{M:T0,c:0xd8d8d8});pic(k+'_f',P([-W2,0,D],[W2,0,D],[W2,h,D],[-W2,h,D]),{M:T0,c});
-    for(const u of [-1,1])pic(k+'_g',P([u*W2,0,u*D],[u*W2,0,-u*D],[u*W2,h+rh,-u*D],[u*W2,h+rh,u*D]),{M:T0,c});
+    const e1=.17/(HD[k][1]+.24),e2=.17/(HD[k][0]+.24),fo={M:T0,f0:e1,f1:1-e1};box(M.conc,w-.08,h-.02,d-.08,0,h/2,0,{M:T0,c:o.c??0xd8d2c2,cast:false});
+    pic(k+'_f',P([W2,0,-D],[-W2,0,-D],[-W2,h,-D],[W2,h,-D]),{...fo,c:0xd8d8d8});pic(k+'_f',P([-W2,0,D],[W2,0,D],[W2,h,D],[-W2,h,D]),{...fo,c});
+    for(const u of [-1,1])pic(k+'_g',P([u*W2,0,u*D],[u*W2,0,-u*D],[u*W2,h+rh,-u*D],[u*W2,h+rh,u*D]),{M:T0,c,f0:e2,f1:1-e2});
     const ov=.55,HW=D+ov,RH=rh*HW/D,Y=h+rh+.06,n=o.sag?5:1,L=w+1.1,dip=t=>-(o.sag||0)*(1-(2*t-1)**2);for(const u of [-1,1])for(let j=0;j<n;j++){const a=j/n,b=(j+1)/n,X=t=>(t-.5)*L,e=[P([X(a),Y-RH+dip(a)*.6,u*HW],[X(b),Y-RH+dip(b)*.6,u*HW],[X(b),Y+dip(b),0],[X(a),Y+dip(a),0])][0];if(u<0)[e[0],e[1],e[2],e[3]]=[e[1],e[0],e[3],e[2]];const l=hypot(HW,RH),uv=u>0?[a*L/4,0,b*L/4,0,b*L/4,l/4,a*L/4,l/4]:[b*L/4,0,a*L/4,0,a*L/4,l/4,b*L/4,l/4];B.add(roof,quad(e,uv),T0,o.rc??0xffffff)}
-    if(o.chim)box(M.tile,.65,1.7,.65,w*.2,h+rh+.3,.6,{M:T0,s:1.4,c:0xc9a08c});if(o.porch)box(M.conc,1.8,.35,1.2,W2+.6,.17,0,{M:T0,c:0xc8c2b2});solidBox(x,z,w+.3,d+.3,max(6.2,h+rh),ry);return T0};
+    if(o.chim){const X=w*.2,Y=h+rh-.5;for(let i=0;i<4;i++)pic('brick_g',P([-.33,0,.33],[.33,0,.33],[.33,1.7,.33],[-.33,1.7,.33]),{M:T0.clone().multiply(at(X,Y,.6,i*PI/2)),f0:.1,f1:.18,g0:.3,g1:.5});box(M.conc,.8,.1,.8,X,Y+1.73,.6,{M:T0,c:0xb8b0a4})};if(o.porch)box(M.conc,1.8,.35,1.2,W2+.6,.17,0,{M:T0,c:0xc8c2b2});solidBox(x,z,w+.3,d+.3,max(6.2,h+rh),ry);return T0};
   // ліворуч
   house('brick',163,150.8,13,9,3.7,2.9,M.slate,{chim:1,y:-DROP+.85});for(const i of [atX(163)])box(M.rub,13.2,1.1,9.2,163,-DROP+.4,150.8,{s:2.6,ry:Math.atan2(-SN[i][1],SN[i][0])});house('white',136,143,9,7,3.4,2.4,M.slate);house('grey',116,130,7,5,3,2,M.tile);house('white',91,112,7,6,3.1,2.2,M.slate,{c:0xe9e4d2});house('grey',79,103,10,7,3.6,2.5,M.slate,{c:0xe4e8ec});house('white',66,93,8,6,3.2,2.3,M.tile);house('grey',55,84.5,11,7,3.6,2.5,M.slate,{chim:1});house('white',43,77.5,10,7,3.5,2.4,M.slate,{c:0xdfe4e6});house('brick',29,74,8,7,3.4,2.4,M.tile,{y:0});house('grey',13,56,7,6,3.2,2.3,M.slate,{y:0});
   // силосна башта, як на знімку згори
@@ -112,23 +117,23 @@ function buildVillage(){
   // перешкоди й номери будинків ставить block(); фронт будинку — у бік вулиці
   const wallS=(a,b,h,t,jump)=>solidBox((a[0]+b[0])/2,(a[1]+b[1])/2,hypot(b[0]-a[0],b[1]-a[1]),t,h,Math.atan2(-(b[1]-a[1]),b[0]-a[0]),jump);
   // відрізок стіни від a до b: y0…y0+h, товщина t
-  const seg=(m,a,b,y0,h,t,o={})=>{const l=hypot(b[0]-a[0],b[1]-a[1]);box(m,l+(o.e||0),h,t,(a[0]+b[0])/2,y0+h/2,(a[1]+b[1])/2,{ry:Math.atan2(-(b[1]-a[1]),b[0]-a[0]),...o})};
+  const seg=(m,a,b,y0,h,t,o={})=>{const l=hypot(b[0]-a[0],b[1]-a[1]);box(m,l+(o.e||0),h,t,(a[0]+b[0])/2,y0+h/2,(a[1]+b[1])/2,{ry:Math.atan2(-(b[1]-a[1]),b[0]-a[0]),...o,u:(o.u||0)-(o.e||0)/2});return l}; // u — скільки метрів стіни вже пройдено: малюнок кладки йде без розривів
   const flat=(k,a,b,y0,h,o={})=>pic(k,[V3(a[0],y0,a[1]),V3(b[0],y0,b[1]),V3(b[0],y0+h,b[1]),V3(a[0],y0+h,a[1])],o);
 
   /* --- паркани вулиці --- */
   // низький кам'яний мур по обидва боки воріт цегляного будинку; знизу він же підпірна стінка
-  for(const [p,r] of [[B0,G0],[G1,B1]]){for(let i=p;i<r;i+=2){const a=off(i,-4),b=off(min(i+2,r),-4);seg(M.rub,a,b,-DROP,DROP+.95,.42,{s:2.6,e:.1,c:rgb(1.5)});seg(M.conc,a,b,.95,.09,.54,{s:2,c:0xcfc8b8,e:.12})}}
+  for(const [p,r] of [[B0,G0],[G1,B1]]){let u=0;for(let i=p;i<r;i+=2){const a=off(i,-4),b=off(min(i+2,r),-4);seg(M.rub,a,b,-DROP,DROP+.95,.42,{s:2.6,e:.1,c:rgb(1.5),u});u+=seg(M.conc,a,b,.95,.09,.54,{s:2,c:0xcfc8b8,e:.12,u})}}
   {const a=off(G0,-4),b=off(G1,-4);for(const p of [a,b]){box(M.rub,.85,DROP+1.55,.85,p[0],(1.55-DROP)/2,p[1],{s:2.2,ry:.3,c:rgb(1.5)});box(M.conc,1.02,.12,1.02,p[0],1.6,p[1],{s:2,ry:.3,c:0xcfc8b8})}flat('gblue',b,a,.02,1.5)}
   // старий порослий тин біля глиняних хат
   const along=(x0,x1,d,f)=>{let l=0;for(let i=atX(x0),e=atX(x1);i<e;i++){const a=off(i,d),b=off(i+1,d),s=hypot(b[0]-a[0],b[1]-a[1]);f(a,b,l,s);l+=s}};
   for(const [x0,x1] of [[152.5,136],[113,84.5]])along(x0,x1,5.65,(a,b,l,s)=>{const u=l/21.4%1,v=min(1,u+s/21.4);flat('tyn',a,b,-.12,2,{f0:u,f1:v,c:l%6<3?0xffffff:0xeeeee4})});
   // дощаті паркани звичайних дворів
-  for(const [x0,x1,c] of [[168,154,1.9],[134.5,114.5,1.65]])along(x0,x1,5.7,(a,b,l,s)=>{seg(M.board,a,b,.05,1.25,.05,{s:1.6,c:rgb(c)});if((l/1.5|0)%2==0)box(M.board,.1,1.4,.1,a[0],.7,a[1],{c:rgb(c)})});
+  for(const [x0,x1,c] of [[168,154,1.9],[134.5,114.5,1.65]])along(x0,x1,5.7,(a,b,l,s)=>{seg(M.board,a,b,.05,1.25,.05,{s:1.6,c:rgb(c),u:l});if((l/1.5|0)%2==0)box(M.board,.1,1.4,.1,a[0],.7,a[1],{c:rgb(c)})});
   // садиба: висока кам'яна кладка, стовпи, червоні ворота
   {const i0=atX(83),i1=atX(58),g0=atX(72.6),mid=off(g0,5.7),g1=(()=>{let k=g0;while(hypot(off(k,5.7)[0]-mid[0],off(k,5.7)[1]-mid[1])<4.1)k++;return k})(),pil=p=>{box(M.mase,.72,2.75,.72,p[0],1.37,p[1],{s:2.4,ry:.55});box(M.conc,.92,.14,.92,p[0],2.8,p[1],{s:2,ry:.55,c:0xd9d2c2})},
-     wl=(a,b)=>{seg(M.mase,a,b,-.1,2.5,.42,{s:3,e:.05});seg(M.conc,a,b,2.4,.1,.58,{s:2,c:0xd9d2c2,e:.06})};
-   for(const [p,r] of [[i0,g0],[g1,i1]])for(let i=p;i<r;i+=2){const a=off(i,5.7),b=off(min(i+2,r),5.7);wl(a,b);if((i-p)%4==0)pil(a)}for(const i of [g0,g1,i1])pil(off(i,5.7));
-   for(const i of [i0,i1]){let a=off(i,5.7);for(const d of [11,16.5,22,27]){const b=off(i,d);wl(a,b);pil(b);a=b}}wl(off(i0,27),off(i1,27));
+     wl=(a,b,u=0)=>{seg(M.mase,a,b,-.1,2.5,.42,{s:3,e:.05,u});return u+seg(M.conc,a,b,2.4,.1,.58,{s:2,c:0xd9d2c2,e:.06,u})};
+   for(const [p,r] of [[i0,g0],[g1,i1]]){let u=0;for(let i=p;i<r;i+=2){const a=off(i,5.7),b=off(min(i+2,r),5.7);u=wl(a,b,u);if((i-p)%4==0)pil(a)}}for(const i of [g0,g1,i1])pil(off(i,5.7));
+   for(const i of [i0,i1]){let a=off(i,5.7),u=0;for(const d of [11,16.5,22,27]){const b=off(i,d);u=wl(a,b,u);pil(b);a=b}}wl(off(i0,27),off(i1,27));
    flat('gred',off(g1,5.7),off(g0,5.7),.03,2.85)}
   // таблички з номерами
   const plate=(n,T0,x,y,z)=>{const o=new T.Mesh(new T.PlaneGeometry(.5,.36),new T.MeshLambertMaterial({map:canvasTex(128,92,g=>{g.fillStyle='#1f4a8c';g.fillRect(0,0,128,92);g.strokeStyle=g.fillStyle='#f4f4ee';g.lineWidth=5;g.strokeRect(6,6,116,80);g.font='700 62px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(n,64,49)})}));o.applyMatrix4(T0.clone().multiply(at(x,y,z)));W.add(o)};
@@ -137,7 +142,10 @@ function buildVillage(){
   /* --- завали на бічних дорогах: далі не пройти --- */
   const log=(x,z,ry,l,r,y=r*.8,rz=0)=>{const g=new T.CylinderGeometry(r*.8,r,l,7,1,true);g.rotateZ(PI/2);const u=g.attributes.uv,[a,b,c,d]=VUV.bark;for(let i=0;i<u.count;i++)u.setXY(i,lerp(a,c,u.getX(i)),lerp(b,d,u.getY(i)));B.add(M.photo,g,at(x,y,z,ry,0,rz),0xe8dccb)};
   const cross=(k,x,y,z,w,h,o={},m=M.leaf,b=small)=>{const a=o.a??q(0,3.14),uv=uvOf(k);for(let i=0;i<(o.n||2);i++){const t=a+i*PI/(o.n||2),c=cos(t)*w/2,s=sin(t)*w/2;b.add(m,quad([V3(x-c,y,z-s),V3(x+c,y,z+s),V3(x+c,y+h,z+s),V3(x-c,y+h,z-s)],uv,V3(0,1,0)),I4,o.c??0xffffff,{cast:!!o.cast})}};
-  const bush=(x,z,k,y=hgt(x,z))=>cross(pick(['bush0','bush1','bush0']),x,y-.12*k,z,2.9*k,1.45*k*q(.9,1.25),{n:3,c:rgb(q(.8,1.05)),cast:false});
+  // кущ біля дороги — купка листяних карток, далі від неї — три «фото» навхрест
+  const bush=(x,z,k,y=hgt(x,z))=>{if(wd(x,z)<4.5){const lf=pick(['leaf0','leaf0','leaf1']),uv=uvOf(lf),t=q(.8,1.05),n=11;for(let i=0;i<n;i++){const a=i*2.4+q(-.3,.3),e=i<6?q(.1,.35):q(.5,1.3),r=1.05*k*cos(e),s=q(.62,.85)*k,D=V3(cos(a)*cos(e),sin(e)+.25,sin(a)*cos(e)).normalize(),X=V3(-sin(a),q(-.25,.25),cos(a)).normalize(),Y=V3().crossVectors(X,V3(cos(a+q(-.5,.5)),q(-.2,.5),sin(a+q(-.5,.5)))).normalize(),C=V3(x+cos(a)*r*.75,y+(.32+sin(e)*.62)*k,z+sin(a)*r*.75),c=(u,v)=>C.clone().addScaledVector(X,u*s).addScaledVector(Y,v*s);small.add(M.leaf,quad([c(-1,-1),c(1,-1),c(1,1),c(-1,1)],uv,D),I4,rgb(t*(i<6?.8:1.02)),{cast:false})}
+      cross('bush0',x,y-.15*k,z,1.9*k,1.15*k,{n:2,c:rgb(t*.62)});return}
+    cross(pick(['bush0','bush1','bush0']),x,y-.12*k,z,2.9*k,1.45*k*q(.9,1.25),{n:3,c:rgb(q(.8,1.05)),cast:false})};
   const stop=(x,z,ry)=>{log(x,z,ry+q(-.12,.12),8.5,.36);log(x+cos(ry)*1.2,z-sin(ry)*1.2,ry+.5,6,.24,.75,.12);for(let i=-3;i<4;i++){bush(x+cos(ry)*i*1.35+q(-.4,.4),z-sin(ry)*i*1.35+q(-.4,.4),q(.8,1.15),0)}};
   {const [tx,tz]=tan(ST,atX(198.5));stop(...ST[atX(198.5)],Math.atan2(tx,tz))}
   for(const L of VIL.side){const i=L.findIndex(p=>hypot(p[0]-21.5,p[1]-39)>8.6),[tx,tz]=tan(L,i);stop(L[i][0],L[i][1],Math.atan2(tx,tz))}
@@ -150,7 +158,7 @@ function buildVillage(){
    const j=TR.findIndex(p=>p[1]<19.6),[sx,sz]=tan(TR,j),[X,Z]=TR[j];for(const u of [-1,1]){const x=X-sz*u*4.35,z=Z+sx*u*4.35,ry=Math.atan2(-sx,-sz)-u*.2,T0=at(x,0,z,ry);box(M.conc,1.75,.3,4.1,0,.12,0,{M:T0,s:2.4});for(const k of [-1.35,0,1.35])box(M.conc,.8,.82,.7,0,.66,k,{M:T0,s:2.4,c:0xdcd6c8});box(M.conc,1.72,.14,3.85,0,1.12,0,{M:T0,s:2.4});solidBox(x,z,1.8,4.1,2.6,ry,false);stat.push(['lion',T0.clone().multiply(at(0,1.19,.12)),1.28])}}
 
   /* --- лісові руїни: вежа й відкритий павільйон --- */
-  {const K=1.15,x=77,Z=-43.9,w=3.4*K,D=8.1*K,H=8.6*K,R=2.6*K;flat('tower_f',[x-w,Z],[x+w,Z],-.06,11.3*K);flat('tower_f',[x+w,Z-D],[x-w,Z-D],-.06,11.3*K,{c:0xcfcfcf});flat('tower_s',[x+w,Z],[x+w,Z-D],0,8.8*K);flat('tower_s',[x-w,Z-D],[x-w,Z],0,8.8*K);
+  {const K=1.15,x=77,Z=-43.9,w=3.4*K,D=8.1*K,H=8.6*K,R=2.6*K;box(M.stone,2*w-.1,H,D-.1,x,H/2,Z-D/2,{cast:false});flat('tower_f',[x-w,Z],[x+w,Z],-.06,11.3*K,{f0:.02,f1:.98});flat('tower_f',[x+w,Z-D],[x-w,Z-D],-.06,11.3*K,{c:0xcfcfcf,f0:.02,f1:.98});flat('tower_s',[x+w,Z],[x+w,Z-D],0,8.8*K,{f0:.02,f1:.98});flat('tower_s',[x-w,Z-D],[x-w,Z],0,8.8*K,{f0:.02,f1:.98});
    for(const u of [-1,1]){const X=x+u*(w+.5),y=H+R*(1-(w+.5)/w)+.08,P=[V3(X,y,Z+.45),V3(X,y,Z-D-.45),V3(x,H+R+.1,Z-D-.45),V3(x,H+R+.1,Z+.45)];if(u<0){[P[0],P[1]]=[P[1],P[0]];[P[2],P[3]]=[P[3],P[2]]}B.add(M.slate,quad(P,[0,0,2.6,0,2.6,1.3,0,1.3]),I4,0xd8d6cc)}
    for(let i=0;i<7;i++)box(M.stone,q(.3,.7),q(.2,.4),q(.3,.6),x+q(-3.6,3.6),.12,Z+q(.3,1.1),{ry:q(0,3),rz:q(-.4,.4)});cross('ivy0',x-2.9,0,Z+.12,2.6,4.2,{n:1,a:0,c:rgb(.75)});cross('ivy1',x+3.1,0,Z+.12,2.4,3.4,{n:1,a:0,c:rgb(.75)});solidBox(x,Z-D/2,w*2+.2,D+.2,12)}
   {const x0=87,x1=127,z1=-43.5,z0=-53.4,N=9,b=(x1-x0)/N,H=3.15,c0=0xd6cbb4,open=[1,3,5,7];
