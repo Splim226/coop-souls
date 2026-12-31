@@ -37,14 +37,17 @@ const ui={
   fade(t,s=1.6){const f=$('fade');put('fadeT',t);f.style.animation='none';void f.offsetWidth;f.style.animation=`fade ${s}s ease-out forwards`},
   // вибір місця гри
   maps(){const m=pickedMap(),s=readSave();for(const b of $('mapsB').children)b.setAttribute('aria-pressed',b.dataset.map==m);$('saveR').hidden=m!='town'||!s;if(s)put('saveT','Збережено: '+FIRES[s.k].name)},
-  show(m){$('menu').hidden=!(m=='menu'||m=='lobby');$('home').hidden=m!='menu';$('lobby').hidden=m!='lobby';$('maps').hidden=!(m=='menu'||m=='lobby'&&S.host);ui.maps();$('hud').hidden=!(m=='play');$('end').hidden=true;$('tags3d').hidden=m=='menu';document.body.dataset.m=m;
+  // сторінки меню: main — головна, solo — грати самому, friends — грати з друзями, set — налаштування
+  scr(s){S.scr=s;menuRy=.35;ui.note('');ui.show('menu');$('menu').scrollTop=0},
+  show(m){const s=m=='menu'?S.scr:m=='lobby'?'lobby':'',on=(id,...L)=>{$(id).hidden=!L.includes(s)};$('menu').hidden=!s;on('main','main');on('top','solo','friends','set','lobby');on('chars','solo','friends','lobby');on('kit','solo','friends');on('solo','solo');on('home','friends');on('setP','set');on('lobby','lobby');$('back').hidden=s=='lobby';put('scT',{solo:'Грати самому',friends:'Грати з друзями',set:'Налаштування',lobby:'Збір команди'}[s]||'');
+    $('maps').hidden=!(s=='solo'||s=='lobby'&&S.host);ui.maps();$('hud').hidden=!(m=='play');$('end').hidden=true;$('tags3d').hidden=m=='menu';document.body.dataset.m=m;document.body.dataset.s=s;
     if(m=='lobby'){ui.note('');put('code',Net.code.slice(0,3)+' '+Net.code.slice(3));ui.lobby()}if(m=='play'){ui.skills();document.activeElement?.blur()}},
   // картки персонажів
   chars(){const box=$('chars');box.replaceChildren(...Object.entries(ROLES).flatMap(([r,t])=>[el('h3',r,t),...CHARS.filter(c=>c.role==r).map(c=>{const b=el('button','ch');b.type='button';b.dataset.id=c.id;b.setAttribute('aria-pressed',c.id===P.ch.id);b.append(el('b','',c.name));b.onclick=()=>pick(c.id);return b})]));
     const c=P.ch;
     const d=s=>s.type=='ward'?`+${s.heal} здоров’я щосекунди й броня ${s.armor}, ${s.time} с`:s.type=='rpg'?`${s.dmg} урону по області`:s.type=='duel'?`виграш: ${s.win} урону ворогу; програш: −${s.lose} здоров’я`:s.type=='block'?`витримує ${s.hp} урону, повне відновлення ${s.rest} с`:s.type=='bike'?`їде ${s.time} с`:s.type=='wheel'?`ворог, на якого дивишся, зникає назавжди. ${Math.round(s.chance*100)}%: +${s.bonus} урону на ${s.hits} удари; інакше до −${max(...s.lose)} здоров’я`:s.type=='lick'?`×${s.mult} швидкість атаки, ${s.time} с`:s.type=='beer'?`${s.count} пляшки, діє ${s.time} с`:s.type=='rolls'?`+${s.heal} здоров’я, ${s.count} штук`:s.type=='dance'?`повне здоров’я за ${s.time} с`:s.type=='fists'?`${num(s.dmg)} урону кожному, ${s.time} с`:s.dmg?`${num(s.dmg)} урону`:s.bonus?`+${Math.round(s.bonus*100)}% урону, ${s.time} с`:s.shield?`${s.shield} броні`+(s.time?` на ${s.time} с`:'')+(s.cd?'':', без перезарядки'):'';
     $('kit').replaceChildren(...[['ЛКМ',c.attack],...(c.charged?[[num(c.charged.charge)+' с',c.charged]]:[]),...(c.r?[['ПКМ',c.r]]:[]),['Q',c.q],['E',c.e]].flatMap(([k,s])=>{const dd=el('dd');dd.append(el('b','',s.name),` ${s.about}. `,el('em','',d(s)+(s.stun?`, оглушення ${num(s.stun)} с`:'')));return [el('dt','',k),dd]}))},
-  lobby(){if(S.mode!='lobby')return;const L=all(),h=S.host;$('roster').replaceChildren(...Array.from({length:CFG.maxPlayers},(_,i)=>{const p=L[i],li=el('li',p?(p===P?'me':''):'free');li.append(el('b','',p?p.name:'Вільне місце'),el('span','',p?ROLES[p.ch.role]+': '+p.ch.name+(p.id===0?' · головний':''):''));return li}));
+  lobby(){if(S.mode!='lobby')return;const L=all(),h=S.host;$('roster').replaceChildren(...Array.from({length:min(L.length+1,CFG.maxPlayers)},(_,i)=>{const p=L[i],li=el('li',p?(p===P?'me':''):'free');li.append(el('b','',p?p.name:'Вільних місць: '+(CFG.maxPlayers-L.length)),el('span','',p?ROLES[p.ch.role]+': '+p.ch.name+(p.id===0?' · головний':''):''));return li}));
     put('count',`${L.length} з ${CFG.maxPlayers}`);$('begin').hidden=!h;$('wait').hidden=h;put('begin',L.length>1?'Почати бій':'Почати без друзів')},
   skills(){const c=P.ch;$('sA').dataset.f='';$('sR').hidden=!c.r;for(const [id,k,s] of [['sA','ЛКМ',c.attack],...(c.r?[['sR','ПКМ',c.r]]:[]),['sQ','Q',c.q],['sE','E',c.e]]){const b=$(id);b.innerHTML=`<kbd>${k}</kbd>${svg(s.icon)}<b></b><u></u><em></em>`;b.querySelector('b').textContent=s.name;b.querySelector('b').classList.toggle('long',s.name.length>11);b.setAttribute('aria-label',s.name)}},
   hud(){
@@ -64,11 +67,11 @@ const ui={
     const say=speech(P);$('rap').hidden=!say||S.mode!='play';if(say)put('rap',say)},
   end(){$('end').hidden=false;$('hud').hidden=true;put('endT',S.win?'Перемога':'Поразка');put('endP',S.win?(ES.length>1?'Усі вороги переможені.':`${CFG.enemy.name} переможений.`):ES.length>1?`Живих ворогів лишилось: ${ES.filter(live).length} з ${ES.length}.`:`У ворога лишилось ${num(E.hp)} здоров’я.`);const h=S.host;$('again').hidden=$('change').hidden=!h;$('endW').hidden=h;put('change',Net.role=='host'?'До лобі':'Змінити персонажа');document.exitPointerLock?.();if(h)$('again').focus()}
 };
-function pick(id){setChar(P,id);store.set('char',id);ui.chars();if(Net.role=='guest')Net.send(Net.host?.ev,{t:'char',ch:id});else if(Net.role=='host')Net.sync();ui.lobby()}
+function pick(id){menuRy=.35;setChar(P,id);store.set('char',id);ui.chars();if(Net.role=='guest')Net.send(Net.host?.ev,{t:'char',ch:id});else if(Net.role=='host')Net.sync();ui.lobby()}
 function toLobby(){endDuel();S.mode='lobby';clearField();ui.show('lobby')}
 function clearField(){clearRolls();clearFlights();heals.length=spins.length=0;for(const s of shots)scene.remove(s.o);shots.length=hShots.length=0;for(const p of all()){freshPL(p);p.pos.y=0;ghost(p.body,false)}if(V)V.g.visible=false;menuRy=.35;setWorld('arena');document.exitPointerLock?.()}
-function toMenu(){endDuel();const {name,ch}=P;for(const p of all())dropPL(p.id);P=addPL(0,name,ch.id);S.mode='menu';clearField();ui.show('menu');ui.chars()}
-function leave(){Net.close();toMenu();ui.note('')}
+function toMenu(scr='main'){endDuel();const {name,ch}=P;for(const p of all())dropPL(p.id);P=addPL(0,name,ch.id);S.mode='menu';clearField();S.scr=scr;ui.show('menu');ui.chars()}
+function leave(scr){Net.close();toMenu(typeof scr=='string'?scr:'main');ui.note('')}
 
 /* --- керування --- */
 const turn=(dx,dy,k)=>{if(S.mode=='menu'||S.mode=='lobby'){menuRy+=dx*.01;return}if(S.duel)return;S.yaw-=dx*k;S.pitch=clamp(S.pitch+dy*k,-1.1,1.2)};
@@ -102,9 +105,13 @@ for(const b of $('mapsB').children)b.onclick=()=>{store.set('map',b.dataset.map)
 $('saveX').onclick=()=>{store.set('town','');ui.maps()};
 $('begin').onclick=()=>{audio();hostStart()};
 $('again').onclick=()=>{audio();hostStart()};
-$('change').onclick=()=>{if(Net.role=='host'){Net.broadcast({t:'tolobby'});toLobby();Net.sync()}else leave()};
-for(const i of ['leave','exit','endX'])$(i).onclick=leave;
-$('copy').onclick=async()=>{const u=location.href.split('#')[0]+'#'+Net.code;try{await navigator.clipboard.writeText(u);ui.toast('Посилання скопійовано')}catch{ui.toast('Не вдалося скопіювати. Продиктуй код.')}};
+$('change').onclick=()=>{if(Net.role=='host'){Net.broadcast({t:'tolobby'});toLobby();Net.sync()}else leave('solo')};
+for(const i of ['exit','endX'])$(i).onclick=()=>leave();$('leave').onclick=()=>leave('friends');
+const back=()=>{if(Net.role!='solo')Net.close();ui.scr('main')};
+$('mSolo').onclick=()=>{audio();ui.scr('solo')};$('mFriends').onclick=()=>{audio();ui.scr('friends')};$('mSet').onclick=()=>{audio();ui.scr('set')};$('back').onclick=back;
+addEventListener('keydown',e=>{if(e.code=='Escape'&&S.mode=='menu'&&S.scr!='main')back()});
+for(const k of ['vol','mus']){const i=$(k),show=()=>{put(k+'T',i.value+'%');i.style.setProperty('--p',i.value+'%')},s=store.get(k);setVol(k,s==null?NaN:+s);i.value=vols[k];show();i.oninput=()=>{audio();setVol(k,+i.value);store.set(k,i.value);show()};i.onchange=()=>{bus=k=='mus'?music:null;tone(330,440,.16,'triangle',.5);tone(440,660,.2,'triangle',.5,.12);bus=null}}
+$('copy').onclick=async()=>{const u=location.href.split('#')[0]+'#'+Net.code;try{await navigator.clipboard.writeText(u);ui.toast('Посилання скопійовано. Надішли його друзям')}catch{ui.toast('Не вдалося скопіювати. Продиктуй код.')}};
 
 /* ============ ЦИКЛ ============ */
 // колесо шансу
@@ -125,18 +132,20 @@ let last=performance.now();const advance=()=>{const n=performance.now();let d=cl
 /* --- якість картинки --- [найбільша роздільність, раз на скільки кадрів оновлювати тіні]. «Авто» саме шукає рівень, на якому гра плавна */
 const GFX=[[2,1],[1.5,2],[1.15,2],[.9,3],[.7,5]],gfx={mode:'auto',l:1,n:0,t:0,f:0,good:0,bad:-1,from:0,lock:false,fps:0,
   set(l){this.l=l=clamp(l,0,GFX.length-1);const r=min(devicePixelRatio,GFX[l][0]);if(abs(r-R.getPixelRatio())>.01){R.setPixelRatio(r);size()}this.t=this.f=0},
-  pick(m){this.mode=m=['auto','high','low'].includes(m)?m:'auto';this.good=this.from=0;this.bad=-1;this.lock=false;this.set({auto:1,high:0,low:3}[m]);for(const b of $('gfxB').children)b.setAttribute('aria-pressed',b.dataset.g==m)},
+  pick(m){this.mode=m=['auto','high','low'].includes(m)?m:'auto';this.good=this.from=0;this.bad=-1;this.lock=false;this.set({auto:1,high:0,low:3}[m]);for(const b of $('gfxB').children)b.setAttribute('aria-pressed',b.dataset.g==m);put('gfxT',{auto:'Гра сама підбирає якість, щоб усе йшло плавно.',high:'Найчіткіша картинка й тіні. Для потужних комп’ютерів.',low:'Простіша картинка, зате більше кадрів за секунду.'}[m])},
   tick(dt){R.shadowMap.needsUpdate=this.n++%GFX[this.l][1]==0;if(S.mode!='play'||document.hidden||dt>1){this.t=this.f=0;return}
     this.t+=dt;this.f++;if(this.t<2)return;const F=this.fps=this.f/this.t;this.t=this.f=0;put('perf',Math.round(F)+' к/с'+(Net.role=='guest'&&Net.rtt?' · зв’язок '+Math.round(Net.rtt)+' мс':''));
     if(this.mode!='auto'||this.lock)return;
     if(F<45){this.good=0;this.from||=F;if(this.l<GFX.length-1){this.bad=this.l;this.set(this.l+(F<25?2:1))}else if(F<this.from*1.12){this.lock=true;this.set(2)}} // не допомогло — справа не в роздільності, тож не псуємо картинку
     else if(F>57&&this.l-1>this.bad&&++this.good>8){this.good=0;this.set(this.l-1)}}};
 R.shadowMap.autoUpdate=false;
-let lastF=performance.now();function frame(){requestAnimationFrame(frame);const n=performance.now();gfx.tick((n-lastF)/1000);lastF=n;advance();R.render(scene,cam)}
+let lastF=performance.now();function frame(){requestAnimationFrame(frame);const n=performance.now();gfx.tick((n-lastF)/1000);lastF=n;menuWorld();advance();R.render(scene,cam)}
+// тло меню готуємо по частинах після першого кадру: спершу кнопки, потім місто, далі по одному герою
+let bootN=0;function menuWorld(){if(S.mode!='menu'&&S.mode!='lobby'||phone||bootN++<2)return;if(!inTown()){setWorld('town');return}if(S.mode=='menu'&&cast.length<CHARS.length){castAdd();return}document.body.classList.remove('boot')}
 // коли вкладка згорнута, браузер зупиняє кадри; таймер у Worker не дає грі завмерти для інших
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'})));w.onmessage=()=>{if(document.hidden&&Net.role!='solo')advance()}}catch{}
 
 const code0=/^#(\d{6})$/.exec(location.hash)?.[1];
-P=addPL(0,cleanName(store.get('name')),store.get('char'));$('name').value=store.get('name')||'';if(code0){$('joinC').value=code0;ui.note('Друг кличе в гру: введи ім’я, обери персонажа й натисни «Приєднатися».')}
-gfx.pick(store.get('gfx'));setWorld('arena');S.mode='menu';ui.show('menu');ui.chars();$('loading').hidden=true;requestAnimationFrame(frame);
+P=addPL(0,cleanName(store.get('name')),store.get('char'));$('name').value=store.get('name')||'';if(code0){$('joinC').value=code0;S.scr='friends'}
+gfx.pick(store.get('gfx'));setWorld('arena');S.mode='menu';ui.show('menu');ui.chars();if(code0)ui.note('Друг кличе в гру: введи ім’я, обери персонажа й натисни «Приєднатися».');requestAnimationFrame(frame);
 window.game={S,get E(){return E},ES,CFG,Net,PLS,cam,step,ui,get P(){return P},draw:()=>{R.shadowMap.needsUpdate=true;R.render(scene,cam)}};

@@ -1,7 +1,7 @@
 /* ============ БІЙ ============
    Головний (S.host) рахує все важливе: здоров'я, влучання, ворога, лікування, підняття.
    Інші гравці рухають лише свого персонажа й надсилають наміри (Net.toHost), а результат отримують подіями (onEvent). */
-const S={mode:'menu',host:true,yaw:0,pitch:.2,shake:0,time:0,kick:0,tilt:0,eye:1.62,noLock:false};
+const S={mode:'menu',host:true,yaw:0,pitch:.2,shake:0,time:0,kick:0,tilt:0,eye:1.62,noLock:false,scr:'main'};
 const PLS=new Map();let P=null; // усі гравці; P — ти
 const ES=[],ePool=[];let E=null; // ES — усі вороги; E — той, на кого ти зараз дивишся
 const keys={},shots=[],hShots=[],fx=[];
@@ -182,7 +182,7 @@ function beginMatch(m){endDuel();clearFlights();const town=m.map=='town';setWorl
   for(const p of all()){freshPL(p);const q=m.sp[p.id]||[-7,0];p.pos.set(q[0],0,q[1]);p.ry=A;p.hx=p.hz=null}
   if(town)placeSquads(m.pn);else{setEnemies(m.n);const n=ES.length,row=min(n,6);for(const e of ES){Object.assign(e,{home:null,g:-1,aw:true,back:false,hp:m.max,max:m.max,ry:-PI/2,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,kx:0,kz:0,gone:0,wasGone:false,vis:1,target:null,think:0});e.pos.set(5+(e.i%2)*1.2+(e.i/6|0)*2.4,0,(e.i%6-(row-1)/2)*2.3);e.buf.clear()}
   E=ES[(n-1)/2|0]}P.tgt=null;S.wh=null;
-  Object.assign(S,{mode:'play',yaw:A,pitch:.04,shake:0,kick:0,tilt:0,eye:1.62,eyeY:null,overT:0});useVM(P.ch);ui.show('play');if(town)ui.fade('Тернівка',2.2);lock()}
+  Object.assign(S,{mode:'play',yaw:A,pitch:.04,shake:0,kick:0,tilt:0,eye:1.62,eyeY:null,overT:0});camKey='';castOff();document.body.classList.remove('boot');P.body.root.visible=true;useVM(P.ch);ui.show('play');if(town)ui.fade('Тернівка',2.2);lock()}
 setEnemies(CFG.enemy.count);
 // again — відродження після загибелі всієї команди: та сама локація, останній костьор
 function hostStart(again){const L=all(),sp={},town=again===true?inTown():pickedMap()=='town';S.round=(S.round||0)+1;if(town){const s=again===true?{k:S.fire,lit:S.lit}:readSave()||{k:-1,lit:FIRES.map(()=>false)};emit(townStart(s.k,s.lit));return}
@@ -241,7 +241,8 @@ function throwRoll(p){const to=p.to;noise(.12,900,p===P?.7:.3);if(!to||to===p)re
 function rollTick(dt){for(let i=rollFx.length;i--;){const r=rollFx[i],q=(r.t+=dt)/r.d;if(q>=1||!PLS.has(r.to.id)){scene.remove(r.o);rollFx.splice(i,1);continue}r.o.position.set(lerp(r.a.x,r.to.pos.x,q),lerp(r.a.y,1.15,q)+min(1.1,r.d*1.4)*4*q*(1-q)*.6,lerp(r.a.z,r.to.pos.z,q));r.o.rotation.y+=dt*7;r.o.rotation.x=.4*sin(r.t*9)}}
 // --- фонк: ковбел, перевантажений бас, бочка (власна мелодія) ---
 const BPM=130;
-function phonk(time,v,bpm=BPM){const st=60/bpm/4,mel=[0,,,0,,3,,-2,,0,,,7,,5,3],bass=[0,,,0,,,3,,,,-2,,-4,,-2,];
+function phonk(time,v,bpm=BPM){bus=music;try{phonk0(time,v,bpm)}finally{bus=null}}
+function phonk0(time,v,bpm){const st=60/bpm/4,mel=[0,,,0,,3,,-2,,0,,,7,,5,3],bass=[0,,,0,,,3,,,,-2,,-4,,-2,];
   for(let i=0;i*st<time-.05;i++){const t=i*st,s=i%16,n=mel[s],b=bass[s];
     if(n!=null)for(const m of [1,1.483])tone(523*2**(n/12)*m,523*2**(n/12)*m*.99,.15,'square',.12*v,t);
     if(b!=null){const f=49*2**(b/12);tone(f*1.6,f,.3,'sawtooth',.4*v,t);tone(f*1.3,f,.34,'sine',.8*v,t)}
@@ -501,11 +502,22 @@ function eyes(dt){if(P.fl){flyEyes(dt);return}
   cam.position.set(P.pos.x-sin(P.ry)*S.bkb+cos(P.ry)*S.bkx+n(),S.eye+(bk?0:j*.028*abs(cos(P.step))*mv)+n(),P.pos.z-cos(P.ry)*S.bkb-sin(P.ry)*S.bkx+n());
   let cr=0,cp=0,cy=0;if(P.act=='slash'){const w=sin(PI*clamp(P.t/.14))*(P.t<.14?1:0),u=P.t>.12?sin(PI*clamp((P.t-.12)/.32)):0,[y,q]=[[1,-1],[-1,0],[0,-1.3],[1,1]][P.n&3];cy=.022*y*(u-w*.5);cp=-.02*q*(u-w*.6);cr=.03*y*u}
   cam.rotation.set(-S.pitch-S.tilt-j*cp-j*.09*sin(S.kick*PI)*(S.kick>0?1:0),S.yaw+PI+j*cy,(bk?-(P.lean||0)*(calm?.2:.6):0)+j*(cr+.006*sin(P.step)*(bk?0:mv)+(P.slur>0?.07*min(1,P.slur)*sin(S.time*1.5):0)+(P.inv>0?.05*P.inv:0)),'YXZ')}
+/* --- тло меню: вулиця «Тернівки». Головна сторінка — усі герої разом, вибір — один герой, лобі — команда --- */
+const cast=[],camT=new T.Vector3(),camL=new T.Vector3(),camN=new T.Vector3();let camKey='';
+function castAdd(){const ch=CHARS[cast.length],q={id:-1,ch,body:getBody(ch),buf:new Smooth()};q.pos=q.body.root.position;freshPL(q);cast.push(q)}
+function castOff(){for(const q of cast)freeBody(q.body);cast.length=0}
+function menuCam(dt,wide){const [ox,oz]=inTown()?[57,209]:[0,0],f=innerHeight/2/Math.tan(cam.fov*PI/360),group=S.mode=='menu'&&(S.scr=='main'||S.scr=='set')&&cast.length==CHARS.length;if(!drag.on&&!calm&&S.mode=='menu'&&!group)menuRy+=dt*.28;
+  // frame: ширина й висота того, що має влізти праворуч від панелі
+  const left=wide?group&&S.scr=='main'?.4:.36:0,frame=(w,h,y)=>{const W=innerWidth*(1-left)*.94,d=max(w*f/W,h*f/(innerHeight*(wide?.9:.42))),x=-(left/2)*innerWidth*d/f;camT.set(ox+x,y,oz+d);camL.set(ox+x,wide?h*.5:h*.05,oz)};
+  P.body.root.visible=!group;if(S.mode=='menu'){P.pos.set(ox,0,oz);P.ry=menuRy}
+  cast.forEach((q,i)=>{const k=i-(cast.length-1)/2;q.body.root.visible=group;if(!group)return;q.pos.set(ox+k*.98,0,oz-abs(k)*.22-(i%2)*.35);q.ry=-k*.07;pose(q,dt);lodAt(q.body,q.pos,.8)});
+  if(group)frame(cast.length*.98+.7,2.35,1.15);else if(S.mode=='menu')frame(1.9,2.5,1.3);
+  else{const L=all(),n=L.length;L.forEach((p,i)=>{p.pos.set(ox+(i-(n-1)/2)*(wide?.92:.6),0,oz-(i%2?.75:0));p.ry=(p===P?menuRy-.35:0)-(p.pos.x-ox)*.08});frame(max(2.4,n*.92+.6),2.5,1.45)}
+  const key=(S.mode=='lobby'?'l':group?'g':'p')+S.map,snap=calm||!camKey||camKey[1]!==key[1]||!document.body.dataset.m;if(snap){cam.position.copy(camT);camN.copy(camL)}else{const k=FLT(dt,5);cam.position.lerp(camT,k);camN.lerp(camL,k)}camKey=key;cam.lookAt(camN)}
 function cameraTick(dt){
   const wide=innerWidth>760,dn=dancing(),bt=dn?(P.danceN-P.dance)*BPM/60:0,pl=dn&&!calm?(1-bt%1)**2:0,fp=S.mode=='play'&&!P.down&&!dn&&!duelMe(),fv=fp?(cam.aspect<.8?82:70)+(P.act=='bike'&&!calm?9*min(1,P.speed/8):0):(cam.aspect<.8?62:50)-7*pl;if(abs(cam.fov-fv)>.05){cam.fov=S.mode=='play'?lerp(cam.fov,fv,FLT(dt,12)):fv;cam.updateProjectionMatrix()}
   S.shake=max(0,S.shake-dt*1.3);
-  if(S.mode=='menu'){if(!drag.on&&!calm)menuRy+=dt*.28;P.pos.set(0,0,0);P.ry=menuRy;const d=wide?3.7:4.6,x=wide?-.8:0;cam.position.set(x,1.3,d);cam.lookAt(x,wide?1:.45,0);return}
-  if(S.mode=='lobby'){const L=all(),n=L.length;L.forEach((p,i)=>{p.pos.set((i-(n-1)/2)*(wide?.92:.6),0,i%2?-.75:0);p.ry=(p===P?menuRy-.35:0)-p.pos.x*.08});const w=max(1.6,n*.62),d=min(7.6,w/Math.tan(cam.fov*PI/360)/min(1.6,cam.aspect)*(wide?1.35:1)+1.2),x=wide?-w*.62:0;cam.position.set(x,1.5,d);cam.lookAt(x,wide?.95:.2,0);return}
+  if(S.mode=='menu'||S.mode=='lobby'){menuCam(dt,wide);return}
   if(keys.ArrowLeft)S.yaw+=dt*2;if(keys.ArrowRight)S.yaw-=dt*2;
   if(S.noLock&&!locked()&&S.edge)S.yaw-=S.edge*dt*2.4; // без захопленої миші: курсор біля краю екрана повертає камеру
   if(duelMe()&&S.mode=='play'){duelCam(dt);return}

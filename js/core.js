@@ -121,7 +121,9 @@ function freeze(list,cell){const P=[],I=[],v=new T.Vector3();for(const m of list
   const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(Q,3));o.setAttribute('normal',new T.Float32BufferAttribute(N,3));o.setIndex(J);return o}
 
 /* ============ ЗВУК ============ */
-let AC,master;const audio=()=>{try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.35;master.connect(AC.destination);loadTrack()}AC.resume()}catch{}};
-const tone=(f0,f1,d,type='sine',v=.6,at=0)=>{if(!AC)return;const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(max(20,f1),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d)};
-const noise=(d,f,v=.5,at=0)=>{if(!AC)return;const t=AC.currentTime+at,b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;const s=AC.createBufferSource(),q=AC.createBiquadFilter(),g=AC.createGain();q.type='bandpass';q.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(q).connect(g).connect(master);s.start(t)};
+let AC,master,music,bus=null; // bus — куди йдуть звуки: усе в master, а музика — через music
+const vols={vol:70,mus:100},setVol=(k,v)=>{vols[k]=clamp(Number.isFinite(v)?v:vols[k],0,100);if(AC){master.gain.value=vols.vol/200;music.gain.value=vols.mus/100}};
+const audio=()=>{try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.connect(AC.destination);music=AC.createGain();music.connect(master);setVol();loadTrack()}AC.resume()}catch{}};
+const tone=(f0,f1,d,type='sine',v=.6,at=0)=>{if(!AC)return;const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(max(20,f1),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(bus||master);o.start(t);o.stop(t+d)};
+const noise=(d,f,v=.5,at=0)=>{if(!AC)return;const t=AC.currentTime+at,b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;const s=AC.createBufferSource(),q=AC.createBiquadFilter(),g=AC.createGain();q.type='bandpass';q.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(q).connect(g).connect(bus||master);s.start(t)};
 

@@ -53,7 +53,7 @@ const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,p
     m.e.forEach(([i,...q])=>{const e=ES[i];if(!e)return;e.buf.push(m.h,[q[0],0,q[1],q[2]]);e.hp=q[3];e.max=q[4];if(e.st!==q[5]){if(q[5]=='strike')noise(.1,1300,.35);e.st=q[5]}e.stun=q[6];e.side=q[7];e.speed=q[8];e.gone=q[9]||0;e.aw=!!q[10]});
     for(const q of m.p){const p=PLS.get(q[0]);if(!p)continue;p.hp=q[5];p.rev=q[7];p.sh=min(p.sh,q[10]??p.sh);if(p!==P){p.buf.push(m.h,[q[1],q[2],q[3],q[4]]);if(q[6]<0)p.charge=-1;else if(p.charge<0)p.charge=q[6];p.fKey=!!q[8];if(!q[9]&&p.down){p.down=false}}}},
   why(e){return e.type=='peer-unavailable'?'Гри з таким кодом немає. Перевір цифри або попроси новий код.':e.type=='browser-incompatible'?'Цей браузер не підтримує гру з друзями.':'Немає зв’язку із сервером PeerJS. Якщо гру відкрито всередині Claude, кооператив тут заблоковано: грайте з окремого сайту.'},
-  fail(t){this.close();toMenu();ui.note(t)},
+  fail(t){this.close();toMenu('friends');ui.note(t)},
   close(){const pe=this.peer;this.peer=this.host=null;this.links.clear();this.role='solo';this.code='';S.host=true;this.lastH=this.rtt=0;if(pe)try{pe.destroy()}catch{}},
   // спокійних ворогів шлемо рідше: у місті їх багато, а стоять вони на місці
   hot(e){return !e.home||e.aw&&(live(e)||e.hit>-1)||e.back||e.stun>0||(this.n+e.i)%10==0},n:0,

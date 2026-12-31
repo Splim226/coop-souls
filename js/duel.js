@@ -8,7 +8,7 @@ async function loadTrack(){for(const t of TRACKS)if(!buf[t.file]){buf[t.file]='�
 // усі треки по черзі у випадковому порядку, без повтору поспіль
 function pickTrack(){if(!bag.length){bag=TRACKS.map((_,i)=>i).sort(()=>Math.random()-.5);if(bag[0]===lastK)bag.push(bag.shift())}return lastK=bag.shift()}
 function playTrack(d,v){if(!AC)return;const track=buf[d.tk.file];if(!(track instanceof AudioBuffer)){if(track!='…')loadTrack();phonk(d.len-d.t,v,d.tk.bpm);return} // якщо трек не завантажився — власна мелодія в тому ж темпі
-  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=track;g.gain.value=1.25*v;s.connect(g).connect(master);s.start(AC.currentTime+.03,d.t);d.src=s;d.gain=g;d.at=AC.currentTime+.03-d.t}
+  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=track;g.gain.value=1.25*v;s.connect(g).connect(music);s.start(AC.currentTime+.03,d.t);d.src=s;d.gain=g;d.at=AC.currentTime+.03-d.t}
 function stopTrack(d){if(!d.src)return;const n=AC.currentTime;d.gain.gain.setValueAtTime(d.gain.gain.value,n);d.gain.gain.linearRampToValueAtTime(0,n+.5);try{d.src.stop(n+.55)}catch{}d.src=null}
 const duelMe=()=>S.duel?.p===P;
 // час дуелі за звуковим годинником: натискання має збігатися з тим, що чути
