@@ -1,7 +1,7 @@
 /* ============ МЕРЕЖА ============
    «Один гравець — головний»: браузер того, хто створив гру, є сервером. Усі інші з'єднуються напряму з ним (WebRTC).
    PeerJS лише знаходить гру за кодом. Два канали: ev — події (надійно й по порядку), st — позиції (без черги). */
-const NET_VER=20,NET_PREFIX='coop-test-splim-',cleanName=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,14)||'Гравець';
+const NET_VER=21,NET_PREFIX='coop-test-splim-',cleanName=s=>String(s??'').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g,'').trim().slice(0,14)||'Гравець';
 const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,ping:0,rtt:0,
   make(id){return id?new Peer(id,{debug:0,...(window.PEER_OPTS||{})}):new Peer({debug:0,...(window.PEER_OPTS||{})})},
   send(c,m){if(c?.open)try{c.send(m)}catch{}},
@@ -50,7 +50,7 @@ const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,p
         if(m.t=='tolobby'){toLobby();return}if(m.t=='fix'){P.pos.x=m.x;P.pos.z=m.z;return}if(m.t=='start')S.round=m.round??S.round;onEvent(m)});
       ev.on('close',()=>{if(this.host===h)this.fail('Головний гравець вийшов, гру закрито.')})})},
   snap(m){if(!m||m.t!='s'||S.mode!='play'&&S.mode!='over'||m.r!==S.round)return;if(m.h<=(this.lastH??0))return;this.lastH=m.h;
-    m.e.forEach(([i,...q])=>{const e=ES[i];if(!e)return;e.buf.push(m.h,[q[0],0,q[1],q[2]]);e.hp=q[3];e.max=q[4];if(e.st!==q[5]){if(q[5]=='strike')noise(.1,1300,.35);e.st=q[5]}e.stun=q[6];e.side=q[7];e.speed=q[8];e.gone=q[9]||0;e.aw=!!q[10]});
+    m.e.forEach(([i,...q])=>{const e=ES[i];if(!e)return;e.buf.push(m.h,[q[0],0,q[1],q[2]]);e.hp=q[3];e.max=q[4];if(e.st!==q[5]){if(q[5]=='strike')noise(.1,1300,.35);e.st=q[5]}e.stun=q[6];e.side=q[7];e.speed=q[8];e.gone=q[9]||0;e.aw=!!q[10];if(e.boss){e.bar=q[11]||0;e.ph=q[12]||0}});
     for(const q of m.p){const p=PLS.get(q[0]);if(!p)continue;p.hp=q[5];p.rev=q[7];p.sh=min(p.sh,q[10]??p.sh);if(p!==P){p.buf.push(m.h,[q[1],q[2],q[3],q[4]]);if(q[6]<0)p.charge=-1;else if(p.charge<0)p.charge=q[6];p.fKey=!!q[8];if(!q[9]&&p.down){p.down=false}}}},
   why(e){return e.type=='peer-unavailable'?'Гри з таким кодом немає. Перевір цифри або попроси новий код.':e.type=='browser-incompatible'?'Цей браузер не підтримує гру з друзями.':'Немає зв’язку із сервером PeerJS. Якщо гру відкрито всередині Claude, кооператив тут заблоковано: грайте з окремого сайту.'},
   fail(t){this.close();toMenu('friends');ui.note(t)},
@@ -62,5 +62,5 @@ const Net={role:'solo',peer:null,code:'',links:new Map(),host:null,seq:1,acc:0,p
     if(this.ping>1){this.ping=0;if(this.role=='host'){this.broadcast({t:'k'});for(const l of [...this.links.values()])if(now-l.last>12000){l.bye();try{l.ev.close()}catch{}}}else if(this.host){this.send(this.host.ev,{t:'k',c:now});if(now-this.host.last>12000&&S.mode!='menu')this.fail('Зв’язок із головним гравцем утрачено.')}}
     if(this.acc<.05)return;this.acc%=.05;this.n++;const f=x=>+x.toFixed(3);
     if(this.role=='guest'){if(S.mode=='play'&&!P.down&&!P.fl)this.send(this.host?.st,[f(now/1000),f(P.pos.x),f(P.pos.y),f(P.pos.z),f(P.ry),P.charge>=0?1:-1,P.fKey?1:0,S.round])}
-    else if(S.mode=='play'||S.mode=='over'){const m={t:'s',r:S.round,h:f(now/1000),e:ES.filter(e=>this.hot(e)).map(e=>[e.i,f(e.pos.x),f(e.pos.z),f(e.ry),e.hp,e.max,e.st,f(e.stun),e.side,f(e.speed),f(e.gone||0),e.aw?1:0]),p:all().map(p=>[p.id,f(p.pos.x),f(p.pos.y),f(p.pos.z),f(p.ry),round2(p.hp),p.charge>=0?f(p.charge):-1,f(p.rev),p.fKey?1:0,p.down?1:0,p.shT>0?p.sh:0])};for(const l of this.links.values())this.send(l.st,m)}}
+    else if(S.mode=='play'||S.mode=='over'){const m={t:'s',r:S.round,h:f(now/1000),e:ES.filter(e=>this.hot(e)).map(e=>[e.i,f(e.pos.x),f(e.pos.z),f(e.ry),e.hp,e.max,e.st,f(e.stun),e.side,f(e.speed),f(e.gone||0),e.aw?1:0,...(e.boss?[e.bar||0,e.ph||0]:[])]),p:all().map(p=>[p.id,f(p.pos.x),f(p.pos.y),f(p.pos.z),f(p.ry),round2(p.hp),p.charge>=0?f(p.charge):-1,f(p.rev),p.fKey?1:0,p.down?1:0,p.shT>0?p.sh:0])};for(const l of this.links.values())this.send(l.st,m)}}
 };

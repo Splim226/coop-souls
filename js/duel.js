@@ -35,7 +35,7 @@ function duelTick(dt){const d=S.duel;if(!d)return;
   // усі повертаються до танцюристів
   if(!P.down){const tx=d.mine?d.e.pos.x:(d.p.pos.x+d.e.pos.x)/2,tz=d.mine?d.e.pos.z:(d.p.pos.z+d.e.pos.z)/2;S.yaw+=angD(atan2(tx-P.pos.x,tz-P.pos.z),S.yaw)*FLT(dt,5);S.pitch=lerp(S.pitch,.08,FLT(dt,5));P.ry=S.yaw}}
 /* --- головний --- */
-function startDuel(p,e){const a=atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z),q={x:p.pos.x+sin(a)*1.95,z:p.pos.z+cos(a)*1.95};bound(q);emit({t:'duel',k:pickTrack(),id:p.id,e:e.i,x:round2(q.x),z:round2(q.z)})}
+function startDuel(p,e){const a=atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z),R=1.95+(e.boss?1:0),q={x:p.pos.x+sin(a)*R,z:p.pos.z+cos(a)*R};bound(q);emit({t:'duel',k:pickTrack(),id:p.id,e:e.i,x:round2(q.x),z:round2(q.z)})}
 function duelHost(dt){const d=S.duel,{p,e}=d,k=FLT(dt,5);
   e.st='rest';e.t=0;const far=hypot(d.x-e.pos.x,d.z-e.pos.z);e.speed=far>.12?3:0;e.pos.x=lerp(e.pos.x,d.x,k);e.pos.z=lerp(e.pos.z,d.z,k);e.ry+=angD(atan2(p.pos.x-e.pos.x,p.pos.z-e.pos.z),e.ry)*FLT(dt,8);
   const mx=(p.pos.x+d.x)/2,mz=(p.pos.z+d.z)/2;for(const o of ES)if(o!==e&&here(o)){o.speed=0;const q=hypot(o.pos.x-mx,o.pos.z-mz),a=q>.01?atan2(o.pos.x-mx,o.pos.z-mz):o.i;o.ry+=angD(a+PI,o.ry)*FLT(dt,6);if(q<2.7){o.pos.x+=sin(a)*2.6*dt;o.pos.z+=cos(a)*2.6*dt;o.speed=2;bound(o.pos)}}
@@ -56,7 +56,7 @@ function auraMove(b,o=0){const s=sin(b*PI),c=abs(cos(b*PI)),q=sin(b*PI/2),u=((b%
 const watching=()=>{const c=abs(cos(dBeat(S.duel)*PI));return {hd:[.14*c,0,0],by:[0,-.02*c,0],kL:[.1+.1*c,0,0],kR:[.1+.1*c,0,0]}};
 /* --- камера й екран --- */
 function duelCam(dt){const d=S.duel,mx=(d.p.pos.x+d.e.pos.x)/2,mz=(d.p.pos.z+d.e.pos.z)/2,a=atan2(d.e.pos.x-d.p.pos.x,d.e.pos.z-d.p.pos.z)+PI/2;d.side??=(sin(a)*mx+cos(a)*mz>0?-1:1);
-  const b=dBeat(d),r=(cam.aspect<.8?6.2:3.9)-(calm?0:.18*(1-b%1)**2),w=a+(d.side<0?PI:0)+(calm?0:.35*sin(d.t*.45));look.set(mx,.98,mz);const y=1.35;
+  const b=dBeat(d),r=(cam.aspect<.8?6.2:3.9)+(d.e.boss?1.9:0)-(calm?0:.18*(1-b%1)**2),w=a+(d.side<0?PI:0)+(calm?0:.35*sin(d.t*.45));look.set(mx,d.e.boss?1.6:.98,mz);const y=1.35;
   const q=clipCam(mx,mz,new T.Vector3(mx+sin(w)*r,y,mz+cos(w)*r));if(!d.cut){d.cut=true;cam.position.copy(q)}else cam.position.lerp(q,FLT(dt,7));cam.lookAt(look);if(!calm)cam.rotateZ(.025*sin(b*PI/2))}
 function duelUI(){const d=S.duel,B=$('duel'),on=!!d&&S.mode=='play';if(B.hidden===on){B.hidden=!on;document.body.classList.toggle('duel',on)}if(!on)return;
   const b=dBeat(d),gone=d.notes.filter(q=>q.b<=b).length/d.notes.length,es=DUEL.need*gone;put('duA',d.p.name);put('duB',foeName(d.e));put('duN','♪ '+d.tk.name);$('duP').style.width=d.s*100+'%';$('duE').style.width=es*100+'%';B.classList.toggle('lead',d.s>=es);

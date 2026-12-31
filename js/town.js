@@ -386,6 +386,9 @@ function buildTown(){
     ticks.push(t=>{const f=.9+.1*sin(t*7)*(sin(t*1.7)>.8?1:.2);hm.opacity=.5*f});
     for(let i=0;i<8;i++)lay(M.line,.14,5.6,199.8+i*2.7,82.6)}
 
+  /* --- двір боса: бетонні блоки, за якими можна сховатися --- */
+  for(const [x,z,a,n] of [[184.5,26,.35,3],[209.5,25,-.5,3],[187.5,40,-1.1,3],[207,39.5,.9,3]]){for(let i=0;i<n;i++)box(M.conc,2.6,.58,.85,x+(i%2?.12:-.06),.29+i*.6,z,[0xa7a296,0x969186,0xb0aba0][i%3],{ry:a+(i%2?.05:-.03)});solidBox(x,z,2.7,.95,1.8,a,false)}
+
   /* --- костри --- */
   const fv='varying vec2 u;void main(){u=uv;vec4 p=modelViewMatrix*vec4(0.,0.,0.,1.);vec2 s=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz));p.xy+=position.xy*s;gl_Position=projectionMatrix*p;}',ff='varying vec2 u;uniform float t,k;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 p=u*2.-1.;float y=u.y,a=n(vec2(p.x*2.6,y*2.4-t*2.3))*.62+n(vec2(p.x*6.,y*5.-t*3.8))*.38,w=(1.-y)*.95*smoothstep(-.05,.14,y)+.02,d=abs(p.x+(a-.5)*.75*y)/w,f=clamp(1.-d,0.,1.)*smoothstep(1.,.35,y+(1.-a)*.55);f=pow(f,.7);vec3 c=mix(vec3(.85,.12,.01),vec3(1.,.5,.06),smoothstep(.15,.5,f));c=mix(c,vec3(1.,.93,.6),smoothstep(.55,.95,f));gl_FragColor=vec4(c*1.25,smoothstep(.03,.3,f)*k);}';
   const fires=FIRES.map(f=>{const g=new T.Group();g.position.set(f.x,0,f.z);W.add(g);for(let i=0;i<13;i++){const a=i/13*6.283,s=q(.2,.28),r=new T.IcosahedronGeometry(s,0);B.add(M.conc,r,M4([f.x+cos(a)*1.02,.1,f.z+sin(a)*1.02],[q(0,3),q(0,3),0],[1.15,.85,1]),pick([0x9a958a,0x827e75,0xaba69a]))}for(let i=0;i<7;i++){const a=i/7*6.283,c=cyl(.075,.09,1.15,5);B.add(M.plain,c,at(f.x+cos(a)*.34,.36,f.z+sin(a)*.34).multiply(at(0,0,0,-a)).multiply(at(0,0,0,0,0,.78)),pick([0x54402f,0x3f3026,0x6a523c]))}lay(M.stain,3.6,3.6,f.x,f.z);lay(M.stain,2.6,2.6,f.x,f.z);solidRound(f.x,f.z,1.05,.5);
