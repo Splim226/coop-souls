@@ -4,7 +4,7 @@
 const BOSS={name:'Серий Білоброний',hp:750,perPlayer:100,armorAt:400/750, // hp — для 1–2 гравців; perPlayer — за кожного наступного
   punch:{dmg:15,reach:2.1,arc:.95,up:.55,up2:.36,rest:1.05},lump:{dmg:20,cd:[2.6,4.2],up:.7,speed:14,g:9,r:.6},armor:{hp:150,time:1.3},
   juice:{dps:23,tick:.5,time:2,up:.95,range:10,wide:.55,turn:.75,slow:.5,slowT:1.1,cd:[3,5]},
-  r:.75,h:3.35,scale:1.85,speed:2.9,stun:.4,stunCd:8,home:{x:197,z:29},yard:{x0:175.2,x1:218.4,z0:18.8,z1:46.6}};
+  r:.75,h:3.35,scale:1.85,speed:2.9,stun:.4,stunCd:8,home:{x:197,z:32},drop:{wait:.7,crouch:.8,fly:1.35,y:26.4,z:15.2},yard:{x0:175.2,x1:218.4,z0:18.8,z1:46.6}};
 let BS=null;const bShots=[],bFx=[],bossOn=()=>!!BS&&S.mode=='play'&&BS.aw&&here(BS)&&ES.includes(BS),
   gap=(e,p)=>d2(e.pos,p)-(e.boss?BOSS.r:0), // відстань до тіла: бос товстіший за звичайного ворога
   bossHp=n=>BOSS.hp+BOSS.perPlayer*max(0,n-2),rr=([a,b])=>a+Math.random()*(b-a);
@@ -107,15 +107,17 @@ return ()=>{
 function getBoss(){if(BS)return BS;const body=makeBoss();BS={boss:true,i:0,body,pos:body.root.position,hp:0,max:BOSS.hp,ry:0,st:'chase',t:0,stun:0,hit:0,step:0,speed:0,side:1,db:0,target:null,think:0,stars:makeStars(),debuff:makeDebuff(),slowM:makeSlow(),slow:1,buf:new Smooth(),pt:0,pst:'',shown:-1};BS.debuff.geometry=BS.debuff.geometry.clone().scale(1.9,1.9,1);BS.slowM.geometry=BS.slowM.geometry.clone().scale(1.7,1.7,1);BS.stars.scale.setScalar(1.6);mkTag(BS);return BS}
 function hideBoss(){if(!BS)return;hideEnemy(BS);BS.body.hose.visible=BS.body.js.visible=BS.body.lump.visible=false;for(const s of bFx)scene.remove(s.o);bFx.length=bShots.length=0}
 // ставимо боса останнім у списку ворогів
-function placeBoss(pn){hideBoss();if(S.bossDone)return;const b=getBoss(),H=bossHp(pn);Object.assign(b,{i:ES.length,hp:H,max:H,home:{...BOSS.home},g:99,aw:false,back:false,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,target:null,think:0,ry:0,bar:0,ph:0,tC:1.5,hC:0,imm:0,lost:0,combo:0,shown:-1,pt:0});b.pos.set(b.home.x,0,b.home.z);b.buf.clear();ES.push(b)}
+function placeBoss(pn){hideBoss();if(S.bossDone)return;const b=getBoss(),H=bossHp(pn);Object.assign(b,{i:ES.length,hp:H,max:H,home:{...BOSS.home},g:99,aw:false,back:false,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,target:null,think:0,ry:0,bar:0,ph:0,tC:1.5,hC:0,imm:0,lost:0,combo:0,shown:-1,pt:0});b.pos.set(b.home.x,0,b.home.z);b.buf.clear();ES.push(b);if(!S.bossMet){b.st='up';b.gone=1}}
 
 /* ============ РОЗУМ (лише в головного) ============ */
 const inYard=p=>p.x>BOSS.yard.x0-3&&p.x<BOSS.yard.x1+3&&p.z<BOSS.yard.z1+.8,bossPrey=()=>all().filter(p=>ground(p)&&inYard(p.pos));
 // шкода босові: спершу броня. З-за меж двору його не дістати
 function hurtBoss(e,d,big,by){if(!bossPrey().length)return;d=round2(d*(1+e.db));const a=min(e.bar||0,d);e.bar=round2((e.bar||0)-a);e.hp=max(0,round2(e.hp-(d-a)));emit({t:'hit',i:e.i,d,a,b:e.bar,big:!!big,by});
   if(e.hp<=0){e.st='dead';e.t=0;e.stun=0;e.bar=0;bShots.length=0;emit({t:'bdead'})}}
-function stunBoss(e,s){if(e.hp<=0||S.time<e.imm||e.st=='armor')return;e.stun=max(e.stun,s*BOSS.stun);e.imm=S.time+BOSS.stunCd;if(e.st=='juice'||e.st=='juiceup')e.hC=rr(BOSS.juice.cd);e.st='chase';e.t=0}
+function stunBoss(e,s){if(e.hp<=0||S.time<e.imm||e.st=='armor'||e.st=='land')return;e.stun=max(e.stun,s*BOSS.stun);e.imm=S.time+BOSS.stunCd;if(e.st=='juice'||e.st=='juiceup')e.hC=rr(BOSS.juice.cd);e.st='chase';e.t=0}
 function bossBrain(e,dt){const B=BOSS,Y=B.yard,go=(s)=>{e.st=s;e.t=0;e.done=false};if(e.hp<=0||S.mode!='play')return;
+  if(e.st=='up'){e.t=allArrived()?e.t+dt:0;if(e.t>B.drop.wait){go('drop');e.aw=true;emit({t:'bdrop'})}return}
+  if(e.st=='drop'){e.t+=dt;if(e.t>=B.drop.crouch+B.drop.fly){go('land');e.gone=0;e.lost=0;e.tC=1.5;e.pos.set(e.home.x,0,e.home.z);emit({t:'bland'})}return}
   const L=bossPrey();
   if(!e.aw){const q=d2(e.home,e.pos);e.speed=lerp(e.speed,q>.6?2.6:0,FLT(dt,6));if(q>.6)e.ry+=angD(atan2(e.home.x-e.pos.x,e.home.z-e.pos.z),e.ry)*FLT(dt,5);else e.ry+=angD(0,e.ry)*FLT(dt,3);e.back=q>.6;e.pos.x+=sin(e.ry)*e.speed*dt;e.pos.z+=cos(e.ry)*e.speed*dt;
     if(L.length){e.aw=true;e.back=false;e.lost=0;e.tC=1.5;go('rest');emit({t:'bwake'})}return}
@@ -134,6 +136,7 @@ function bossBrain(e,dt){const B=BOSS,Y=B.yard,go=(s)=>{e.st=s;e.t=0;e.done=fals
   else if(e.st=='armor'){tr=2;if(e.t>B.armor.time*.65&&!e.done){e.done=true;e.ph=1;e.bar=B.armor.hp;e.hC=1.2;emit({t:'bbar',v:e.bar})}if(e.t>B.armor.time)go('chase')}
   else if(e.st=='juiceup'){tr=3.2;if(e.t>B.juice.up){go('juice');e.jt=B.juice.tick*.4}}
   else if(e.st=='juice'){tr=0;const m=B.juice.turn*dt;e.ry+=clamp(angD(a,e.ry),-m,m);if((e.jt-=sdt)<=0){e.jt+=B.juice.tick;for(const p of L)if(juiceHits(e,p)){emit({t:'wet',id:p.id});hurtPL(p,B.juice.dps*B.juice.tick)}}if(e.t>B.juice.time){e.hC=rr(B.juice.cd);go('rest')}}
+  else if(e.st=='land'){tr=e.t>.9?4:0;if(e.t>1.5)go('chase')}
   else if(e.st=='rest'){if(e.t>B.punch.rest)go('chase')}
   if(tr)e.ry+=angD(a,e.ry)*FLT(dt,tr);
   e.speed=lerp(e.speed,want,FLT(dt,9));
@@ -148,6 +151,8 @@ function bossShots(dt){const L=BOSS.lump;for(let i=bShots.length;i--;){const s=b
 /* ============ ПОДІЇ ============ */
 const bossV=()=>P&&BS?clamp(1.35-d2(P.pos,BS.pos)/26,.25,1.2):.5,bossAt=y=>({x:BS.pos.x,y,z:BS.pos.z});
 function bossEvent(m){const p=PLS.get(m.id),e=BS;if(!e)return;const v=bossV();switch(m.t){
+  case 'bdrop':S.bossMet=true;keepSave();e.st='drop';e.aw=true;e.gone=1;noise(1.6,160,1.1);tone(52,44,2,'sawtooth',.35);tone(420,120,1.3,'sine',.22,BOSS.drop.crouch);S.shake=max(S.shake,.2);break;
+  case 'bland':e.st='land';e.gone=0;e.pos.set(e.home?.x??BOSS.home.x,0,e.home?.z??BOSS.home.z);ui.banner(BOSS.name,3);S.shake=max(S.shake,.95);tone(70,26,.9,'sine',1.2);tone(98,46,1.4,'sawtooth',.35,.1);noise(.7,240,1.5);wave(e.pos,0xe9dfcb,8);wave(e.pos,0xb7a98c,4.5);for(let i=0;i<10;i++){const a=i/10*2*PI;burst({x:e.pos.x+sin(a)*1.6,y:0,z:e.pos.z+cos(a)*1.6},.25,i%2?0xa99c80:0x8a7f68,7,4.6,1.7)}break;
   case 'bwake':ui.banner(BOSS.name,2.6);tone(98,46,1.6,'sawtooth',.4);tone(147,70,1.4,'square',.2,.1);noise(.8,300,.9);S.shake=max(S.shake,.35);break;
   case 'bshot':{const o=new T.Mesh(lumpGeo,lumpMat);o.castShadow=true;o.position.set(...m.o);scene.add(o);bFx.push({o,v:new T.Vector3(...m.v),t:0});noise(.22,700,v);tone(210,90,.2,'triangle',.5*v);break}
   case 'bpop':{const s=bFx.shift();if(s)scene.remove(s.o);const q={x:m.o[0],y:0,z:m.o[2]};burst(q,max(.15,m.o[1]),0xf1f3f2,20,4,1.7);noise(.16,480,1.1*v);tone(170,60,.16,'square',.3*v);break}
@@ -160,14 +165,21 @@ function bossHit(e,m){e.hit=.18;if(m.b!=null)e.bar=m.b;const c=m.a>=m.d?'#dfe8ee
   tone(m.a?680:m.big?240:360,m.a?300:90,.14,'square',.32);noise(.1,m.a?2300:900,.9);if(m.big&&P&&m.by===P.id)S.shake=max(S.shake,.22)}
 
 /* ============ ВИГЛЯД ============ */
+// стрибок із даху будинку в центр двору
+function dropPos(e,t){const D=BOSS.drop,u=clamp((t-D.crouch)/D.fly);e.ry=0;e.pos.set(BOSS.home.x,D.y*(1-u*u)+10*u*(1-u),lerp(D.z,BOSS.home.z,u))}
 const jA=new T.Vector3(),jB=new T.Vector3(),jQ=new T.Vector3(),jN=new T.Vector3(),hP=new T.Vector3();
 function bossPose(e,dt){const b=e.body,on=e.hp>0,s=e.side,play=S.mode=='play';b.root.visible=true;e.tag.style.display='none';lodAt(b,e.pos,.7);
   if(e.pst!==e.st){e.pst=e.st;e.pt=0;if(play&&on){const v=bossV();if(e.st=='windup')tone(120,180,.3,'triangle',.3*v);if(e.st=='strike')noise(.16,900,v);if(e.st=='juiceup'){tone(140,520,.85,'sawtooth',.28*v);noise(.8,1100,.4*v)}if(e.st=='aim')noise(.3,500,.5*v)}}
-  e.pt+=dt;e.hit-=dt;const t=e.pt,vis=seen(e.pos);if(!vis){b.root.visible=e.stars.visible=e.debuff.visible=e.slowM.visible=b.hose.visible=b.js.visible=b.lump.visible=false;return}castBody(b,vis>1);
+  e.pt+=dt;e.hit-=dt;const t=e.pt,dr=e.st=='drop',vis=e.st=='up'?0:dr?2:seen(e.pos); // up — ще не зістрибнув
+  if(dr)dropPos(e,t);else e.pos.y=0;
+  if(!vis){b.root.visible=e.stars.visible=e.debuff.visible=e.slowM.visible=b.hose.visible=b.js.visible=b.lump.visible=false;return}castBody(b,vis>1);
   const br=sin(S.time*1.6),guard={aL:[-.5,0,.42],aR:[-.5,0,-.42],eL:[-1.35,0,0],eR:[-1.35,0,0]};let x={aL:[.08,0,.4+.02*br],aR:[.08,0,-.4-.02*br],eL:[-.4,0,0],eR:[-.4,0,0],sp:[.03+.015*br,0,0]},k=11,amt=clamp(e.speed/3),turn=0;
   if(!on){k=4;amt=0;x={bd:[-1.5,0,0],by:[0,-.72,0],aL:[.1,0,1.35],aR:[.1,0,-1.1],lL:[-.1,0,.3],lR:[.05,0,-.25],kL:[.35,0,0],hd:[.15,.4,0]}}
   else if(e.stun>0){k=8;x={sp:[.35+.05*sin(S.time*5),0,.14*sin(S.time*3.2)],hd:[.3,.2*sin(S.time*4),.2*sin(S.time*3)],aL:[.1,0,.3],aR:[.1,0,-.3],kL:[.4,0,0],kR:[.4,0,0],lL:[-.25,0,.12],lR:[-.25,0,-.12],by:[0,-.05,0]}}
   else if(S.duel){if(S.duel.e===e){const m=auraMove(dBeat(S.duel),3);k=24;x=m.x;turn=m.turn}else x=watching();amt=0}
+  else if(dr){const D=BOSS.drop,q=t-D.crouch;k=14;x=q<0?{sp:[.55,0,0],hd:[-.35,0,0],aL:[.6,0,.5],aR:[.6,0,-.5],eL:[-.5,0,0],eR:[-.5,0,0],by:[0,-.28,0],lL:[-1.15,0,.2],lR:[-1.15,0,-.2],kL:[1.75,0,0],kR:[1.75,0,0]}
+    :q<D.fly*.72?{sp:[.12,0,0],hd:[.25,0,0],aL:[-.6,0,1.5],aR:[-.6,0,-1.5],eL:[-.7,0,0],eR:[-.7,0,0],lL:[-.75,0,.2],lR:[-.1,0,-.2],kL:[1.2,0,0],kR:[.7,0,0]}:{sp:[.3,0,0],hd:[.2,0,0],aL:[-2.6,0,.35],aR:[-2.6,0,-.35],eL:[-.5,0,0],eR:[-.5,0,0],lL:[-.5,0,.2],lR:[-.5,0,-.2],kL:[.7,0,0],kR:[.7,0,0]}}
+  else if(e.st=='land'){k=t<.12?40:t<.75?16:5;x=t<.75?{sp:[.75,0,0],hd:[-.5,0,0],aL:[-.95,0,.35],aR:[-.95,0,-.35],eL:[-.2,0,0],eR:[-.2,0,0],by:[0,-.36,0],lL:[-1.35,0,.3],lR:[-1.35,0,-.3],kL:[2,0,0],kR:[2,0,0]}:{sp:[-.2,0,0],hd:[-.25,0,0],aL:[-.35,0,1.15],aR:[-.35,0,-1.15],eL:[-1.3,0,0],eR:[-1.3,0,0]}}
   else if(!e.aw)x={...x,aL:[-.62,0,-.12],aR:[-.62,0,.12],eL:[-1.75,0,-.35],eR:[-1.7,0,.35],hd:[.06,.3*sin(S.time*.5),0]}; // чекає, склавши руки
   else if(e.st=='windup'){k=12;x={...guard,[s>0?'aR':'aL']:[.75,0,-s*.75],[s>0?'eR':'eL']:[-1.75,0,0],sp:[-.12,-s*.75,0],hd:[0,s*.5,0],by:[0,-.05,0],kL:[.25,0,0],kR:[.25,0,0]}}
   else if(e.st=='strike'){k=32;x={...guard,[s>0?'aR':'aL']:[-1.42,0,s*.18],[s>0?'eR':'eL']:[-.06,0,0],sp:[.24,s*.6,0],hd:[-.1,-s*.45,0]}}
@@ -190,4 +202,26 @@ function juiceFx(e,dt,on,t){const m=e.body.js;m.visible=on;if(!on)return;const J
   const ex=e.pos.x+q*(L+1)-jA.x,ez=e.pos.z+c*(L+1)-jA.z,at=(u,o)=>{const w=.05*u*sin(S.time*23-u*11);return o.set(jA.x+ex*u+c*w,max(.06,jA.y*(1-(u*L/(J.range-1))**1.3)),jA.z+ez*u-q*w)}; // від ствола до груді, далі в землю
   for(let j=0,k=0;j<=JN;j++){const u=j/JN;at(u,jQ);const r=(.055+.08*u)*(1+.22*sin(S.time*31-u*38));for(let i=0;i<=JR;i++,k++){const a=i/JR*2*PI,ca=cos(a),sa=sin(a);jN.set(c*ca,sa,-q*ca);p.setXYZ(k,jQ.x+jN.x*r,jQ.y+jN.y*r,jQ.z+jN.z*r);nr.setXYZ(k,jN.x,jN.y,jN.z)}}p.needsUpdate=nr.needsUpdate=true;
   if((e.sp_=(e.sp_||0)-dt)<=0){e.sp_=.05;at(1,jB);burst({x:jB.x,y:0,z:jB.z},jB.y+.05,0xf7c531,4,2.8,.8);if((e.sn=(e.sn||0)+1)%3==0)noise(.17,1900,.45*bossV())}}
-function bossFxTick(dt){for(let i=bFx.length;i--;){const s=bFx[i];s.t+=dt;s.v.y-=BOSS.lump.g*dt;s.o.position.addScaledVector(s.v,dt);s.o.rotation.x+=dt*7;s.o.rotation.z+=dt*4;if(s.o.position.y<-1||s.t>4){scene.remove(s.o);bFx.splice(i,1)}}}
+/* ============ БІЛА СТІНА НА ВХОДІ ============
+   З'являється, щойно бос уперше зістрибнув, і стоїть, поки його не переможено. Ззовні крізь неї проходять на F, назад виходу немає. */
+const FOG={x0:189.4,x1:204.6,z:49.2,h:8,near:2.4,to:46.9,speed:2,k:0,o:0},fogS=solidBox(197,FOG.z,16,.5,99,0,false);let fogW=null;fogS.hw=-9;fogS.h=-1;
+const fogOn=()=>S.mode=='play'&&inTown()&&S.bossMet&&!S.bossDone,
+  fogNear=()=>fogOn()&&canAct()&&P.act!='bike'&&P.act!='leap'&&P.pos.z>FOG.z&&P.pos.z<FOG.z+FOG.near&&P.pos.x>FOG.x0-.5&&P.pos.x<FOG.x1+.5;
+function enterFog(){if(!fogNear())return;P.act=null;P.next=0;P.charge=-1;P.held=P.tap=false;P.fogT=.001;noise(1.5,380,.6);tone(180,320,1.4,'sine',.2)}
+// прохід крізь стіну: герой іде сам, керування повертається за нею
+function fogWalk(dt){P.fogT+=dt;S.yaw+=angD(PI,S.yaw)*FLT(dt,5);S.pitch=lerp(S.pitch,0,FLT(dt,4));P.ry=S.yaw;P.dir=PI;P.speed=lerp(P.speed,FOG.speed,FLT(dt,8));if(P.pos.z<=FOG.to||P.fogT>4||!fogOn()||P.down)P.fogT=0}
+function fogTick(dt){const on=fogOn(),town=S.mode=='play'&&inTown()&&townG;fogS.hw=on?8:-9;fogS.h=on?99:-1;FOG.k=clamp(FOG.k+(on?dt:-dt)/1.2);
+  if(on&&!fogW){fogW=new T.Group();townG.add(fogW);
+    const vs='varying vec3 w;varying float d;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;p=viewMatrix*p;d=-p.z;gl_Position=projectionMatrix*p;}',
+      fs='varying vec3 w;varying float d;uniform float t,k,s;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}'
+        +'void main(){float q,f;if(s<3.5){vec2 p=vec2(w.x*.62+s*7.,w.y*.26-t*(.22+.07*s));p.x+=.5*n(vec2(w.y*.5,t*.25+s));q=n(p)*.5+n(p*2.7+t*.05)*.32+n(p*6.3)*.18;float y=w.y/8.;f=smoothstep(.08,.42,q+.12)*(1.-smoothstep(.62,.99,y+(q-.5)*.5))*smoothstep(.05,.8,d);}'
+        +'else{q=n(w.xz*vec2(.7,1.1)+vec2(t*.1,t*.16))*.6+n(w.xz*2.1-t*.12)*.4;f=.85*smoothstep(0.,1.,1.-abs(w.z-49.2)/2.6-q*.55);}gl_FragColor=vec4(mix(vec3(.77,.81,.86),vec3(1.),smoothstep(.22,.66,q)),f*k*.93);}';
+    [48.95,49.2,49.45,0].forEach((z,i)=>{const w=FOG.x1-FOG.x0,g=z?new T.PlaneGeometry(w,FOG.h):new T.PlaneGeometry(w,5.4).rotateX(-PI/2),m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{t:{value:0},k:{value:0},s:{value:i+1}},vertexShader:vs,fragmentShader:fs}));m.position.set(197,z?FOG.h/2:.13,z||FOG.z);m.renderOrder=z?6:5;fogW.add(m)})}
+  if(fogW){fogW.visible=FOG.k>0;for(const m of fogW.children){m.material.uniforms.t.value=S.time;m.material.uniforms.k.value=FOG.k}}
+  // усередині стіни екран біліє
+  const c=cam.position,o=town&&P.fogT>0?clamp(1.35-abs(c.z-FOG.z)*1.1)*.96*FOG.k:0;if(abs(o-FOG.o)>.004||!o&&FOG.o){FOG.o=o;$('fog').style.opacity=o.toFixed(3)}
+  // поки бос летить, погляд сам повертається до нього
+  if(town&&BS&&BS.st=='drop'&&canAct()&&ES.includes(BS)){const d=d2(BS.pos,P.pos),v=FLT(dt,5);if(d>1)S.yaw+=angD(atan2(BS.pos.x-P.pos.x,BS.pos.z-P.pos.z),S.yaw)*v;S.pitch=lerp(S.pitch,clamp(atan2(S.eye-BS.pos.y-1.6,max(d,1)),-1.2,.5),v)}}
+// перша зустріч: чекаємо, доки у двір зайдуть усі
+const arrived=()=>all().filter(p=>!p.fl&&p.pos.z<46.6&&p.pos.x>BOSS.yard.x0-3&&p.pos.x<BOSS.yard.x1+3).length,allArrived=()=>arrived()==PLS.size&&all().some(ground);
+function bossFxTick(dt){fogTick(dt);for(let i=bFx.length;i--;){const s=bFx[i];s.t+=dt;s.v.y-=BOSS.lump.g*dt;s.o.position.addScaledVector(s.v,dt);s.o.rotation.x+=dt*7;s.o.rotation.z+=dt*4;if(s.o.position.y<-1||s.t>4){scene.remove(s.o);bFx.splice(i,1)}}}

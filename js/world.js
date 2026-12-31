@@ -83,11 +83,11 @@ function doRest(m){S.fire=m.k;keepSave();all().forEach((p,i)=>{const d=p.down,q=
   hShots.length=heals.length=0;placeSquads(m.pn);ui.fade('Відпочинок');tone(196,294,.9,'sine',.35);tone(294,392,1.2,'sine',.3,.35)}
 
 /* --- збереження: у браузері того, хто створив гру --- */
-const readSave=()=>{try{const s=JSON.parse(store.get('town')||'null');if(s&&Array.isArray(s.lit)&&(FIRES[s.k]||s.boss))return {k:FIRES[s.k]?s.k:-1,lit:FIRES.map((_,i)=>!!s.lit[i]),boss:!!s.boss}}catch{}return null};
-const keepSave=()=>{if(S.host)store.set('town',JSON.stringify({k:S.fire,lit:S.lit,boss:S.bossDone}))};
+const readSave=()=>{try{const s=JSON.parse(store.get('town')||'null');if(s&&Array.isArray(s.lit)&&(FIRES[s.k]||s.boss||s.met))return {k:FIRES[s.k]?s.k:-1,lit:FIRES.map((_,i)=>!!s.lit[i]),boss:!!s.boss,met:!!s.met}}catch{}return null};
+const keepSave=()=>{if(S.host)store.set('town',JSON.stringify({k:S.fire,lit:S.lit,boss:S.bossDone,met:S.bossMet}))};
 const pickedMap=()=>store.get('map')=='arena'?'arena':'town';
 // подія «старт» для локації; sp — місця гравців
-function townStart(k,lit){const sp={};all().forEach((p,i)=>{sp[p.id]=spawnAt(k,i)});return {t:'start',map:'town',round:S.round,sp,pn:PLS.size,k,lit,b:S.bossDone?1:0,a:round2((FIRES[k]||TOWN_START).a)}}
+function townStart(k,lit){const sp={};all().forEach((p,i)=>{sp[p.id]=spawnAt(k,i)});return {t:'start',map:'town',round:S.round,sp,pn:PLS.size,k,lit,b:S.bossDone?1:0,f:S.bossMet?1:0,a:round2((FIRES[k]||TOWN_START).a)}}
 
 /* --- вигляд: арена чи місто --- */
 const SUN={arena:[-15,16,13],yard:[-14,21,15],town:[-19,62,36]};let skyDome=null;const sunAt=new T.Vector3();
