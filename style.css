@@ -11,6 +11,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #panel{pointer-events:auto;width:min(430px,48%);min-height:100%;padding:16px 24px;display:flex;flex-direction:column;justify-content:center;gap:10px;background:#1d1614d9}
 #panel p,#panel h1,#panel ul,#panel dl{margin:0}
 .boot #c{opacity:0}
+/* знімок майданчика видно, поки вантажиться гра */
+body{background:#1d1614 url(img/yard.webp) center/cover}
+html:not(.phone) .boot::after{content:'Завантаження…';position:fixed;right:28px;bottom:22px;font:700 18px Rubik,sans-serif;color:var(--ink);text-shadow:0 1px 6px #000c}
 /* головна сторінка: назва й три кнопки поверх міста */
 [data-s=main] #menu{background:linear-gradient(90deg,#1d1614f2 0,#1d1614c0 26%,#1d161400 58%)}
 [data-s=main] #panel{background:none;width:min(620px,52%);padding-left:clamp(24px,5vw,90px);gap:0}

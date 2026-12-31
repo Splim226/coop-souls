@@ -140,8 +140,10 @@ const GFX=[[2,1],[1.5,2],[1.15,2],[.9,3],[.7,5]],gfx={mode:'auto',l:1,n:0,t:0,f:
     else if(F>57&&this.l-1>this.bad&&++this.good>8){this.good=0;this.set(this.l-1)}}};
 R.shadowMap.autoUpdate=false;
 let lastF=performance.now();function frame(){requestAnimationFrame(frame);const n=performance.now();gfx.tick((n-lastF)/1000);lastF=n;menuWorld();advance();R.render(scene,cam)}
-// тло меню готуємо по частинах після першого кадру: спершу кнопки, потім місто, далі по одному герою
-let bootN=0;function menuWorld(){if(S.mode!='menu'&&S.mode!='lobby'||phone||bootN++<2)return;if(!inTown()){setWorld('town');return}if(S.mode=='menu'&&cast.length<CHARS.length){castAdd();return}document.body.classList.remove('boot')}
+// тло меню готуємо по частинах після першого кадру: спершу кнопки й знімок майданчика, потім сам майданчик і по одному герою
+let bootN=0;function menuWorld(){if(S.mode!='menu'&&S.mode!='lobby'||phone||bootN++<2)return;if(S.map!='yard'){setWorld('yard');return}if(S.mode=='menu'&&cast.length<CHARS.length){castAdd();return}
+  if(!townG){buildTown();townG.visible=skyDome.visible=false;return} // «Тернівка» готується наперед, щоб бій починався одразу
+  document.body.classList.remove('boot')}
 // коли вкладка згорнута, браузер зупиняє кадри; таймер у Worker не дає грі завмерти для інших
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),40)'],{type:'text/javascript'})));w.onmessage=()=>{if(document.hidden&&Net.role!='solo')advance()}}catch{}
 

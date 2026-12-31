@@ -90,12 +90,12 @@ const pickedMap=()=>store.get('map')=='arena'?'arena':'town';
 function townStart(k,lit){const sp={};all().forEach((p,i)=>{sp[p.id]=spawnAt(k,i)});return {t:'start',map:'town',round:S.round,sp,pn:PLS.size,k,lit,a:round2((FIRES[k]||TOWN_START).a)}}
 
 /* --- вигляд: арена чи місто --- */
-const SUN={arena:[-15,16,13],town:[-19,62,36]};let skyDome=null;const sunAt=new T.Vector3();
-function setWorld(m){S.map=m;const t=m=='town';if(t)buildTown();arenaG.visible=!t;if(townG)townG.visible=t;if(skyDome)skyDome.visible=t;
-  scene.fog.color.set(t?0xc4d6e6:0xc3ccd6);scene.fog.near=t?70:34;scene.fog.far=t?235:120;scene.background.set(t?0xc4d6e6:0xc3ccd6);cam.far=t?420:220;cam.updateProjectionMatrix();
-  sun.intensity=t?3.3:2.7;const c=sun.shadow.camera,w=t?46:18,h=t?46:14;Object.assign(c,{left:-w,right:w,top:h,bottom:-h,near:1,far:t?170:60});c.updateProjectionMatrix();sun.shadow.normalBias=t?.06:.02;sun.target.position.set(0,0,0);sun.position.set(...SUN[m]);if(!sun.target.parent)scene.add(sun.target)}
+const SUN={arena:[-15,16,13],yard:[-14,21,15],town:[-19,62,36]};let skyDome=null;const sunAt=new T.Vector3();
+function setWorld(m){S.map=m;const t=m=='town';const y=m=='yard';if(t)buildTown();if(y)buildYard();if(yardG)yardG.visible=y;arenaG.visible=!t&&!y;if(townG)townG.visible=t;if(skyDome)skyDome.visible=t;
+  scene.fog.color.set(t?0xc4d6e6:y?0xcce6f5:0xc3ccd6);scene.fog.near=t?70:y?30:34;scene.fog.far=t?235:y?190:120;scene.background.set(t?0xc4d6e6:0xc3ccd6);cam.far=t?420:220;cam.updateProjectionMatrix();
+  sun.intensity=t?3.3:2.7;const c=sun.shadow.camera,w=t?46:y?22:18,h=t?46:y?17:14;Object.assign(c,{left:-w,right:w,top:h,bottom:-h,near:1,far:t?170:60});c.updateProjectionMatrix();sun.shadow.normalBias=t?.06:.02;sun.target.position.set(0,0,0);sun.position.set(...SUN[m]);if(!sun.target.parent)scene.add(sun.target)}
 // тіні лише навколо гравця: сонце їде за ним кроками в один тексель, щоб тіні не мерехтіли
-function worldTick(dt){if(!inTown())return;const F=S.mode=='menu'||S.mode=='lobby'?0:18,c=sun.shadow.camera,q=(c.right-c.left)/sun.shadow.mapSize.x*8;sunAt.set(Math.round((P.pos.x+sin(S.yaw)*F)/q)*q,0,Math.round((P.pos.z+cos(S.yaw)*F)/q)*q);sun.target.position.copy(sunAt);sun.position.set(...SUN.town).add(sunAt);
+function worldTick(dt){if(S.map=='yard')yardTick(dt);if(!inTown())return;const F=S.mode=='menu'||S.mode=='lobby'?0:18,c=sun.shadow.camera,q=(c.right-c.left)/sun.shadow.mapSize.x*8;sunAt.set(Math.round((P.pos.x+sin(S.yaw)*F)/q)*q,0,Math.round((P.pos.z+cos(S.yaw)*F)/q)*q);sun.target.position.copy(sunAt);sun.position.set(...SUN.town).add(sunAt);
   skyDome.position.copy(cam.position);townTick(dt)}
 // літачок: обираємо напрям, де найменше будинків на шляху
 function clearHeading(p){if(!inTown())return round2(Math.random()*2*PI);let b=0,m=-1;for(let i=0;i<16;i++){const a=i/16*2*PI,f=k=>rayHit(p.x,p.z,p.x+sin(a)*k*46,p.z+cos(a)*k*46,6),v=min(f(1),f(-1))+f(1)*.3+Math.random()*.05;if(v>m){m=v;b=a}}return round2(b)}
