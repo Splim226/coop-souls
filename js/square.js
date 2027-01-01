@@ -50,7 +50,7 @@ const waveHelp=()=>!waveHere()?'':ladyHelp()||(waveWait()?`Чекаємо всі
 /* --- сходи біля дверей --- лише вигляд: бій рахується на рівній землі, а малюється на потрібній висоті */
 function floorH(x,z){const k=SQ.k,dx=x-153.5*k,dz=z-165*k,s=abs(dx*.656-dz*.754),d=dx*.754+dz*.656;if(s<7.2&&d>-1.5&&d<4.1)return d<3.05?.45:.45-.15*Math.ceil((d-3.05)/.35);
   if(x>108&&z<56){let b=1e9,u=0;for(let i=0;i<=40;i++){const a=SQ.arc(.42+i*.0145),q=hypot(a[0]*k-x,a[1]*k-z);if(q<b){b=q;u=i}}if(u>0&&u<40&&b<5.2)return b<3.8?.6:.6-.15*Math.ceil((b-3.8)/.35)}return 0}
-let camH=0;function drawScene(){const on=S.map=='square'&&squareG&&(S.mode=='play'||S.mode=='over'),L=[];if(on){camH=lerp(camH,P.down||P.fl?0:floorH(P.pos.x,P.pos.z),.2);cam.position.y+=camH;for(const o of [...ES,...PLS.values()]){const r=o.body.root,h=r.visible&&!o.fl?floorH(r.position.x,r.position.z):0;if(h>0){r.position.y+=h;L.push([r,h])}}}
+let camH=0;function drawScene(){if(cpOn())return campusDraw();cpCam=null;const on=S.map=='square'&&squareG&&(S.mode=='play'||S.mode=='over'),L=[];if(on){camH=lerp(camH,P.down||P.fl?0:floorH(P.pos.x,P.pos.z),.2);cam.position.y+=camH;for(const o of [...ES,...PLS.values()]){const r=o.body.root,h=r.visible&&!o.fl?floorH(r.position.x,r.position.z):0;if(h>0){r.position.y+=h;L.push([r,h])}}}
   R.render(scene,cam);if(on){cam.position.y-=camH;for(const [r,h] of L)r.position.y-=h}}
 
 /* ============ ВИГЛЯД ============ */

@@ -36,7 +36,7 @@ function mkTag(p){const d=document.createElement('div');d.className='tag';d.appe
 
 /* --- ефекти --- */
 const num=n=>String(Math.round(n*10)/10).replace('.',','),pr=new T.Vector3();
-const toScreen=(p,y)=>{pr.set(p.x,p.y+y,p.z).project(cam);return [(pr.x+1)/2*innerWidth,(1-pr.y)/2*innerHeight,pr.z<1]};
+const toScreen=(p,y)=>{pr.set(p.x,p.y+y+cpRel(p.x,p.z),p.z).project(cam);return [(pr.x+1)/2*innerWidth,(1-pr.y)/2*innerHeight,pr.z<1]};
 function floatNum(p,txt,color){const [x,y,v]=toScreen(p,1.9);if(!v)return;const d=document.createElement('div');d.className='num';d.textContent=txt;d.style.cssText=`left:${x+Math.random()*30-15}px;top:${max(70,y)}px;color:${color}`;$('hud').append(d);setTimeout(()=>d.remove(),950)}
 const pGeo=new T.IcosahedronGeometry(.05,0);
 function burst(p,y,color,n,sp,k){for(let i=0;i<n;i++){const o=new T.Mesh(pGeo,new T.MeshBasicMaterial({color}));o.position.set(p.x,p.y+y,p.z);const a=Math.random()*2*PI,u=Math.random();scene.add(o);fx.push({o,k,v:new T.Vector3(cos(a)*sp,sp*(.4+u),sin(a)*sp).multiplyScalar(.4+Math.random()*.6),t:0,d:.6})}}
@@ -217,7 +217,7 @@ const hurtP=p=>p.hp<p.ch.hp-.01;
 function aimAlly(){const L=all().filter(p=>p!==P&&ground(p)),a=p=>abs(angD(atan2(p.pos.x-P.pos.x,p.pos.z-P.pos.z),S.yaw)),k=L.filter(p=>a(p)<.28).sort((x,y)=>a(x)-a(y))[0];if(k&&hurtP(k))return k;
   return L.filter(hurtP).sort((x,y)=>x.hp/x.ch.hp-y.hp/y.ch.hp||d2(x.pos,P.pos)-d2(y.pos,P.pos))[0]||(hurtP(P)?P:k||L[0]||P)}
 const helper=ch=>ch.q.type=='rolls'||ch.e.type=='dance',relT=ch=>({throw:.17,plate:.42,gun:.02})[ch.attack.style]||.38,lenT=ch=>({throw:.5,plate:.68,gun:.24})[ch.attack.style]||.62;
-const viewDir=()=>new T.Vector3(sin(S.yaw)*cos(S.pitch),-sin(S.pitch),cos(S.yaw)*cos(S.pitch));
+const viewDir=()=>{const v=new T.Vector3(sin(S.yaw)*cos(S.pitch),-sin(S.pitch),cos(S.yaw)*cos(S.pitch));return S.map=='campus'?slopeDir(v):v};
 // точка, на яку дивиться приціл: ворог, підлога або просто далечінь. Автонаводки немає: постріл летить точно туди
 function sight(){const o=new T.Vector3(P.pos.x,S.eye,P.pos.z),d=viewDir();let t=30;if(d.y<-.001)t=min(t,o.y/-d.y);const a=d.x*d.x+d.z*d.z;
   if(a>1e-6)for(const e of ES)if(here(e)){const x=o.x-e.pos.x,z=o.z-e.pos.z,b=x*d.x+z*d.z,q=b*b-a*(x*x+z*z-(e.dog?1.7:e.boss?bossR(e)**2:.16));if(q<0)continue;const k=(-b-Math.sqrt(q))/a,y=o.y+d.y*k-(e.dog||e.lady?e.pos.y:0);if(k>0&&k<t&&y>(e.dog?-.2:0)&&y<(e.dog?DOG.h:e.lady?LADY.h:e.boss?BOSS.h:1.95))t=k}
