@@ -4,10 +4,10 @@
    Коли знято 60% здоров'я, падає на бік: рахуються лише удари по животу. Потім — гвинт на спині, політ, блювотина, какашки, гавкіт.
    Бій рахує головний (dogBrain), інші бачать результат подіями й знімками. Числа можна міняти тут. */
 const DOG={name:'Громадний пес',hp:1000,perPlayer:150,stage:.4, // stage — частка здоров'я, на якій починається перехід
-  scale:2.7,r:.93,h:3.4,mouth:2.05,speed:3.7,home:{x:70,z:-119},yard:{x0:49.9,x1:90.1,z0:-131.2,z1:-101.5},
+  scale:2.7,r:1.42,h:3.4,mouth:2.05,speed:3.7,home:{x:70,z:-119},yard:{x0:49.9,x1:90.1,z0:-131.2,z1:-101.5},
   bite:{dmg:20,dmg2:30,up:.5,reach:1.75,rest:1},
   jump:{cd:[5,8],up:.75,fly:.95,h:4.6,r:4.2,stun:3,rest:1.15},
-  spin:{cd:[9,14],up:.9,time:5,speed:10,dmg:[25,30],r:2.7,each:1.1,rest:1.9},
+  spin:{cd:[9,14],up:.9,time:5,speed:10,dmg:[25,30],r:2.9,each:1.1,rest:1.9},
   belly:{hp:.1,time:14,mult:1.5,back:.1}, // hp — скільки зняти по животу (частка повного здоров'я); back — скільки повернеться, якщо не встигли
   fly:{y:3.7,speed:6.2},spew:{dmg:35,cd:[3.4,5.2],up:.8,gap:.38,speed:15,g:9,r:.62},puddle:{r:1.75,time:5,dmg:10,tick:1,slowT:.7},
   poo:{cd:[1.5,2.7],g:9,r:.9,freeze:7},dive:{cd:[6,9],up:.75,speed:11.5,time:1.7,rest:2.7},bark:{cd:[13,19],add:.1,max:5,len:1.5},
@@ -65,12 +65,12 @@ function dogBrain(e,dt){const B=DOG,Y=B.yard,go=s=>{e.st=s;e.t=0;e.done=0};if(e.
   if(e.stun>0){e.stun=max(0,e.stun-dt);e.speed=lerp(e.speed,0,FLT(dt,10));e.pos.y=lerp(e.pos.y,0,FLT(dt,6));e.t=0;return} // у польоті оглушений падає на землю
   const sdt=dt*e.slow;e.t+=sdt;e.think-=dt;for(const k of ['tC','sC','pC','vC','bC','kC'])e[k]-=sdt;
   let g=PLS.get(e.target);if(!g||!L.includes(g)||e.think<=0&&(e.st=='chase'||e.st=='fly')){e.think=2.4;g=[...L].sort((a,b)=>d2(a.pos,e.pos)-d2(b.pos,e.pos)+(Math.random()-.5)*7)[0];e.target=g.id}
-  const a=atan2(g.pos.x-e.pos.x,g.pos.z-e.pos.z),d=d2(g.pos,e.pos),M=dogMul(e),bite=dmg=>{for(const p of L)if(e.pos.y<1.3&&(dogMouth(e,p.pos)<B.bite.reach||dogGap(e,p.pos)<.5&&abs(angD(atan2(p.pos.x-e.pos.x,p.pos.z-e.pos.z),e.ry))<.8))hurtPL(p,round2(dmg*M))};
+  const a=atan2(g.pos.x-e.pos.x,g.pos.z-e.pos.z),d=d2(g.pos,e.pos),M=dogMul(e),bite=dmg=>{for(const p of L)if(e.pos.y<1.3&&(dogMouth(e,p.pos)<B.bite.reach||dogGap(e,p.pos)<.95&&abs(angD(atan2(p.pos.x-e.pos.x,p.pos.z-e.pos.z),e.ry))<.8))hurtPL(p,round2(dmg*M))};
   let want=0,tr=5,dir=null,y=0,yk=5;
   if(!e.ph&&e.hp<=e.max*B.stage&&!DSOLID[e.st]||e.st=='spin'&&!e.ph&&e.hp<=e.max*B.stage){const c=atan2(B.home.x-e.pos.x,B.home.z-e.pos.z);go('down');e.side=angD(c,e.ry)>0?1:-1;e.bar=round2(e.max*B.belly.hp);emit({t:'ddown',v:e.bar,s:e.side})}
   switch(e.st){
     case 'idle':go('chase');break;
-    case 'chase':if(e.sC<=0){go('curl');e.sC=rr(B.spin.cd)}else if(e.tC<=0&&d>2.6){go('crouch');e.tC=rr(B.jump.cd)}else if(dogMouth(e,g.pos)<B.bite.reach-.35||dogGap(e,g.pos)<.5&&abs(angD(a,e.ry))<.7)go('windup');else{want=B.speed;tr=dogGap(e,g.pos)<1.2?7:4}break;
+    case 'chase':if(e.sC<=0){go('curl');e.sC=rr(B.spin.cd)}else if(e.tC<=0&&d>2.6){go('crouch');e.tC=rr(B.jump.cd)}else if(dogMouth(e,g.pos)<B.bite.reach-.35||dogGap(e,g.pos)<.75&&abs(angD(a,e.ry))<.7)go('windup');else{want=B.speed;tr=dogGap(e,g.pos)<1.2?7:4}break;
     case 'windup':if(e.t>B.bite.up)go('strike');break;
     case 'strike':tr=1;want=e.t<.16?5:0;if(e.t>.13&&!e.done){e.done=1;bite(B.bite.dmg)}if(e.t>.45)go('rest');break;
     case 'rest':if(e.t>B.bite.rest)go(e.ph?'fly':'chase');break;
@@ -170,7 +170,7 @@ function dogPose(e,dt){const b=e.body,B=b.B,on=e.hp>0,play=S.mode=='play',w=S.ti
   else if(e.st=='crouch'){k=10;y=-.26;pit=-.04;P_(DLEG(-.95,1.75,-.7,-.75,1.35,-1.25,.6),{neck:[-.1,0,0],head:[.1,0,0],jaw:[.3,0,0],t1:[-.7,.3*wag,0]})}
   else if(e.st=='jump'){k=14;const u=t/DOG.jump.fly;pit=lerp(-.42,.42,clamp(u));P_(DLEG(-1.1,.35,.2,.95-u*1.4,.2,.1,.2),{neck:[-.1,0,0],jaw:[.7,0,0],t1:[-.9,0,0]})}
   else if(e.st=='land'){k=t<.15?40:7;const q=t<.5;y=q?-.28:-.05;P_(q?DLEG(-.95,1.8,-.7,-.8,1.4,-1.25,.6):{},{neck:[q?.3:0,0,0],jaw:[.3,0,0]})}
-  else if(e.st=='curl'||e.st=='spin'){k=11;y=-.345;pit=.02;P_(DTUCK,{neck:[.55,0,0],head:[.5,0,0],jaw:[0,0,0],t1:[.35,.3,0],t2:[.5,.3,0],t3:[.5,0,0],chest:[.08,0,0]})}
+  else if(e.st=='curl'||e.st=='spin'){k=11;y=-.13;pit=.02;P_(DTUCK,{neck:[.55,0,0],head:[.5,0,0],jaw:[0,0,0],t1:[.35,.3,0],t2:[.5,.3,0],t3:[.5,0,0],chest:[.08,0,0]})}
   else if(e.st=='dizzy'){k=6;y=-.05;P_({hip:[0,0,.06*sin(w*4)],neck:[.15,.3*sin(w*5),0],head:[.1,.3*sin(w*5+1),.25*sin(w*4)],jaw:[.5,0,0],fLa:[-.1,0,.12],fRa:[.1,0,-.12]})}
   else if(e.st=='down'){k=9;const l=e.side,q=sin(w*9);tz=l*PI/2;P_(DLEG(-.5+.16*q,.7,.1,-.25-.14*q,.45,-.4,.2),{fRa:[-.3-.16*q,0,0],hRa:[-.05+.14*q,0,0],neck:[-.1+.12*sin(w*5),0,0],head:[-.1,0,0],jaw:[.5+.12*sin(w*8),0,0],t1:[-.1,.5*wag,0]})}
   else if(e.st=='getup'){k=5}
@@ -186,7 +186,7 @@ function dogPose(e,dt){const b=e.body,B=b.B,on=e.hp>0,play=S.mode=='play',w=S.ti
   const f=FLT(dt,k);e.step+=e.speed*dt*2.15;for(const o of b.bones){const q=x[o.name]||[0,0,0];for(let i=0;i<3;i++)o.a[i]=lerp(o.a[i],q[i],f);o.rotation.set(o.a[0],o.a[1],o.a[2])}
   const h=B.hip;h.position.y=h.r0.y+(e.hy=lerp(e.hy||0,y,f));b.sk.rotation.x=e.pi=lerp(e.pi||0,pit,f);b.sk.position.y=.7*(1-cos(e.pi));
   // на бік валиться довкола середини тулуба
-  e.tz=lerp(e.tz||0,tz,FLT(dt,on?6:4));{const r=.68,H=lerp(r,.33,clamp(abs(e.tz)/(PI/2)));b.tilt.rotation.z=e.tz;b.tilt.position.set(sin(e.tz)*r,H-cos(e.tz)*r,0)}
+  e.tz=lerp(e.tz||0,tz,FLT(dt,on?6:4));{const r=.62,H=lerp(r,.56,clamp(abs(e.tz)/(PI/2)));b.tilt.rotation.z=e.tz;b.tilt.position.set(sin(e.tz)*r,H-cos(e.tz)*r,0)}
   const sp=e.st=='spin'&&on&&!(e.stun>0);if(sp)e.spA+=dt*15*min(1,t*2);else if(e.spA){const n=Math.ceil(e.spA/(2*PI))*2*PI;e.spA=e.spA+(n-e.spA)*FLT(dt,7);if(n-e.spA<.02)e.spA=0}b.root.rotation.y=e.ry+e.spA;
   if(sp&&play&&(e.dst=(e.dst||0)-dt)<=0){e.dst=.05;const a=e.spA*1.7;burst({x:e.pos.x+sin(a)*1.5,y:0,z:e.pos.z+cos(a)*1.5},.1,0xb3a78c,2,3,1)}
   // гвинт виростає, а розкручений — зливається в диск
@@ -215,7 +215,7 @@ function dogFxTick(dt){const v=S.map=='village'&&villageG;if(v&&!slab)buildSlab(
       if((e.dst=(e.dst||0)-dt)<=0){e.dst=.07;const a=Math.random()*6.28,R1=DOG.rise.r;burst({x:DOG.home.x+sin(a)*R1,y:0,z:DOG.home.z+cos(a)*R1},.08,0x9c917a,2,2.4,1.1)}
       if(canAct()&&e.pt<2.2){const q=d2(DOG.home,P.pos);if(q>1){S.yaw+=angD(atan2(DOG.home.x-P.pos.x,DOG.home.z-P.pos.z),S.yaw)*FLT(dt,3);S.pitch=lerp(S.pitch,clamp(atan2(S.eye-.4,q),0,.6),FLT(dt,3))}}}
     // світла пляма підказує, де живіт
-    const dn=e&&e.st=='down'&&S.mode=='play'&&e.hp>0;if(dn&&!bel){bel=new T.Mesh(new T.RingGeometry(.72,1,40),new T.MeshBasicMaterial({color:0xffc83a,transparent:true,depthWrite:false,side:T.DoubleSide}));bel.rotation.x=-PI/2;scene.add(bel)}if(bel){bel.visible=!!dn;if(dn){const b=bellyDir(e),u=S.time*1.3%1;bel.position.set(e.pos.x+b.x*2.2,.07,e.pos.z+b.z*2.2);bel.scale.setScalar(1.7-.9*u);bel.material.opacity=.25+.75*u}}}
+    const dn=e&&e.st=='down'&&S.mode=='play'&&e.hp>0;if(dn&&!bel){bel=new T.Mesh(new T.RingGeometry(.72,1,40),new T.MeshBasicMaterial({color:0xffc83a,transparent:true,depthWrite:false,side:T.DoubleSide}));bel.rotation.x=-PI/2;scene.add(bel)}if(bel){bel.visible=!!dn;if(dn){const b=bellyDir(e),u=S.time*1.3%1;bel.position.set(e.pos.x+b.x*2.95,.07,e.pos.z+b.z*2.95);bel.scale.setScalar(1.7-.9*u);bel.material.opacity=.25+.75*u}}}
   if(aim_&&aim_.visible){aim_.t-=dt;const u=1-clamp(aim_.t/aim_.T);aim_.material.opacity=.55+.4*sin(S.time*22);aim_.i.scale.setScalar(max(.01,u));if(aim_.t<-.4||S.mode!='play')aim_.visible=false}
   for(let i=dFx.length;i--;){const s=dFx[i];s.t+=dt;let end=false;
     if(s.v){s.v.y-=s.g*dt;s.o.position.addScaledVector(s.v,dt);if(!s.k){s.o.rotation.x+=dt*7;s.o.rotation.z+=dt*4}if(s.s){const u=clamp(s.t/s.T);s.s.scale.setScalar(DOG.poo.r*(.35+.65*u));s.s.material.opacity=.18+.5*u}end=s.o.position.y<-1.5||s.t>5}
