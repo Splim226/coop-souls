@@ -252,6 +252,6 @@ function buildVillage(){
   let clk=0;const C0=new T.Color(0xc4d6e6),C1=new T.Color(0xb7c7b2),cc=new T.Color(),fw=V3();
   const sort=()=>{const X=cam.position.x,Z=cam.position.z,far=scene.fog.far+6;trees.forEach((L,k)=>{let a=0,b=0;const [A,F]=TN[k];for(const t of L){const d=hypot(t[0]-X,t[1]-Z);if(d>far)continue;const o=d<30?A:F,i=d<30?a++:b++;o.setMatrixAt(i,t[2]);cc.setScalar(t[3]);o.setColorAt(i,cc)}A.count=a;F.count=b;A.visible=a>0;F.visible=b>0;for(const o of [A,F]){o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true}});
     for(const [o,b,d] of near)o.visible=hypot(b.center.x-X,b.center.z-Z)-b.radius<d;for(const [a,b] of lods){const n=hypot(a.position.x-X,a.position.z-Z);a.visible=n<26;b.visible=n>=26&&n<110}};
-  let lx=1e9,lz=1e9,told=false;villageTick=dt=>{clk+=dt;if(S.mode=='play'){const c=P.pos.z<-101;if(c&&!told)ui.toast('Тут чекатиме бос. Його ще не додано');told=c}fireTick(fires,dt,clk,q);const f=vForest(cam.position.x,cam.position.z);scene.fog.near=lerp(70,14,f);scene.fog.far=lerp(235,92,f);cc.copy(C0).lerp(C1,f);scene.fog.color.copy(cc);scene.background.copy(cc);sun.intensity=lerp(3.3,2.3,f);
+  let lx=1e9,lz=1e9;villageTick=dt=>{clk+=dt;fireTick(fires,dt,clk,q);const f=vForest(cam.position.x,cam.position.z);scene.fog.near=lerp(70,14,f);scene.fog.far=lerp(235,92,f);cc.copy(C0).lerp(C1,f);scene.fog.color.copy(cc);scene.background.copy(cc);sun.intensity=lerp(3.3,2.3,f);
     if(nt--<=0||hypot(cam.position.x-lx,cam.position.z-lz)>6){nt=12;lx=cam.position.x;lz=cam.position.z;sort()}};
 }
