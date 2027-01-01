@@ -134,7 +134,7 @@ function bossBrain(e,dt){if(e.dog)return dogBrain(e,dt);const B=BOSS,Y=B.yard,go
   else if(e.st=='throw'){tr=2;if(e.t>.45)go('chase')}
   else if(e.st=='armor'){tr=2;if(e.t>B.armor.time*.65&&!e.done){e.done=true;e.ph=1;e.bar=B.armor.hp;e.hC=1.2;emit({t:'bbar',v:e.bar})}if(e.t>B.armor.time)go('chase')}
   else if(e.st=='juiceup'){tr=3.2;if(e.t>B.juice.up){go('juice');e.jt=B.juice.tick*.4}}
-  else if(e.st=='juice'){tr=0;const m=B.juice.turn*dt;e.ry+=clamp(angD(a,e.ry),-m,m);if((e.jt-=sdt)<=0){e.jt+=B.juice.tick;for(const p of L)if(juiceHits(e,p)){emit({t:'wet',id:p.id});hurtPL(p,B.juice.dps*B.juice.tick)}}if(e.t>B.juice.time){e.hC=rr(B.juice.cd);go('rest')}}
+  else if(e.st=='juice'){tr=0;const m=B.juice.turn*dt;e.ry+=clamp(angD(a,e.ry),-m,m);if((e.jt-=sdt)<=0){e.jt+=B.juice.tick;for(const p of L)if(juiceHits(e,p)&&!(dodging(p)&&(dodged(p),true))){emit({t:'wet',id:p.id});hurtPL(p,B.juice.dps*B.juice.tick)}}if(e.t>B.juice.time){e.hC=rr(B.juice.cd);go('rest')}}
   else if(e.st=='land'){tr=e.t>.9?4:0;if(e.t>1.5)go('chase')}
   else if(e.st=='rest'){if(e.t>B.punch.rest)go('chase')}
   if(tr)e.ry+=angD(a,e.ry)*FLT(dt,tr);

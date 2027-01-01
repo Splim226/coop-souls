@@ -52,7 +52,7 @@ function hurtDog(e,d,big,by){if(!dogPrey().length||e.gone>0||e.st=='rise'||e.st=
 const DSOLID={up:1,rise:1,roar:1,jump:1,spin:1,down:1,grow:1,getup:1};
 function stunDog(e,s){if(e.hp<=0||S.time<e.imm||DSOLID[e.st])return;e.stun=max(e.stun,s*DOG.stun);e.imm=S.time+DOG.stunCd;e.st=e.ph?'fly':'chase';e.t=0}
 // оглушує (k=0) або заморожує (k=1) гравця; стрибок «Туша» й неуразливість рятують, одразу вдруге не чіпляється
-function dazePL(p,k,s){if(!ground(p)||p.saf>0||p.sk?.type=='leap'||S.time<(p.dzI||0)||S.mode!='play')return false;p.dzI=S.time+s+(k?5:2);p.sk=null;emit({t:'daze',id:p.id,k,s});return true}
+function dazePL(p,k,s){if(!ground(p)||p.saf>0||p.sk?.type=='leap'||S.time<(p.dzI||0)||S.mode!='play')return false;if(dodging(p)){dodged(p);return false}p.dzI=S.time+s+(k?5:2);p.sk=null;emit({t:'daze',id:p.id,k,s});return true}
 const dogSpot=()=>{const Y=DOG.yard;return {x:lerp(Y.x0+3,Y.x1-3,Math.random()),z:lerp(Y.z0+2,Y.z1-2,Math.random())}};
 function dogBrain(e,dt){const B=DOG,Y=B.yard,go=s=>{e.st=s;e.t=0;e.done=0};if(e.hp<=0||S.mode!='play')return;
   if(e.st=='up'){e.t=allArrived()?e.t+dt:0;if(e.t>.6){go('rise');e.aw=true;emit({t:'drise'})}return}
