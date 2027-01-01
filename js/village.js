@@ -44,7 +44,7 @@ LOCS.village={name:'Село',sol:[],cells:new Map(),keep:vWalk.keep,view:()=>le
 /* --- файли локації: «фото», поверхні й статуї; вантажаться в меню, коли решта вже готова --- */
 let vLoad=null;const vTex={};
 function villageReady(){if(!vLoad){vLoad={n:0,st:false};const tl=new T.TextureLoader(),V='?v='+(document.querySelector('script[src*="village.js"]')?.src.split('?v=')[1]||1);
-    for(const k of ['photo','stone','rub','mase','slate','red','tile','board','conc','grass','forest','road','trail','back']){vLoad.n++;const done=()=>{vLoad.n--},t=vTex[k]=tl.load('img/village/'+k+'.webp'+V,done,undefined,done);t.colorSpace=T.SRGBColorSpace;t.anisotropy=k=='photo'?4:8;if(k!='photo')t.wrapS=t.wrapT=T.RepeatWrapping}
+    for(const k of ['photo','stone','rub','mase','slate','red','tile','board','conc','grass','forest','road','trail','back']){vLoad.n++;const done=()=>{vLoad.n--;if(vTex[k].image)texQ.push(vTex[k])},t=vTex[k]=tl.load('img/village/'+k+'.webp'+V,done,undefined,done);t.colorSpace=T.SRGBColorSpace;t.anisotropy=k=='photo'?4:8;if(k!='photo')t.wrapS=t.wrapT=T.RepeatWrapping}
     const s=document.createElement('script');s.src='js/statues.js'+V;s.onload=()=>{vLoad.st=true;for(const f of vLoad.wait||[])f()};s.onerror=()=>{vLoad.st=true;vLoad.bad=true};document.head.append(s)}
   return !vLoad.n&&vLoad.st}
 const vStatue=f=>vLoad.st?vLoad.bad||f():(vLoad.wait??=[]).push(f);

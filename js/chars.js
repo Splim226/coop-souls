@@ -49,7 +49,7 @@ let backMat;const shieldBack=()=>backMat??=new T.MeshStandardMaterial({roughness
   g.lineJoin='round';line(1);g.strokeStyle='#bab6b3';g.lineWidth=66;g.stroke();line(.87);g.strokeStyle='#3d3a39';g.lineWidth=5;g.stroke();line(.855);g.strokeStyle='#d3cfcc80';g.lineWidth=2.5;g.stroke();
   P.forEach(([x,y],i)=>{if(i%4!=1)return;const X=(.5+(x-.5)*.935)*w,Y=(.46+(y-.46)*.935)*h;g.fillStyle='#45413f';g.beginPath();g.arc(X+1.5,Y+2,9,0,7);g.fill();g.fillStyle='#d5d1ce';g.beginPath();g.arc(X,Y,7.5,0,7);g.fill();g.fillStyle='#ffffffb0';g.beginPath();g.arc(X-2,Y-2.5,2.6,0,7);g.fill()})})});
 function artItem(name,H,dx,dep){const A=ARTS[name],W=H*A.asp,G=new T.Group();
-  const m=artMat[name]??=(()=>{const t=new T.TextureLoader().load('img/'+name+'.webp');t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshStandardMaterial({map:t,alphaTest:.5,roughness:.42,metalness:0})})();
+  const m=artMat[name]??=(()=>{const t=new T.TextureLoader().load('img/'+name+'.webp',t=>texQ.push(t));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return new T.MeshStandardMaterial({map:t,alphaTest:.5,roughness:.42,metalness:0})})();
   const s=new T.Shape(),P=[...A.L,...A.R.slice().reverse()];P.forEach(([x,y],i)=>s[i?'lineTo':'moveTo'](clamp(x-.5,-dx,dx)*W*.97,(.5-y)*H*.985));
   mesh(new T.ExtrudeGeometry(s,{depth:dep,bevelEnabled:false}),mat(0x9a938e,{metalness:.1,roughness:.4}),0,0,-dep/2,G);
   const g=new T.PlaneGeometry(W,H);mesh(g,m,0,0,dep/2+.0012,G);mesh(g,m,0,0,-dep/2-.0012,G).rotation.y=PI;

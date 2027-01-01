@@ -17,6 +17,7 @@ function headPoint(d,k){ // d — напрям на одиничній сфер�
     +.055*G(0,-.375,.17*lw,.04)+.07*G(0,-.485,.14*lw,.05)-.045*G(0,-.43,.2*lw,.02)+.07*G(0,-.72,.2,.13));
   if(k.dbl){const q=exp(-(((y+.86)/.13)**2))*smooth(-.3,.6,d.z);z+=q*k.dbl;y-=q*k.dbl*.5}
   return [x,y,z,G,G2,f]}
+const eyeTs={}; // одна текстура ока на колір, а не на кожного ворога
 function makeHead(k){
   if(k.build)return k.build();
   const HS=56,CS=112,g=new T.SphereGeometry(1,HS,HS),p=g.attributes.position,uv=g.attributes.uv,im=new ImageData(CS+1,CS+1),d=new T.Vector3(),c=new T.Color(),
@@ -37,7 +38,7 @@ function makeHead(k){
   // шов сфери
   const n=g.attributes.normal;for(let j=0;j<=HS;j++){const a=j*(HS+1),b=a+HS,v=new T.Vector3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)}
   const H=new T.Group(),sm=new T.MeshStandardMaterial({map:canvasTex(CS+1,CS+1,c=>c.putImageData(im,0,0)),roughness:.62});mesh(g,sm,0,0,0,H);
-  const eyeT=canvasTex(256,128,(c)=>{c.fillStyle='#f3ebe4';c.fillRect(0,0,256,128);const g=c.createRadialGradient(64,64,3,64,64,19);g.addColorStop(0,'#120b08');g.addColorStop(.42,'#120b08');g.addColorStop(.48,k.eye);g.addColorStop(.85,k.eye);g.addColorStop(1,'#20130d');c.fillStyle=g;c.beginPath();c.ellipse(64,64,13,19*.72,0,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(68,58,2.4,0,7);c.fill()});
+  const eyeT=eyeTs[k.eye]??=canvasTex(256,128,(c)=>{c.fillStyle='#f3ebe4';c.fillRect(0,0,256,128);const g=c.createRadialGradient(64,64,3,64,64,19);g.addColorStop(0,'#120b08');g.addColorStop(.42,'#120b08');g.addColorStop(.48,k.eye);g.addColorStop(.85,k.eye);g.addColorStop(1,'#20130d');c.fillStyle=g;c.beginPath();c.ellipse(64,64,13,19*.72,0,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(68,58,2.4,0,7);c.fill()});
   const lid=mat(k.skin,{roughness:.65}),ink=mat(k.hair,{roughness:.7});
   for(const s of [-1,1]){const e=new T.Group();e.position.set(s*.29,.115,.635);e.rotation.y=s*.14;H.add(e);
     const b=mesh(new T.SphereGeometry(.135,28,20),new T.MeshStandardMaterial({map:eyeT,roughness:.18}),0,0,0,e);b.rotation.y=0;b.castShadow=false;b.scale.x=1.12;

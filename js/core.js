@@ -20,7 +20,8 @@ function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/in
 addEventListener('resize',size);size();
 
 /* ============ ДОПОМІЖНЕ ДЛЯ МОДЕЛЕЙ ============ */
-const canvasTex=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;return t};
+const texQ=[]; // черга на стиснення, див. texpack.js
+const canvasTex=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;texQ.push(t);return t};
 const grain=(g,w,h,n,a)=>{for(let i=0;i<n;i++){g.fillStyle=rnd()<.5?`rgba(0,0,0,${a})`:`rgba(255,255,255,${a})`;g.fillRect(rnd(0,w),rnd(0,h),2,2)}};
 const mat=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.85,...o});
 const mesh=(g,m,x=0,y=0,z=0,p)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p&&p.add(o);return o};
