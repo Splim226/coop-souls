@@ -3,18 +3,18 @@
    На половині здоров'я злітає над площею, ховається в кокон і вилазить із нього Соломією: вогняні крила й атаки вогнем.
    Бій рахує головний (ladyBrain), інші бачать результат подіями й знімками. Числа можна міняти тут. */
 const LADY={names:['Маргаріта','Соломія'],hp:2000,perPlayer:1,stage:.5,rageAt:.15,rage:1.25, // stage — частка здоров'я, на якій починається перехід; rage — у скільки разів частіше атакує нижче rageAt
-  r:.5,h:3,scale:1.5,speed:3.5,stun:.4,stunCd:8,enter:{walk:8.5,speed:2.3,pose:1.5},gap:[.9,1.5], // gap — перерва між атаками здалеку
-  kick:{dmg:15,up:.5,reach:2.1,arc:.8,rest:.85},
-  peas:{dmg:10,n:5,step:.24,up:.6,speed:12,r:.48,cd:[3.8,6]},
-  big:{dmg:20,n:3,up:.8,hop:.62,h:2.3,r:2.1,cd:[8,12]},
-  whirl:{dmg:8,up:.7,time:3,speed:6.4,turn:4,r:.75,each:.75,tired:2,cd:[10,14]},
-  phone:{up:1.5,stun:2,range:26,look:.72,cd:[13,18]}, // look — наскільки (у радіанах) треба відвернутися, щоб не засліпило
-  cocoon:{y:4.5,rise:1.5,time:8,born:2.6,gap:.5,dmg:10,r:1.35,fall:1.35,blast:{dmg:20,r:4}},
-  wing:{dmg:20,up:.75,reach:3.6,arc:1.35,rest:1,cd:[1.6,2.6]},
-  feather:{dmg:12,n:7,up:.75,gap:.24,speed:14,r:.55,cd:[4.5,7]},
-  lane:{dmg:25,up:1.15,speed:17,w:.95,min:9,max:21,fire:{time:5,dmg:5,tick:1,w:.9},cd:[8,12]},
-  ring:{dmg:20,up:.95,speed:7.5,max:17,cd:[8,12]},
-  phoenix:{dmg:35,y:7.5,up:.9,time:3,r:6.5,aim:1.35,fall:.28,zone:3.3,out:5,mult:1.5,cd:[19,25]}};
+  r:.5,h:3,scale:1.5,speed:3.5,stun:.4,stunCd:8,enter:{walk:8.5,speed:2.3,pose:1.5},gap:[.5,.9], // gap — перерва між атаками здалеку
+  kick:{dmg:15,up:.34,reach:2.1,arc:.8,rest:.55},
+  peas:{dmg:10,n:5,step:.24,up:.4,speed:15.5,r:.48,cd:[2.6,4.2]},
+  big:{dmg:20,n:3,up:.55,hop:.48,h:2,r:2.1,cd:[5.5,8.5]},
+  whirl:{dmg:8,up:.45,time:3,speed:7.8,turn:4.8,r:.75,each:.6,tired:2,cd:[7,10]},
+  phone:{up:1.1,stun:2,range:26,look:.72,cd:[9,13]}, // look — наскільки (у радіанах) треба відвернутися, щоб не засліпило
+  cocoon:{y:4.5,rise:1.5,time:8,born:2.2,gap:.36,dmg:10,r:1.35,fall:1.05,blast:{dmg:20,r:4}},
+  wing:{dmg:20,up:.5,reach:3.6,arc:1.35,rest:.65,cd:[1,1.8]},
+  feather:{dmg:12,n:7,up:.5,gap:.17,speed:18,r:.55,cd:[3.2,5]},
+  lane:{dmg:25,up:.8,speed:22,w:.95,min:9,max:21,fire:{time:5,dmg:5,tick:1,w:.9},cd:[5.5,8.5]},
+  ring:{dmg:20,up:.65,speed:10,max:17,cd:[5.5,8.5]},
+  phoenix:{dmg:35,y:7.5,up:.7,time:2.2,r:6.5,aim:1,fall:.22,zone:3.3,out:5,mult:1.5,cd:[14,19]}};
 let LD=null;const lShots=[],lBig=[],lDrops=[],lRings=[],lFires=[],lFx=[];let lId=0;
 const ladyHp=n=>hpFor(LADY,n),ladyPrey=()=>all().filter(ground),ladyFly={up:1,orbit:1,aim:1,fall:1,lane:1,rise:1,cocoon:1,born:1},
   LHARD={enter:1,pose:1,rise:1,cocoon:1,born:1}, // у цих станах її не поранити
@@ -108,7 +108,7 @@ function hideLady(){ladyClear();if(LD){hideEnemy(LD);LD.body.co.visible=LD.body.
 // модель і шейдери готуємо разом із площею, щоб бій не почався з ривка
 function warmLady(){if(LD||S.bossDone)return;const b=getLady();hideEnemy(b);const g=new T.Group(),q=new T.PlaneGeometry(.1,.1);for(const m of [FLAME,PLUME,GLOW,SILK,pMat,bigM])g.add(new T.Mesh(q,m));R.compile(g,cam,scene)}
 // у списку ворогів лишається тільки вона
-function placeLady(pn){setEnemies(1);hideEnemy(ES[0]);ES.length=0;const b=BS=getLady(),H=ladyHp(pn),g=ladyGate();Object.assign(b,{i:0,hp:H,max:H,home:null,g:-1,aw:true,back:false,st:'enter',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wait:0,wasGone:false,target:null,think:0,ry:g.a,bar:0,ph:0,rage:0,side:1,imm:0,pt:0,pst:'',wk:0,wa:0,tw:0,nv:null,nvT:0,gC:1,hC:3,bC:6,vC:9,fC:12,wC:0,eC:3,lC:6,rC:9,xC:15,done:0});b.pos.set(g.x,0,g.z);b.buf.clear();ES.push(b);E=b;P.tgt=null}
+function placeLady(pn){setEnemies(1);hideEnemy(ES[0]);ES.length=0;const b=BS=getLady(),H=ladyHp(pn),g=ladyGate();Object.assign(b,{i:0,hp:H,max:H,home:null,g:-1,aw:true,back:false,st:'enter',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wait:0,wasGone:false,target:null,think:0,ry:g.a,bar:0,ph:0,rage:0,side:1,imm:0,pt:0,pst:'',wk:0,wa:0,tw:0,nv:null,nvT:0,gC:1,hC:1.5,bC:4,vC:6,fC:8,wC:0,eC:3,lC:6,rC:9,xC:15,done:0});b.pos.set(g.x,0,g.z);b.buf.clear();ES.push(b);E=b;P.tgt=null}
 
 /* ============ РОЗУМ (лише в головного) ============ */
 function hurtLady(e,d,big,by){if(LHARD[e.st])return;d=round2(d*(1+e.db)*(e.st=='out'?LADY.phoenix.mult:1));const lo=e.ph?0:round2(e.max*LADY.stage),hp=max(lo,round2(e.hp-d));d=round2(e.hp-hp);e.hp=hp;if(d>0)emit({t:'hit',i:e.i,d,a:0,b:0,big:!!big,by});
@@ -155,7 +155,7 @@ function ladyBrain(e,dt){const B=LADY,C=SQ.center,go=s=>{e.st=s;e.t=0;e.done=0};
     case 'rise':{const u=smooth(0,1,min(1,e.t/B.cocoon.rise));e.pos.set(lerp(e.j.x,C.x,u),lerp(e.j.y,B.cocoon.y,u),lerp(e.j.z,C.z,u));yk=0;tr=0;free=true;e.ry+=dt*2;if(e.t>B.cocoon.rise){go('cocoon');e.sT=.8}break}
     case 'cocoon':yk=0;tr=0;free=true;e.pos.y=B.cocoon.y+.12*sin(e.t*2);if((e.sT-=dt)<=0&&e.t<B.cocoon.time-1.2){e.sT=B.cocoon.gap/(1+.25*(L.length-1));const p=L[Math.random()*L.length|0],k=Math.random()<.45?0:3.2;if(p){const q=bounded(p.pos.x+(Math.random()-.5)*2*k,p.pos.z+(Math.random()-.5)*2*k);ladyDrop('lspark',q,B.cocoon.r,B.cocoon.fall,B.cocoon.dmg)}}
       if(e.t>B.cocoon.time){go('born');e.ph=1;e.stun=0;emit({t:'lborn'});for(const p of L)if(d2(p.pos,C)<B.cocoon.blast.r)hurtPL(p,B.cocoon.blast.dmg)}break;
-    case 'born':free=true;tr=e.t>1.2?4:0;y=e.t>1.1?.14:B.cocoon.y;yk=e.t>1.1?3.2:0;if(e.t>B.cocoon.born){go('chase');Object.assign(e,{gC:.6,eC:1.5,rC:6,lC:4,xC:14,wC:0})}break;
+    case 'born':free=true;tr=e.t>1.2?4:0;y=e.t>1.1?.14:B.cocoon.y;yk=e.t>1.1?3.2:0;if(e.t>B.cocoon.born){go('chase');Object.assign(e,{gC:.4,eC:1,rC:4,lC:2.5,xC:10,wC:0})}break;
     // Соломія
     case 'wingup':tr=e.t<B.wing.up*.7?7:1;if(e.t>B.wing.up)go('wing');break;
     case 'wing':tr=0;if(e.t>.1&&!e.done){e.done=1;ladyArc(e,L,B.wing)}if(e.t>.5){go('rest');e.wC=rr(B.wing.cd)}break;
@@ -167,8 +167,8 @@ function ladyBrain(e,dt){const B=LADY,C=SQ.center,go=s=>{e.st=s;e.t=0;e.done=0};
     case 'ringup':y=.5;tr=3;if(e.t>B.ring.up){go('ring');lRings.push({x:e.pos.x,z:e.pos.z,r:.6,h:new Set()});emit({t:'lring',x:round2(e.pos.x),z:round2(e.pos.z)})}break;
     case 'ring':tr=0;if(e.t>.8){go('chase');far()}break;
     case 'up':{tr=0;yk=0;free=true;const u=smooth(0,1,min(1,e.t/B.phoenix.up)),q=e.oa??=atan2(e.pos.x-C.x,e.pos.z-C.z);e.pos.set(lerp(e.j.x,C.x+sin(q)*B.phoenix.r,u),lerp(e.j.y,B.phoenix.y,u),lerp(e.j.z,C.z+cos(q)*B.phoenix.r,u));if(u>=1)go('orbit');break}
-    case 'orbit':{tr=0;yk=0;free=true;e.oa+=dt*2.1;e.pos.set(C.x+sin(e.oa)*B.phoenix.r,B.phoenix.y+.3*sin(e.t*3),C.z+cos(e.oa)*B.phoenix.r);e.ry=e.oa+PI/2;if(e.t>B.phoenix.time&&L.length){go('aim');const q=bounded(g.pos.x,g.pos.z);e.oa=null;e.j={x:e.pos.x,y:e.pos.y,z:e.pos.z,x1:q.x,z1:q.z};emit({t:'lmark',x:round2(q.x),z:round2(q.z),r:B.phoenix.zone,s:B.phoenix.aim+B.phoenix.fall})}break}
-    case 'aim':{tr=0;yk=0;free=true;const u=smooth(0,.7,e.t);e.pos.set(lerp(e.j.x,e.j.x1,u),B.phoenix.y+u,lerp(e.j.z,e.j.z1,u));e.ry+=dt*3;if(e.t>B.phoenix.aim)go('fall');break}
+    case 'orbit':{tr=0;yk=0;free=true;e.oa+=dt*2.9;e.pos.set(C.x+sin(e.oa)*B.phoenix.r,B.phoenix.y+.3*sin(e.t*3),C.z+cos(e.oa)*B.phoenix.r);e.ry=e.oa+PI/2;if(e.t>B.phoenix.time&&L.length){go('aim');const q=bounded(g.pos.x,g.pos.z);e.oa=null;e.j={x:e.pos.x,y:e.pos.y,z:e.pos.z,x1:q.x,z1:q.z};emit({t:'lmark',x:round2(q.x),z:round2(q.z),r:B.phoenix.zone,s:B.phoenix.aim+B.phoenix.fall})}break}
+    case 'aim':{tr=0;yk=0;free=true;const u=smooth(0,.55,e.t);e.pos.set(lerp(e.j.x,e.j.x1,u),B.phoenix.y+u,lerp(e.j.z,e.j.z1,u));e.ry+=dt*3;if(e.t>B.phoenix.aim)go('fall');break}
     case 'fall':{tr=0;yk=0;free=true;const u=min(1,e.t/B.phoenix.fall);e.pos.y=(B.phoenix.y+1)*(1-u*u);if(u>=1){go('out');e.pos.y=0;emit({t:'lfall',x:round2(e.pos.x),z:round2(e.pos.z)});for(const p of L)if(d2(p.pos,e.pos)<B.phoenix.zone)hurtPL(p,B.phoenix.dmg)}break}
     case 'out':tr=0;if(e.t>B.phoenix.out){go('lit');e.xC=rr(B.phoenix.cd)}break; // крила погасли: стоїть і отримує більше
     case 'lit':if(e.t>.8){go('chase');far()}break;

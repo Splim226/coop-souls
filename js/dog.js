@@ -5,12 +5,12 @@
    Бій рахує головний (dogBrain), інші бачать результат подіями й знімками. Числа можна міняти тут. */
 const DOG={name:'Муся',hp:1500,perPlayer:1,stage:.5, // stage — частка здоров'я, на якій починається перехід
   scale:2.7,r:1.14,h:3.4,mouth:2.05,speed:3.7,home:{x:70,z:-119},yard:{x0:49.9,x1:90.1,z0:-131.2,z1:-101.5},
-  bite:{dmg:20,dmg2:30,up:.5,reach:1.75,rest:1},
-  jump:{cd:[5,8],up:.75,fly:.95,h:4.6,r:4.2,stun:3,rest:1.15},
-  spin:{cd:[9,14],up:.9,time:5,speed:10,dmg:[25,30],r:.5,each:1.1,rest:1.9},
+  bite:{dmg:20,dmg2:30,up:.34,reach:1.75,rest:.65},
+  jump:{cd:[3.5,5.5],up:.52,fly:.82,h:4.2,r:3.6,stun:3,rest:.85},
+  spin:{cd:[6.5,10],up:.62,time:5,speed:12,dmg:[25,30],r:.5,each:1.1,rest:1.9},
   belly:{hp:.1,time:14,mult:1.5,back:.1}, // hp — скільки зняти по животу (частка повного здоров'я); back — скільки повернеться, якщо не встигли
-  fly:{y:3.7,speed:6.2},spew:{dmg:35,cd:[3.4,5.2],up:.8,gap:.38,speed:15,g:9,r:.62},puddle:{r:1.75,time:5,dmg:10,tick:1,slowT:.7},
-  poo:{cd:[1.5,2.7],g:9,r:.9,freeze:7},dive:{cd:[6,9],up:.75,speed:11.5,time:1.7,rest:2.7},bark:{cd:[13,19],add:.1,max:5,len:1.5},
+  fly:{y:3.7,speed:7.6},spew:{dmg:35,cd:[2.4,3.7],up:.55,gap:.27,speed:19,g:9,r:.62},puddle:{r:1.75,time:5,dmg:10,tick:1,slowT:.7},
+  poo:{cd:[1.1,1.9],g:9,r:.9,freeze:7},dive:{cd:[4.2,6.4],up:.52,speed:14.5,time:1.5,rest:2.7},bark:{cd:[9,13.5],add:.1,max:5,len:1.2},
   rise:{sink:1.7,up:2.9,deep:7,r:3.3},stun:.4,stunCd:8};
 const dogHp=n=>hpFor(DOG,n),inCourt=p=>p.z<-98.45&&p.x>43&&p.x<97,dogPrey=()=>all().filter(p=>ground(p)&&inCourt(p.pos)),dogMul=e=>1+DOG.bark.add*(e.rage||0),
   // відстань до тулуба: він довгий, тож міряємо до відрізка від крижів до голови
@@ -40,7 +40,7 @@ const makeDog=()=>{const D=DOGM,raw=Uint8Array.from(atob(D.d),c=>c.charCodeAt(0)
   return {root,tilt,sk,bones,B,ro,hub,disc}};
 function getDog(){if(DB)return DB;const body=makeDog();DB={boss:true,dog:true,i:0,body,pos:body.root.position,hp:0,max:DOG.hp,ry:0,st:'up',t:0,stun:0,hit:0,step:0,speed:0,side:1,db:0,target:null,think:0,stars:makeStars(),debuff:makeDebuff(),slowM:makeSlow(),slow:1,buf:new Smooth(),pt:0,pst:'',spA:0,roK:0,roA:0};DB.debuff.geometry=DB.debuff.geometry.clone().scale(2.6,2.6,1);DB.slowM.geometry=DB.slowM.geometry.clone().scale(2.4,2.4,1);DB.stars.scale.setScalar(2);mkTag(DB);return DB}
 function hideDog(){if(DB)hideEnemy(DB);for(const s of dFx)scene.remove(s.o);dFx.length=dShots.length=puddles.length=0;if(aim_)aim_.visible=false}
-function placeDog(pn){const b=BS=getDog(),H=dogHp(pn);Object.assign(b,{i:ES.length,hp:H,max:H,home:{...DOG.home},g:99,aw:false,back:false,st:'idle',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,target:null,think:0,ry:0,bar:0,ph:0,rage:0,side:1,imm:0,lost:0,pt:0,pst:'',spA:0,roK:0,tC:3,sC:8,pC:2,vC:2.5,bC:7,kC:12});b.body.ro.visible=false;b.pos.set(b.home.x,0,b.home.z);b.buf.clear();ES.push(b);if(!S.bossMet){b.st='up';b.gone=1}}
+function placeDog(pn){const b=BS=getDog(),H=dogHp(pn);Object.assign(b,{i:ES.length,hp:H,max:H,home:{...DOG.home},g:99,aw:false,back:false,st:'idle',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,target:null,think:0,ry:0,bar:0,ph:0,rage:0,side:1,imm:0,lost:0,pt:0,pst:'',spA:0,roK:0,tC:2,sC:5.5,pC:1.5,vC:1.8,bC:5,kC:8});b.body.ro.visible=false;b.pos.set(b.home.x,0,b.home.z);b.buf.clear();ES.push(b);if(!S.bossMet){b.st='up';b.gone=1}}
 
 /* ============ РОЗУМ (лише в головного) ============ */
 // шкода: поки пес лежить на боці, зараховуємо лише удари з боку живота
@@ -97,7 +97,7 @@ function dogBrain(e,dt){const B=DOG,Y=B.yard,go=s=>{e.st=s;e.t=0;e.done=0};if(e.
     case 'dive':{y=.05;yk=0;const m=dogMouth(e,g.pos);e.pos.y=max(.05,e.pos.y-dt*(e.pos.y>.3?B.dive.speed*clamp(e.pos.y/max(1,m),.35,1.2):1));tr=2.6;want=B.dive.speed;if(m<1.15&&e.pos.y<1.2||e.t>B.dive.time)go('dbite');break}
     case 'dbite':y=.05;yk=12;tr=1;want=e.t<.14?4:0;if(e.t>.2&&!e.done){e.done=1;bite(B.bite.dmg2)}if(e.t>.5)go('low');break;
     case 'low':y=.12;tr=1.1;if(e.t>B.dive.rest){go('fly');e.wp=dogSpot()}break; // висить низько й відсапується: час бити зблизька
-    case 'bark':y=.9;yk=2.6;tr=3;if(e.t>.75&&!e.done){e.done=1;e.rage=min(B.bark.max,(e.rage||0)+1);emit({t:'dbark',n:e.rage})}if(e.t>B.bark.len)go('fly');break;
+    case 'bark':y=.9;yk=2.6;tr=3;if(e.t>.5&&!e.done){e.done=1;e.rage=min(B.bark.max,(e.rage||0)+1);emit({t:'dbark',n:e.rage})}if(e.t>B.bark.len)go('fly');break;
     default:go(e.ph?'fly':'chase')}
   if(tr)e.ry+=angD(a,e.ry)*FLT(dt,tr);if(yk)e.pos.y=e.ph?lerp(e.pos.y,y,FLT(dt,yk)):0;
   e.speed=lerp(e.speed,want,FLT(dt,e.st=='spin'?4:e.st=='dive'?7:8));if(e.st!='jump'){const f=dir??e.ry;e.pos.x+=sin(f)*e.speed*dt;e.pos.z+=cos(f)*e.speed*dt}
@@ -149,7 +149,7 @@ function dogHit(e,m){e.hit=.18;if(m.b!=null)e.bar=m.b;const b=e.st=='down'||m.a>
 const DLEG=(a,b,c,d,e,f,g)=>({fLa:[a,0,0],fRa:[a,0,0],fLb:[b,0,0],fRb:[b,0,0],fLc:[c,0,0],fRc:[c,0,0],hLa:[d,0,0],hRa:[d,0,0],hLb:[e,0,0],hRb:[e,0,0],hLc:[f,0,0],hRc:[f,0,0],hLd:[g,0,0],hRd:[g,0,0]}),DTUCK=DLEG(-1.25,2.3,-.9,-1.35,1.9,-2.1,1.3);
 const slabY=t=>{const R=DOG.rise;return t<R.sink?-R.deep*smooth(.15,1,t/R.sink):-R.deep*(1-smooth(0,1,(t-R.sink)/R.up))};
 function dogPose(e,dt){const b=e.body,B=b.B,on=e.hp>0,play=S.mode=='play',w=S.time;b.root.visible=true;e.tag.style.display='none';
-  if(e.pst!==e.st){e.pst=e.st;e.pt=0;if(play&&on){const v=dogV();if(e.st=='windup'||e.st=='diveup')growl(v,.45);if(e.st=='strike'||e.st=='dbite'){noise(.12,1500,v);tone(420,120,.1,'square',.35*v,.1)}if(e.st=='curl')growl(v*.8,.8);if(e.st=='spin')noise(DOG.spin.time,260,.55*v);if(e.st=='spewup'){for(let i=0;i<3;i++)tone(95,62,.2,'sawtooth',.4*v,i*.24)}}}
+  if(e.pst!==e.st){e.pst=e.st;e.pt=0;if(play&&on){const v=dogV();if(e.st=='windup'||e.st=='diveup')growl(v,.45);if(e.st=='strike'||e.st=='dbite'){noise(.12,1500,v);tone(420,120,.1,'square',.35*v,.1)}if(e.st=='curl')growl(v*.8,.55);if(e.st=='spin')noise(DOG.spin.time,260,.55*v);if(e.st=='spewup'){for(let i=0;i<3;i++)tone(95,62,.2,'sawtooth',.4*v,i*.24)}}}
   e.pt+=dt;e.hit-=dt;const t=e.pt,ri=e.st=='rise';
   const vis=e.st=='up'?0:ri?(t>DOG.rise.sink-.1?2:0):seen(e.pos);if(ri)e.pos.y=slabY(t);else if(!on)e.pos.y=max(0,e.pos.y-dt*5);
   if(!vis){b.root.visible=e.stars.visible=e.debuff.visible=e.slowM.visible=false;return}
@@ -170,17 +170,17 @@ function dogPose(e,dt){const b=e.body,B=b.B,on=e.hp>0,play=S.mode=='play',w=S.ti
   else if(e.st=='crouch'){k=10;y=-.26;pit=-.04;P_(DLEG(-.95,1.75,-.7,-.75,1.35,-1.25,.6),{neck:[-.1,0,0],head:[.1,0,0],jaw:[.3,0,0],t1:[-.7,.3*wag,0]})}
   else if(e.st=='jump'){k=14;const u=t/DOG.jump.fly;pit=lerp(-.42,.42,clamp(u));P_(DLEG(-1.1,.35,.2,.95-u*1.4,.2,.1,.2),{neck:[-.1,0,0],jaw:[.7,0,0],t1:[-.9,0,0]})}
   else if(e.st=='land'){k=t<.15?40:7;const q=t<.5;y=q?-.28:-.05;P_(q?DLEG(-.95,1.8,-.7,-.8,1.4,-1.25,.6):{},{neck:[q?.3:0,0,0],jaw:[.3,0,0]})}
-  else if(e.st=='curl'||e.st=='spin'){k=11;y=0;pit=0;if(e.st=='curl')tz=-PI/2*smooth(.25,.85,t);P_(DTUCK,{neck:[.85,0,0],head:[.1,0,0],jaw:[0,0,0],t1:[.35,.3,0],t2:[.5,.3,0],t3:[.5,0,0],chest:[.08,0,0]})}
+  else if(e.st=='curl'||e.st=='spin'){k=11;y=0;pit=0;if(e.st=='curl')tz=-PI/2*smooth(.12,.58,t);P_(DTUCK,{neck:[.85,0,0],head:[.1,0,0],jaw:[0,0,0],t1:[.35,.3,0],t2:[.5,.3,0],t3:[.5,0,0],chest:[.08,0,0]})}
   else if(e.st=='dizzy'){k=6;y=-.05;P_({hip:[0,0,.06*sin(w*4)],neck:[.15,.3*sin(w*5),0],head:[.1,.3*sin(w*5+1),.25*sin(w*4)],jaw:[.5,0,0],fLa:[-.1,0,.12],fRa:[.1,0,-.12]})}
   else if(e.st=='down'){k=9;const l=e.side,q=sin(w*9);tz=l*PI/2;P_(DLEG(-.5+.16*q,.7,.1,-.25-.14*q,.45,-.4,.2),{fRa:[-.3-.16*q,0,0],hRa:[-.05+.14*q,0,0],neck:[-.1+.12*sin(w*5),0,0],head:[-.1,0,0],jaw:[.5+.12*sin(w*8),0,0],t1:[-.1,.5*wag,0]})}
   else if(e.st=='getup'){k=5}
   else if(e.st=='grow'){k=t<.5?5:8;const j=.03*sin(w*45)*(t<2?1:0);P_({chest:[.1+j,j,0],neck:[.4*(t<1.9?1:0)-.1,0,0],jaw:[.3+j*3,0,0]},t>2?hang:DLEG(-.15,.35,-.1,-.15,.3,-.3,.1));if(t>2)fly=1}
   else if(e.st=='spewup'){k=8;pit=-.18;P_(hang,{neck:[-.35-.1*sin(w*14),0,0],head:[-.05,0,0],jaw:[.35,0,0],chest:[.08*sin(w*14),0,0]})}
-  else if(e.st=='spew'){k=18;const o=(t-.08)%DOG.spew.gap<.2;pit=o?.16:-.05;P_(hang,{neck:[o?.35:-.25,0,0],head:[o?-.05:0,0,0],jaw:[.95,0,0]})}
+  else if(e.st=='spew'){k=18;const o=(t-.08)%DOG.spew.gap<.14;pit=o?.16:-.05;P_(hang,{neck:[o?.35:-.25,0,0],head:[o?-.05:0,0,0],jaw:[.95,0,0]})}
   else if(e.st=='diveup'){k=8;pit=.22;P_(hang,{neck:[-.25,0,0],jaw:[.7,0,0]})}
   else if(e.st=='dive'){k=12;pit=.3*clamp(e.pos.y/2)+.05;P_({fLa:[-.7,0,0],fRa:[-.7,0,0],fLb:[.5,0,0],fRb:[.5,0,0],hLa:[.9,0,0],hRa:[.9,0,0],hLb:[.2,0,0],hRb:[.2,0,0],neck:[-.3,0,0],jaw:[.85,0,0]})}
   else if(e.st=='low'){k=7;y=-.04;P_(DLEG(-.1,.4,0,0,.35,-.35,.1),{neck:[.3+.05*sin(w*6),0,0],head:[.1,0,0],jaw:[.5+.08*sin(w*10),0,0]})}
-  else if(e.st=='bark'){k=24;const o=t>.7&&t<1.3&&(t-.7)%.2<.12;pit=o?-.14:0;P_(hang,{neck:[o?-.4:-.15,0,0],head:[o?-.25:.05,0,0],jaw:[o?.85:.15,0,0]})}
+  else if(e.st=='bark'){k=24;const o=t>.45&&t<1.05&&(t-.45)%.2<.12;pit=o?-.14:0;P_(hang,{neck:[o?-.4:-.15,0,0],head:[o?-.25:.05,0,0],jaw:[o?.85:.15,0,0]})}
   else if(fly){pit=.16*clamp(e.speed/5);P_(hang,{neck:[-.12,0,0],head:[.05,.15*sin(w*1.3),0]})}
   if(on&&e.hit>0&&e.st!='strike')x.chest=[(x.chest?.[0]||0)-.05,.06,0];
   const f=FLT(dt,k);e.step+=e.speed*dt*2.15;for(const o of b.bones){const q=x[o.name]||[0,0,0];for(let i=0;i<3;i++)o.a[i]=lerp(o.a[i],q[i],f);o.rotation.set(o.a[0],o.a[1],o.a[2])}
