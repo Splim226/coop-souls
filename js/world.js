@@ -1,10 +1,14 @@
 /* ============ СВІТ ============
    Перемикання локацій, зіткнення зі стінами й машинами, групи ворогів, костри та збереження.
    Вигляд і координати «Тернівки» — у js/town.js. Координати збігаються з планом: x — праворуч (схід), z — вниз (південь), у метрах. */
-const inTown=()=>S.map=='town'||S.map=='village'||S.map=='square'; // велика локація з кострами, а не тестова площа
-// що своє в кожної локації: костри, вороги, перешкоди, старт, межі (keep). Голосків-Сіті — у js/village.js, Площа — у js/square.js
+const inTown=()=>isLoc(S.map); // велика локація з кострами, а не тестова площа
+// що своє в кожної локації: костри, вороги, перешкоди, старт, межі (keep). Голосків-Сіті — у js/village.js, Площа — у js/square.js, Університет — у js/campus.js
 const LOCS={town:{name:'Тернівка',sol:[],cells:new Map()}};
 const isLoc=m=>Object.hasOwn(LOCS,m);
+// ходити можна лише всередині ламаної W: хто вийшов — стає на найближчий край
+function polyKeep(W,p){let inn=false,b=1e9,bx=0,bz=0;for(let i=0,j=W.length-1;i<W.length;j=i++){const [ax,az]=W[i],[cx,cz]=W[j];if(az>p.z!==cz>p.z&&p.x<(cx-ax)*(p.z-az)/(cz-az)+ax)inn=!inn;const vx=cx-ax,vz=cz-az,t=clamp(((p.x-ax)*vx+(p.z-az)*vz)/(vx*vx+vz*vz)),x=ax+vx*t,z=az+vz*t,q=(x-p.x)**2+(z-p.z)**2;if(q<b){b=q;bx=x;bz=z}}if(!inn){p.x=bx;p.z=bz}}
+// обхід великих перешкод: які локації його мають — див. NAVS.square і NAVS.campus
+const NAVS={};
 
 /* --- перешкоди ---  коробка: {x,z,hw,hd,c,s} — центр, півширини, поворот; коло: {x,z,rad}. h — висота (кулі й погляд), jump:false — не перестрибнути */
 const CELL=8;let SOL=LOCS.town.sol,cells=LOCS.town.cells;
@@ -98,20 +102,20 @@ function townStart(k,lit){const sp={};useLoc(S.map);all().forEach((p,i)=>{sp[p.i
 function startLoc(m,s=readSave(m)||{k:-1,lit:LOCS[m].fires.map(()=>false)}){S.map=m;S.bossDone=!!s.boss;S.bossMet=!!s.met;emit(townStart(s.k,s.lit))}
 
 /* --- прохід далі: відкривається у дворі, коли боса переможено --- */
-const GATES={town:{x:197,z:18.75,w:3.6,h:4.3,to:'village'},village:{x:70,z:-136.9,w:4.2,h:4.6,to:'square'}},gate=()=>GATES[S.map]||GATES.town,gateOn=()=>S.mode=='play'&&!!GATES[S.map]&&S.bossDone,gateNear=p=>gateOn()&&abs(p.x-gate().x)<3&&p.z-gate().z<4.2;
+const GATES={town:{x:197,z:18.75,w:3.6,h:4.3,to:'village'},village:{x:70,z:-136.9,w:4.2,h:4.6,to:'square'},square:{x:65.3,z:69.9,w:5.2,h:3.6,y:.45,ry:.854,to:'campus'}},gate=()=>GATES[S.map]||GATES.town,gateOn=()=>S.mode=='play'&&!!GATES[S.map]&&S.bossDone,gateNear=p=>gateOn()&&(gate().ry?d2(p,gate())<5:abs(p.x-gate().x)<3&&p.z-gate().z<4.2);
 function travel(p){const GATE=gate();const say=x=>emit({t:'say',id:p.id,x});if(ES.some(e=>e.aw&&here(e)))return say('Поки вороги нападають, далі не пройти');if(all().some(q=>alive(q)&&(q.fl||d2(q.pos,GATE)>9)))return say('Усі живі гравці мають підійти до проходу');
   store.set('map',GATE.to);S.round=(S.round||0)+1;startLoc(GATE.to)}
-function gateTick(){const on=gateOn(),GATE=gate(),G=S.map=='village'?villageG:townG;let gateM=GATE.m;if(on&&!gateM&&G){const g=new T.PlaneGeometry(GATE.w,GATE.h),m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+function gateTick(){const on=gateOn(),GATE=gate(),G=S.map=='village'?villageG:S.map=='square'?squareG:townG;let gateM=GATE.m;if(on&&!gateM&&G){const g=new T.PlaneGeometry(GATE.w,GATE.h),m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying vec2 u;uniform float t;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 p=vec2(u.x*2.6,u.y*1.6-t*.3);float q=n(p+n(p+t*.2))*.6+n(p*3.1)*.4;vec2 c=vec2((u.x-.5)*2.,max(0.,u.y-.55)/.45);float e=1.-smoothstep(.72,1.,length(c)+(q-.5)*.35);gl_FragColor=vec4(mix(vec3(.72,.80,.80),vec3(1.),smoothstep(.2,.7,q)),e*.95);}'});
-    gateM=GATE.m=new T.Mesh(g,m);gateM.position.set(GATE.x,GATE.h/2,GATE.z);gateM.renderOrder=5;G.add(gateM)}if(gateM){gateM.visible=on;gateM.material.uniforms.t.value=S.time}}
+    gateM=GATE.m=new T.Mesh(g,m);gateM.position.set(GATE.x,GATE.h/2+(GATE.y||0),GATE.z);gateM.rotation.y=GATE.ry||0;gateM.renderOrder=5;G.add(gateM)}if(gateM){gateM.visible=on;gateM.material.uniforms.t.value=S.time}}
 
 /* --- вигляд: арена чи місто --- */
 const SUN={arena:[-15,16,13],yard:[-14,21,15],town:[-19,62,36]};let skyDome=null;const sunAt=new T.Vector3();
-function setWorld(m){S.map=m;useLoc(m);const v=m=='village',z=m=='square',t=m=='town'||v||z;const y=m=='yard';if(m=='town')buildTown();if(v)buildVillage();if(z)buildSquare();if(y)buildYard();if(yardG)yardG.visible=y;arenaG.visible=!t&&!y;if(townG)townG.visible=m=='town';if(squareG)squareG.visible=z;if(villageG)villageG.visible=v;if(skyDome)skyDome.visible=t;
+function setWorld(m){S.map=m;useLoc(m);const v=m=='village',z=m=='square',u=m=='campus',t=isLoc(m);const y=m=='yard';if(m=='town')buildTown();if(v)buildVillage();if(z)buildSquare();if(u)buildCampus();if(y)buildYard();if(yardG)yardG.visible=y;arenaG.visible=!t&&!y;if(townG)townG.visible=m=='town';if(squareG)squareG.visible=z;if(campusG)campusG.visible=u;if(villageG)villageG.visible=v;if(skyDome)skyDome.visible=t;
   scene.fog.color.set(t?0xc4d6e6:y?0xcce6f5:0xc3ccd6);scene.fog.near=t?70:y?30:34;scene.fog.far=t?235:y?190:120;scene.background.set(t?0xc4d6e6:0xc3ccd6);cam.far=t?420:220;cam.updateProjectionMatrix();
   sun.intensity=t?3.3:2.7;const c=sun.shadow.camera,w=t?46:y?22:18,h=t?46:y?17:14;Object.assign(c,{left:-w,right:w,top:h,bottom:-h,near:1,far:t?170:60});c.updateProjectionMatrix();sun.shadow.normalBias=t?.06:.02;sun.target.position.set(0,0,0);sun.position.set(...SUN[t?'town':m]);if(!sun.target.parent)scene.add(sun.target)}
 // тіні лише навколо гравця: сонце їде за ним кроками в один тексель, щоб тіні не мерехтіли
 function worldTick(dt){if(S.map=='yard')yardTick(dt);if(!inTown())return;const F=S.mode=='menu'||S.mode=='lobby'?0:18,c=sun.shadow.camera,q=(c.right-c.left)/sun.shadow.mapSize.x*8;sunAt.set(Math.round((P.pos.x+sin(S.yaw)*F)/q)*q,0,Math.round((P.pos.z+cos(S.yaw)*F)/q)*q);sun.target.position.copy(sunAt);sun.position.set(...SUN.town).add(sunAt);
-  skyDome.position.copy(cam.position);if(S.map=='square')squareTick(dt);else{if(S.map=='village')villageTick(dt);else townTick(dt);gateTick()}}
+  skyDome.position.copy(cam.position);if(S.map=='campus')campusTick(dt);else if(S.map=='square'){squareTick(dt);gateTick()}else{if(S.map=='village')villageTick(dt);else townTick(dt);gateTick()}}
 // літачок: обираємо напрям, де найменше будинків на шляху
 function clearHeading(p){if(!inTown())return round2(Math.random()*2*PI);let b=0,m=-1;for(let i=0;i<16;i++){const a=i/16*2*PI,f=k=>rayHit(p.x,p.z,p.x+sin(a)*k*46,p.z+cos(a)*k*46,6),v=min(f(1),f(-1))+f(1)*.3+Math.random()*.05;if(v>m){m=v;b=a}}return round2(b)}

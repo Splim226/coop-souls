@@ -1,7 +1,7 @@
 /* ============ ЛОКАЦІЯ 3 «ПЛОЩА»: ХВИЛІ ВОРОГІВ ============
    Координати — з плану 6: точка плану × SQ.k = метри; x — схід, z — південь.
    Ворогів, місця появи й перерву між хвилями міняють у WAVES. Рахує головний, інші отримують події wave, wbreak; після останньої хвилі — бос, див. solomia.js. */
-let squareG=null,squareTick=()=>{};
+let squareG=null,squareTick=()=>{},squareKit=null;
 const SQ={k:.42,center:{x:89,z:79.8,r:11.3},
   B:(t,d)=>[309+109*t+d*.85,175-175*t+d*.53],                     // інший бік проспекту: t — уздовж, d — упоперек від ближнього краю
   S:(t,d)=>[139-.563*t+.826*d,237+.826*t+.563*d],                 // універмаг: t — уздовж фасаду, d — від фасаду
@@ -13,8 +13,7 @@ const SQW={fogs:[[[130,192],[138.6,234.5]],[[203,125],[222.5,116]]], // білі
 const WAVES=[{g:[0],n:[4,6,8,10]},{g:[0,1],n:[5,8,10,13]},{g:[2,3],n:[6,9,12,16]},{g:[1,4,5],n:[7,11,14,18]},{g:[0,1,2,3,4,5],n:[8,12,16,20]}],WAVE={rest:15,gap:.8,run:1.8}; // rest — перерва, с; gap — через скільки виходить наступний з того самого місця; run — у скільки разів швидше біжать здалеку
 const SQ_WALK=(()=>{const {S,B,arc}=SQ,A=[[130,192],[117,181],[107,216],[139,237],S(79,0),S(79,9),S(-1.5,9),S(-1.5,40.5),S(79,40.5),S(79,73),[209,351],B(-.98,62),B(-.5,63),B(-.5,65),B(-.26,65),B(-.26,84),B(-.222,84),B(-.222,62.5),B(.635,62.5),B(.635,100),B(.8,100),B(.8,62.5),B(.87,62),B(.87,8),[352,64]];
   for(let i=20;i>=0;i--)A.push(arc(i/20,1));A.push([214,109],[205,100],[196,112],[203,125],[189,137],[177,138]);return A.map(p=>[p[0]*SQ.k,p[1]*SQ.k])})();
-// ходити можна лише всередині ламаної: хто вийшов — стає на найближчий край
-function squareKeep(p){let inn=false,b=1e9,bx=0,bz=0;const W=SQ_WALK;for(let i=0,j=W.length-1;i<W.length;j=i++){const [ax,az]=W[i],[cx,cz]=W[j];if(az>p.z!==cz>p.z&&p.x<(cx-ax)*(p.z-az)/(cz-az)+ax)inn=!inn;const vx=cx-ax,vz=cz-az,t=clamp(((p.x-ax)*vx+(p.z-az)*vz)/(vx*vx+vz*vz)),x=ax+vx*t,z=az+vz*t,q=(x-p.x)**2+(z-p.z)**2;if(q<b){b=q;bx=x;bz=z}}if(!inn){p.x=bx;p.z=bz}}
+const squareKeep=p=>polyKeep(SQ_WALK,p);
 LOCS.square={name:'Площа',sol:[],cells:new Map(),keep:squareKeep,start:{x:95.2,z:120.8,a:-PI+.1},fires:[{name:'Костьор біля площі',x:89.9,z:119.7,r:6,a:-PI+.1}],squads:[]};
 
 /* --- хвилі --- */
@@ -37,13 +36,14 @@ function waveHost(dt){if(!waveHere()||S.bossDone||S.wipe>0)return;const w=S.wv;i
     else if(e.stk>6&&!all().some(p=>d2(p.pos,e.pos)<16)){const g=SQW.gates[WAVES[w.n].g[0]];e.pos.set(g.p[0]*SQ.k,0,g.p[1]*SQ.k);e.stk=0}}
   if(!any&&all().some(alive))emit({t:'wbreak',s:WAVE.rest})}
 /* --- обхід перешкод --- якщо між ворогом і гравцем клумба чи машина, ворог іде найкоротшим шляхом через опорні точки */
-let navG=null;const navFree=(a,b)=>{const l=hypot(b.x-a.x,b.z-a.z)||1,x=(b.z-a.z)/l*.36,z=-(b.x-a.x)/l*.36;return rayHit(a.x+x,a.z+z,b.x+x,b.z+z,.3)==1&&rayHit(a.x-x,a.z-z,b.x-x,b.z-z,.3)==1};
-function navBuild(){const {B,S:St}=SQ,N=[],out=P=>{const cx=P.reduce((s,p)=>s+p[0],0)/P.length,cz=P.reduce((s,p)=>s+p[1],0)/P.length;for(const [x,z] of P){const l=hypot(x-cx,z-cz);N.push([x+(x-cx)/l*4,z+(z-cz)/l*4])}};
-  out([[262,206],[282,198],[264,228],[250,236]]);out([[232,246],[248,240],[232,266],[216,276]]);N.push([187,144],[207,133],[218,122],[222,132],[143,233],St(-5,7),St(-5,43),St(40,44),St(77,44),[165,175],[222,290],[206,284],arc3(.45),arc3(.7));
-  for(const t of [-.19,-.04,.09,.17,.31])N.push(B(t,15),B(t,5.5));for(const t of [-.5,-.34,.42,.58])N.push(B(t,36),B(t,45));for(const t of [-.24,.72])N.push(B(t,58));
-  const V=N.map(([x,z])=>{const p={x:x*SQ.k,z:z*SQ.k};bound(p,true);return p}),D=V.map((a,i)=>V.map((b,j)=>i==j?0:navFree(a,b)?d2(a,b):1e9)),n=V.length;for(let k=0;k<n;k++)for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(D[i][k]+D[k][j]<D[i][j])D[i][j]=D[i][k]+D[k][j];return navG={V,D}}
+let navL;const navFree=(a,b)=>{const l=hypot(b.x-a.x,b.z-a.z)||1,x=(b.z-a.z)/l*.36,z=-(b.x-a.x)/l*.36;return rayHit(a.x+x,a.z+z,b.x+x,b.z+z,.3,false,navL)==1&&rayHit(a.x-x,a.z-z,b.x-x,b.z-z,.3,false,navL)==1};
 const arc3=u=>SQ.arc(u,18);
-function squareNav(e,p,dt){if((e.nvT=(e.nvT||0)-dt)>0&&!(e.nv&&d2(e.nv,e.pos)<.6))return e.nv||p;e.nvT=.4+e.i%5*.03;e.nv=null;if(navFree(e.pos,p))return p;const {V,D}=navG||navBuild(),A=V.map(v=>navFree(e.pos,v)?d2(v,e.pos):1e9),B=V.map(v=>navFree(v,p)?d2(v,p):1e9);let b=1e9;
+// nodes — опорні точки в метрах; list — які перешкоди враховувати (без нього — усі); cap — як далеко шукати, м
+NAVS.square={nodes(){const {B,S:St}=SQ,N=[],out=P=>{const cx=P.reduce((s,p)=>s+p[0],0)/P.length,cz=P.reduce((s,p)=>s+p[1],0)/P.length;for(const [x,z] of P){const l=hypot(x-cx,z-cz);N.push([x+(x-cx)/l*4,z+(z-cz)/l*4])}};
+  out([[262,206],[282,198],[264,228],[250,236]]);out([[232,246],[248,240],[232,266],[216,276]]);N.push([187,144],[207,133],[218,122],[222,132],[143,233],St(-5,7),St(-5,43),St(40,44),St(77,44),[165,175],[222,290],[206,284],arc3(.45),arc3(.7));
+  for(const t of [-.19,-.04,.09,.17,.31])N.push(B(t,15),B(t,5.5));for(const t of [-.5,-.34,.42,.58])N.push(B(t,36),B(t,45));for(const t of [-.24,.72])N.push(B(t,58));return N.map(p=>[p[0]*SQ.k,p[1]*SQ.k])}};
+function navBuild(G){const V=G.nodes().map(([x,z])=>{const p={x,y:0,z};bound(p,true);return p}),D=V.map((a,i)=>V.map((b,j)=>i==j?0:G.cap&&d2(a,b)>G.cap?1e9:navFree(a,b)?d2(a,b):1e9)),n=V.length;for(let k=0;k<n;k++)for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(D[i][k]+D[k][j]<D[i][j])D[i][j]=D[i][k]+D[k][j];G.V=V;G.D=D}
+function squareNav(e,p,dt){if((e.nvT=(e.nvT||0)-dt)>0&&!(e.nv&&d2(e.nv,e.pos)<.6))return e.nv||p;e.nvT=.4+e.i%5*.03;e.nv=null;const G=NAVS[S.map];if(!G)return p;navL=G.list?G.L??=G.list():undefined;if(navFree(e.pos,p))return p;if(!G.V)navBuild(G);const {V,D}=G,c0=G.cap||1e9,A=V.map(v=>d2(v,e.pos)<c0&&navFree(e.pos,v)?d2(v,e.pos):1e9),B=V.map(v=>d2(v,p)<c0&&navFree(v,p)?d2(v,p):1e9);let b=1e9;
   for(let i=0;i<V.length;i++)if(A[i]<1e9)for(let j=0;j<V.length;j++){const c=A[i]+D[i][j]+B[j];if(c<b){b=c;e.nv=A[i]<.6&&i!=j?null:V[i]}}return e.nv||p}
 const waveHelp=()=>!waveHere()?'':ladyHelp()||(waveWait()?`Чекаємо всіх у центрі площі: ${centerN()} / ${PLS.size}`:S.wv?.br>0?(S.wv.n+1<WAVES.length?'Наступна хвиля через ':'Двері «Дружби» відчиняться через ')+Math.ceil(S.wv.br)+' с':!S.wv&&!S.bossDone&&canAct()&&!inCenter(P)?'Ідіть у центр площі':'');
 
@@ -123,6 +123,7 @@ function buildSquare(){
     tileT=rep(512,g=>{g.fillStyle='#857a6c';g.fillRect(0,0,512,512);for(let i=0;i<8;i++)for(let j=0;j<4;j++){const v=q(150,172)|0;g.fillStyle=`rgb(${v},${v-10},${v-26})`;g.fillRect(((i*64+(j%2)*32)%512)+1.5,j*128+1.5,61,125);if(j%2&&i==7)g.fillRect(-30,j*128+1.5,61,125)}spk(g,512,7000,.10)}),
     plasT=rep(512,g=>{g.fillStyle='#e9e7e1';g.fillRect(0,0,512,512);for(let i=0;i<40;i++){const x=q(90,420),y=q(90,420),r=q(30,90),k=g.createRadialGradient(x,y,0,x,y,r);k.addColorStop(0,i%2?'rgba(120,112,98,.045)':'rgba(255,255,255,.14)');k.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=k;g.fillRect(x-r,y-r,2*r,2*r)}spk(g,512,7000,.06)}),
     aspT=rep(1024,g=>{g.fillStyle='#5f6165';g.fillRect(0,0,1024,1024);for(let i=0;i<60;i++){const x=q(150,870),y=q(150,870),r=q(50,150),k=g.createRadialGradient(x,y,0,x,y,r);k.addColorStop(0,i%2?'rgba(42,44,48,.10)':'rgba(150,150,148,.10)');k.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=k;g.fillRect(x-r,y-r,2*r,2*r)}spk(g,1024,26000,.26);for(let i=0;i<7;i++){g.strokeStyle='rgba(30,31,33,.75)';g.lineWidth=q(1.4,3);let x=q(150,870),y=q(150,870),a=q(0,6.28);g.beginPath();g.moveTo(x,y);for(let k=0;k<12;k++){a+=q(-.7,.7);x=clamp(x+cos(a)*26,10,1014);y=clamp(y+sin(a)*26,10,1014);g.lineTo(x,y)}g.stroke()}});
+  squareKit={asp:aspT,plas:plasT,tile:tileT}; // ці поверхні є й в університеті
   const lay=k=>({polygonOffset:true,polygonOffsetFactor:-k,polygonOffsetUnits:-k*2}),Gm=vTex.grass,
     M={at:even(vl({map:atx,alphaTest:.5,side:T.DoubleSide})),fr:vl({map:frT}),grass:vl({map:Gm}),lawn:vl({map:Gm,...lay(1)}),tile:vl({map:tileT,...lay(2)}),asp:vl({map:aspT,...lay(2)}),brick:vl({map:brickT,...lay(3)}),line:vl({...lay(4)}),plain:vl(),conc:vl({map:plasT}),mase:vl({map:vTex.mase}),stone:vl({map:vTex.stone}),slate:vl({map:vTex.slate,side:T.DoubleSide}),red:vl({map:vTex.red,side:T.DoubleSide}),glow:new T.MeshBasicMaterial({color:0xfff6dc})};
   const I4=new T.Matrix4(),at=(x,y,z,ry=0,rx=0,rz=0)=>new T.Matrix4().compose(V3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz,'YXZ')),V3(1,1,1)),

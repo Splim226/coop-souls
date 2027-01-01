@@ -137,7 +137,7 @@ function brain(e,dt){
   if(e.hp<=0||S.mode!='play')return;if(e.gone>0)return;if(e.stun>0){e.stun=max(0,e.stun-dt);if(e.kx||e.kz){e.pos.x+=e.kx*dt;e.pos.z+=e.kz*dt;const f=exp(-7*dt);e.kx=abs(e.kx)<.05?0:e.kx*f;e.kz=abs(e.kz)<.05?0:e.kz*f;bound(e.pos,true)}e.t=0;e.speed=lerp(e.speed,0,FLT(dt,10));return}
   if(e.home&&!squadTick(e,dt))return;
   e.t+=dt*e.slow;e.think-=dt;let g=PLS.get(e.target);if(!g||!ground(g)||e.home&&safe(g.pos)||e.think<=0&&e.st=='chase'){e.think=1.5;const w=p=>d2(p.pos,e.pos)+2.5*ES.filter(o=>o!==e&&live(o)&&o.target===p.id).length;g=prey(e).sort((a,b)=>w(a)-w(b))[0];e.target=g?.id}
-  if(!g){e.st='chase';e.speed=lerp(e.speed,0,FLT(dt,10));return}const C=CFG.enemy,d=d2(g.pos,e.pos);let want=0;const to=S.map=='square'&&d>C.range?squareNav(e,g.pos,dt):g.pos;e.ry+=angD(atan2(to.x-e.pos.x,to.z-e.pos.z),e.ry)*FLT(dt,8);
+  if(!g){e.st='chase';e.speed=lerp(e.speed,0,FLT(dt,10));return}const C=CFG.enemy,d=d2(g.pos,e.pos);let want=0;const to=NAVS[S.map]&&d>C.range?squareNav(e,g.pos,dt):g.pos;e.ry+=angD(atan2(to.x-e.pos.x,to.z-e.pos.z),e.ry)*FLT(dt,8);
   if(e.st=='chase'){if(d>C.range)want=C.speed*(S.map=='square'&&d>12?WAVE.run:1);else if(!g.sk){e.st='windup';e.t=0;e.side*=-1}}
   else if(e.st=='windup'){if(e.t>C.windup){e.st='strike';e.t=0;e.done=false}}
   else if(e.st=='strike'){if(e.t>.09&&!e.done){e.done=true;for(const p of all())if(d2(p.pos,e.pos)<C.range+.35&&abs(angD(atan2(p.pos.x-e.pos.x,p.pos.z-e.pos.z),e.ry))<.9)hurtPL(p,C.dmg)}if(e.t>.28){e.st='rest';e.t=0}}

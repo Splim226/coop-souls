@@ -106,7 +106,7 @@ return ()=>{
 let SB=null;function getBoss(){if(SB)return SB;const body=makeBoss();const BS=SB={boss:true,i:0,body,pos:body.root.position,hp:0,max:BOSS.hp,ry:0,st:'chase',t:0,stun:0,hit:0,step:0,speed:0,side:1,db:0,target:null,think:0,stars:makeStars(),debuff:makeDebuff(),slowM:makeSlow(),slow:1,buf:new Smooth(),pt:0,pst:'',shown:-1};BS.debuff.geometry=BS.debuff.geometry.clone().scale(1.9,1.9,1);BS.slowM.geometry=BS.slowM.geometry.clone().scale(1.7,1.7,1);BS.stars.scale.setScalar(1.6);mkTag(BS);return BS}
 function hideBoss(){hideDog();hideLady();if(!SB)return;hideEnemy(SB);SB.body.hose.visible=SB.body.js.visible=SB.body.lump.visible=false;for(const s of bFx)scene.remove(s.o);bFx.length=bShots.length=0}
 // ставимо боса останнім у списку ворогів
-function placeBoss(pn){hideBoss();if(S.bossDone||!inTown()||S.map=='square')return;if(S.map=='village')return placeDog(pn);const b=BS=getBoss(),H=bossHp(pn);Object.assign(b,{i:ES.length,hp:H,max:H,home:{...BOSS.home},g:99,aw:false,back:false,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,target:null,think:0,ry:0,bar:0,ph:0,tC:1.5,hC:0,imm:0,lost:0,combo:0,shown:-1,pt:0});b.pos.set(b.home.x,0,b.home.z);b.buf.clear();ES.push(b);if(!S.bossMet){b.st='up';b.gone=1}}
+function placeBoss(pn){hideBoss();if(S.bossDone||!inTown()||S.map=='square'||S.map=='campus')return;if(S.map=='village')return placeDog(pn);const b=BS=getBoss(),H=bossHp(pn);Object.assign(b,{i:ES.length,hp:H,max:H,home:{...BOSS.home},g:99,aw:false,back:false,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,target:null,think:0,ry:0,bar:0,ph:0,tC:1.5,hC:0,imm:0,lost:0,combo:0,shown:-1,pt:0});b.pos.set(b.home.x,0,b.home.z);b.buf.clear();ES.push(b);if(!S.bossMet){b.st='up';b.gone=1}}
 
 /* ============ РОЗУМ (лише в головного) ============ */
 const inYard=p=>p.x>BOSS.yard.x0-3&&p.x<BOSS.yard.x1+3&&p.z<BOSS.yard.z1+.8,bossPrey=()=>all().filter(p=>ground(p)&&inYard(p.pos));
@@ -205,12 +205,12 @@ function juiceFx(e,dt,on,t){const m=e.body.js;m.visible=on;if(!on)return;const J
    З'являється, щойно бос уперше зістрибнув, і стоїть, поки його не переможено. Ззовні крізь неї проходять на F, назад виходу немає. */
 const FOGS={town:{x0:189.4,x1:204.6,z:49.2,h:8,near:2.4,to:46.9,len:5.4,hw:8},village:{x0:67.9,x1:72.1,z:-97.98,d:.12,h:6.4,near:2.4,to:-99.9,len:2.6,hw:2.3}},FOG={speed:2,o:0},fogF=()=>FOGS[S.map]||FOGS.town;
 for(const [m,F] of Object.entries(FOGS)){F.k=0;F.w=null;F.s={x:(F.x0+F.x1)/2,z:F.z,hw:F.hw,hd:.25,c:1,s:0,h:99,jump:false};const o=[SOL,cells];SOL=LOCS[m].sol;cells=LOCS[m].cells;addSolid(F.s);[SOL,cells]=o;F.s.hw=-9;F.s.h=-1}let fogW=null,fogS=FOGS.town.s;
-const fogOn=()=>S.mode=='play'&&inTown()&&S.map!='square'&&S.bossMet&&!S.bossDone,
+const fogOn=()=>S.mode=='play'&&(S.map=='town'||S.map=='village')&&S.bossMet&&!S.bossDone,
   fogNear=()=>fogOn()&&canAct()&&P.act!='bike'&&P.act!='leap'&&(F=>P.pos.z>F.z&&P.pos.z<F.z+F.near&&P.pos.x>F.x0-.5&&P.pos.x<F.x1+.5)(fogF());
 function enterFog(){if(!fogNear())return;P.act=null;P.next=0;P.charge=-1;P.held=P.tap=false;P.fogT=.001;noise(1.5,380,.6);tone(180,320,1.4,'sine',.2)}
 // прохід крізь стіну: герой іде сам, керування повертається за нею
 function fogWalk(dt){P.fogT+=dt;S.yaw+=angD(PI,S.yaw)*FLT(dt,5);S.pitch=lerp(S.pitch,0,FLT(dt,4));P.ry=S.yaw;P.dir=PI;P.speed=lerp(P.speed,FOG.speed,FLT(dt,8));if(P.pos.z<=fogF().to||P.fogT>4||!fogOn()||P.down)P.fogT=0}
-function fogTick(dt){const F=fogF(),on=fogOn(),G=F==FOGS.town?townG:villageG,town=S.mode=='play'&&inTown()&&G;for(const X of Object.values(FOGS))if(X!==F){X.k=0;X.s.hw=-9;X.s.h=-1;if(X.w)X.w.visible=false}fogS=F.s;fogW=F.w;fogS.hw=on?F.hw:-9;fogS.h=on?99:-1;F.k=clamp(F.k+(on?dt:-dt)/1.2);
+function fogTick(dt){const F=fogF(),on=fogOn(),G=F==FOGS.town?townG:villageG,town=S.mode=='play'&&(S.map=='town'||S.map=='village')&&G;for(const X of Object.values(FOGS))if(X!==F){X.k=0;X.s.hw=-9;X.s.h=-1;if(X.w)X.w.visible=false}fogS=F.s;fogW=F.w;fogS.hw=on?F.hw:-9;fogS.h=on?99:-1;F.k=clamp(F.k+(on?dt:-dt)/1.2);
   if(on&&!fogW&&G){fogW=F.w=new T.Group();G.add(fogW);
     const vs='varying vec3 w;varying float d;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;p=viewMatrix*p;d=-p.z;gl_Position=projectionMatrix*p;}',
       fs='varying vec3 w;varying float d;uniform float t,k,s,H,Z0,L;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}'
@@ -224,5 +224,5 @@ function fogTick(dt){const F=fogF(),on=fogOn(),G=F==FOGS.town?townG:villageG,tow
   if(town&&BS&&BS.st=='drop'&&canAct()&&ES.includes(BS)){const d=d2(BS.pos,P.pos),v=FLT(dt,5);if(d>1)S.yaw+=angD(atan2(BS.pos.x-P.pos.x,BS.pos.z-P.pos.z),S.yaw)*v;S.pitch=lerp(S.pitch,clamp(atan2(S.eye-BS.pos.y-1.6,max(d,1)),-1.2,.5),v)}}
 // перша зустріч: чекаємо, доки у двір зайдуть усі
 const arrived=()=>S.map=='village'?all().filter(p=>!p.fl&&inCourt(p.pos)).length:all().filter(p=>!p.fl&&p.pos.z<46.6&&p.pos.x>BOSS.yard.x0-3&&p.pos.x<BOSS.yard.x1+3).length,allArrived=()=>arrived()==PLS.size&&all().some(ground);
-const bossWait=()=>inTown()&&S.map!='square'&&!S.bossMet&&!S.bossDone&&PLS.size>1&&(S.map=='village'?inCourt(P.pos):inYard(P.pos))&&!allArrived();
+const bossWait=()=>(S.map=='town'||S.map=='village')&&!S.bossMet&&!S.bossDone&&PLS.size>1&&(S.map=='village'?inCourt(P.pos):inYard(P.pos))&&!allArrived();
 function bossFxTick(dt){fogTick(dt);dogFxTick(dt);ladyFxTick(dt);for(let i=bFx.length;i--;){const s=bFx[i];s.t+=dt;s.v.y-=BOSS.lump.g*dt;s.o.position.addScaledVector(s.v,dt);s.o.rotation.x+=dt*7;s.o.rotation.z+=dt*4;if(s.o.position.y<-1||s.t>4){scene.remove(s.o);bFx.splice(i,1)}}}
