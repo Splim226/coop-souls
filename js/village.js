@@ -79,22 +79,29 @@ function buildVillage(){
   const nz=(x,z)=>.5+.25*sin(x*.31+z*.17)+.25*sin(z*.41-x*.13),wd=vWalk.d;
   const sideD=(x,z)=>{let m=1e9;for(const L of VIL.side)for(const p of L)m=min(m,hypot(p[0]-x,p[1]-z));return m};
   const isL=(d,i,z)=>d<0&&i<ST.length-3&&z>40;
-  const hgt=(x,z)=>{const [d,i]=sd(x,z);if(isL(d,i,z))return left(d,i);const k=wd(x,z);if(k<.3)return 0;const s=smooth(3,9,sideD(x,z));return (z>34?.95*smooth(1.2,11,k):.7*nz(x,z)*smooth(1,8,k))*s};
+  const hgt=(x,z)=>{const [d,i]=sd(x,z);if(isL(d,i,z))return left(d,i);const k=wd(x,z);if(k<.3||z<-84&&z>-101&&x>59&&x<81)return 0;const s=smooth(3,9,sideD(x,z));return (z>34?.95*smooth(1.2,11,k):.7*nz(x,z)*smooth(1,8,k))*s};
   // ліворуч — смуги впоперек вулиці, решта — сітка
   {const O=[2.4,0,-3.6,-3.75,-4.05,-5.4,-7,-9,-11,-12.6,-18,-30,-70],g=(i,d)=>{const [x,z]=off(i,d);return V3(x,d>-3.6?-.004:left(d,i)+(d<-13?.12*nz(x,z)-.06:0),z)};
    for(let i=0;i<ST.length-1;i++)for(let k=0;k<O.length-1;k++){const P=[g(i+1,O[k+1]),g(i,O[k+1]),g(i,O[k]),g(i+1,O[k])];const n=V3().subVectors(P[1],P[0]).cross(V3().subVectors(P[3],P[0])).normalize();if(n.y<0)n.negate();const G=quad(P,P.flatMap(p=>[p.x/6,-p.z/6]),n);const a=V3().subVectors(P[1],P[0]).cross(V3().subVectors(P[2],P[0]));if(a.y<0)G.setIndex([0,2,1,0,3,2]);B.add(M.grass,G,I4,rgb(.96-(k>2&&k<8?.08:0)),{cast:false})}
    // клітинки по 5 м; ті, що впираються в смугу вулиці, ділимо на метрові, щоб між ними й смугою не лишалося дірок
+   const under=(x,z,s)=>x>=64&&x+s<=76&&z>=-138&&z+s<=-89||x>=42&&x+s<=98&&z>=-138&&z+s<=-97; // під кам'яною підлогою трави немає, лише метр під краєм
    const S_=5,H=new Map(),h=(i,j)=>{const k=i*1000+j;if(!H.has(k)){const x=i*S_,z=j*S_,[d,n]=sd(x,z);H.set(k,[isL(d-3,n,z)?0:hgt(x,z),isL(d-3,n,z)])}return H.get(k)},cell=(x,z,s,y)=>{const P=[V3(x,y[0],z+s),V3(x+s,y[1],z+s),V3(x+s,y[2],z),V3(x,y[3],z)];B.add(M.grass,quad(P,P.flatMap(p=>[p.x/6,-p.z/6])),I4,0xffffff,{cast:false})};
-   for(let i=-17;i<52;i++)for(let j=-38;j<44;j++){const c=[h(i,j+1),h(i+1,j+1),h(i+1,j),h(i,j)],y=c.map(v=>v[0]),x=i*S_,z=j*S_;if(!c.some(v=>v[1])){cell(x,z,S_,y);continue}
+   for(let i=-17;i<52;i++)for(let j=-38;j<44;j++){const c=[h(i,j+1),h(i+1,j+1),h(i+1,j),h(i,j)],y=c.map(v=>v[0]),x=i*S_,z=j*S_;if(under(x,z,S_))continue;if(x>=40&&x<100&&z>=-140&&z<-85){for(let a=0;a<5;a++)for(let b=0;b<5;b++)if(!under(x+a,z+b,1)){const Y=(a,b)=>lerp(lerp(y[3],y[2],a/5),lerp(y[0],y[1],a/5),b/5);cell(x+a,z+b,1,[Y(a,b+1),Y(a+1,b+1),Y(a+1,b),Y(a,b)])}continue}if(!c.some(v=>v[1])){cell(x,z,S_,y);continue}
      const Y=(a,b)=>lerp(lerp(y[3],y[2],a/5),lerp(y[0],y[1],a/5),b/5),out=(a,b)=>{const [d,n]=sd(x+a,z+b);return !isL(d-2.2,n,z+b)};
      for(let a=0;a<5;a++)for(let b=0;b<5;b++)if(out(a,b)||out(a+1,b)||out(a,b+1)||out(a+1,b+1))cell(x+a,z+b,1,[Y(a,b+1),Y(a+1,b+1),Y(a+1,b),Y(a,b)])}
    const far=quad([V3(-300,-DROP-.1,420),V3(480,-DROP-.1,420),V3(480,-DROP-.1,40),V3(-300,-DROP-.1,40)],[-50,-70,80,-70,80,-6.67,-50,-6.67]);B.add(M.grass,far,at(0,0,0),0xffffff,{cast:false});
-   const far2=quad([V3(-300,-.35,60),V3(480,-.35,60),V3(480,-.35,-380),V3(-300,-.35,-380)],[-50,-10,80,-10,80,63.3,-50,63.3]);B.add(M.grass,far2,I4,0xffffff,{cast:false})}
+for(const [x0,x1,z0,z1] of [[-300,480,60,-84],[-300,40,-84,-140],[100,480,-84,-140],[-300,480,-140,-380]]){const P=[V3(x0,-.35,z0),V3(x1,-.35,z0),V3(x1,-.35,z1),V3(x0,-.35,z1)];B.add(M.grass,quad(P,P.flatMap(p=>[p.x/6,-p.z/6])),I4,0xffffff,{cast:false})}}
   // городи
   for(const [P,c,y] of [[[[100,150],[116,143],[106,168],[88,168]],0xc9d49a,-DROP],[[[44,96],[58,96],[44,150],[28,150]],0xd2a47a,-DROP],[[[60,108],[68,120],[50,160],[36,158]],0xb4d08a,-DROP],[[[128,84],[176,60],[190,80],[140,104]],0xc6d88c,.95],[[[118,58],[170,42],[178,54],[126,72]],0xd8bd86,.95],[[[84,40],[128,24],[138,36],[96,54]],0xc2d890,.95]]){const s=new T.Shape(P.map(([x,z])=>new T.Vector2(x,-z))),g=new T.ShapeGeometry(s);g.rotateX(-PI/2);const u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/5,p.getZ(i)/5);B.add(M.field,g,at(0,y+.13,0),c,{cast:false})}
   // дороги: одна смуга з «фото» вздовж ламаної; hf — висота
-  const ribbon=(L,m,w,rep,hf,y=.012,c=0xffffff)=>{let l=0;for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1],[p,r]=tan(L,i),[e,f]=tan(L,i+1),s=hypot(b[0]-a[0],b[1]-a[1]),v=(x,z)=>V3(x,(hf?hf(x,z):0)+y,z);B.add(m,quad([v(a[0]+r*w,a[1]-p*w),v(a[0]-r*w,a[1]+p*w),v(b[0]-f*w,b[1]+e*w),v(b[0]+f*w,b[1]-e*w)],[0,l/rep,1,l/rep,1,(l+s)/rep,0,(l+s)/rep],V3(0,1,0)),I4,c,{cast:false});l+=s}};
-  VIL.side.forEach((L,i)=>ribbon(L,M.road,2.9,24,null,.004+i*.003,0xe6e2d4));ribbon(ST,M.road,3.6,28);ribbon(TR,M.trail,2.75,21.6);ribbon(vSpline([[64,-37.6],[90,-38],[130,-38.6]],4),M.trail,4.4,30,null,.016);
+  const ribbon=(L,m,w,rep,hf,y=.012,c=0xffffff,F=L)=>{let l=0;for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1],[p,r]=tan(F,i),[e,f]=tan(F,i+1),s=hypot(b[0]-a[0],b[1]-a[1]),v=(x,z)=>V3(x,(hf?hf(x,z):0)+y,z);B.add(m,quad([v(a[0]+r*w,a[1]-p*w),v(a[0]-r*w,a[1]+p*w),v(b[0]-f*w,b[1]+e*w),v(b[0]+f*w,b[1]-e*w)],[0,l/rep,1,l/rep,1,(l+s)/rep,0,(l+s)/rep],V3(0,1,0)),I4,c,{cast:false});l+=s}};
+  VIL.side.forEach((L,i)=>ribbon(L,M.road,2.9,24,null,.004+i*.003,0xe6e2d4));ribbon(ST,M.road,3.6,28);
+  // перед храмом стежка виходить на кам'яну плиту: лягає поверх неї й плавно зникає
+  {const n=TR.findIndex(p=>p[1]<-87.5),w=2.75,hf=(x,z)=>.016*smooth(-85,-87.5,z);ribbon(TR.slice(0,n+1),M.trail,w,21.6,hf,.012,0xffffff,TR);
+   let l=0;for(let i=0;i<n;i++)l+=hypot(TR[i+1][0]-TR[i][0],TR[i+1][1]-TR[i][1]);const P=[],N=[],U=[],C=[],X=[];for(let i=n;i<TR.length&&TR[i][1]>-95.5;i++){const [x,z]=TR[i],[p,r]=tan(TR,i);if(i>n)l+=hypot(x-TR[i-1][0],z-TR[i-1][1]);const a=1-smooth(-88.8,-94,z);
+     for(const k of [1,-1]){P.push(x+r*w*k,.028,z-p*w*k);N.push(0,1,0);U.push(k>0?0:1,l/21.6);C.push(1,1,1,a)}if(i>n){const b=P.length/3-4;X.push(b,b+1,b+2,b+1,b+3,b+2)}}
+   const g=new T.BufferGeometry();for(const [k,a,c] of [['position',P,3],['normal',N,3],['uv',U,2],['color',C,4]])g.setAttribute(k,new T.Float32BufferAttribute(a,c));g.setIndex(X);const o=new T.Mesh(g,M.trail.clone());o.receiveShadow=true;W.add(o)}
+  ribbon(vSpline([[64,-37.6],[90,-38],[130,-38.6]],4),M.trail,4.4,30,null,.016);
   ribbon(vSpline([[172,145],[172.1,148],[171.6,152],[169.6,157],[166,161]],1),M.road,1.9,14,(x,z)=>{const [d,i]=sd(x,z);return min(0,left(d,i))},.05);
 
   /* --- будинки --- довга сторона (фасад із вікнами) дивиться на вулицю */
@@ -200,7 +207,9 @@ function buildVillage(){
    // двір боса: мури, плити, колони
    const wl=(x0,z0,x1,z1,h)=>{seg(st,[x0,z0],[x1,z1],-.2,h+.2,1,{});const n=Math.round(hypot(x1-x0,z1-z0)/2.6);for(let i=0;i<n;i++)if(q()<.75){const t=(i+.5)/n;box(st,1.25,.8,1,lerp(x0,x1,t),h+.4,lerp(z0,z1,t),{ry:x0==x1?PI/2:0})}wallS([x0,z0],[x1,z1],h,1.1,false)};
    wl(42,-97.4,53,-97.4,5);wl(87,-97.4,98,-97.4,5);wl(42,-97.4,42,-138,5.4);wl(98,-97.4,98,-138,5.4);wl(42,-138,98,-138,6.2);
-   B.add(st,quad([V3(42,.014,-97.5),V3(98,.014,-97.5),V3(98,.014,-138),V3(42,.014,-138)],[0,0,18,0,18,13,0,13]),I4,rgb(1.15),{cast:false});B.add(st,quad([V3(63,.02,-88.5),V3(77,.02,-88.5),V3(77,.02,-97.5),V3(63,.02,-97.5)],[0,0,4.6,0,4.6,3,0,3]),I4,0xcfcab2,{cast:false});
+   // підлога дрібними плитами: на величезних трикутниках відеокарта помиляється, що лежить вище
+   const floor=(x0,z0,x1,z1,nx,nz,y,U,V,c)=>{for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const a=i/nx,b=(i+1)/nx,d=j/nz,e=(j+1)/nz,X=t=>lerp(x0,x1,t),Y=t=>lerp(z0,z1,t);B.add(st,quad([V3(X(a),y,Y(d)),V3(X(b),y,Y(d)),V3(X(b),y,Y(e)),V3(X(a),y,Y(e))],[a*U,d*V,b*U,d*V,b*U,e*V,a*U,e*V]),I4,c,{cast:false})}};
+   floor(42,-97.5,98,-138,14,10,.014,18,13,rgb(1.15));floor(63,-88,77,-97.5,5,4,.02,4.6,3.17,0xcfcab2);
    const cg=(h)=>{const g=new T.CylinderGeometry(.5,.6,h,9,1,true),k=g.attributes.uv;for(let i=0;i<k.count;i++)k.setXY(i,k.getX(i),k.getY(i)*h/4);return g};
    for(const x of [47.5,92.5])for(let i=0;i<6;i++){const z=-104-i*6,h=[5.2,5.2,2.1,5.2,1.3,5.2][(i+(x>70?2:0))%6];B.add(st,cg(h),at(x,h/2,z));box(st,1.5,.35,1.5,x,.17,z);if(h>5)box(st,1.4,.4,1.4,x,h+.2,z);else B.add(st,new T.CircleGeometry(.5,9),at(x,h,z,0,-PI/2));solidRound(x,z,.8,h<2?2.2:h)}
    for(const x of [52,59,81,88]){B.add(st,cg(5.4),at(x,2.7,-134.2));box(st,1.5,.35,1.5,x,.17,-134.2);box(st,1.4,.4,1.4,x,5.6,-134.2);solidRound(x,-134.2,.8,6)}box(st,9.5,.6,1.1,55.5,6.1,-134.2);
