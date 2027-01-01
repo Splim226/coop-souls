@@ -212,7 +212,7 @@ function releaseA(){P.held=false;const c=P.charge;P.charge=-1;if(c<0||!canAct()|
 const hurtP=p=>p.hp<p.ch.hp-.01;
 function aimAlly(){const L=all().filter(p=>p!==P&&ground(p)),a=p=>abs(angD(atan2(p.pos.x-P.pos.x,p.pos.z-P.pos.z),S.yaw)),k=L.filter(p=>a(p)<.28).sort((x,y)=>a(x)-a(y))[0];if(k&&hurtP(k))return k;
   return L.filter(hurtP).sort((x,y)=>x.hp/x.ch.hp-y.hp/y.ch.hp||d2(x.pos,P.pos)-d2(y.pos,P.pos))[0]||(hurtP(P)?P:k||L[0]||P)}
-const helper=ch=>ch.q.type=='rolls'||ch.e.type=='dance',relT=ch=>({throw:.17,sponge:.42,gun:.02})[ch.attack.style]||.38,lenT=ch=>({throw:.5,sponge:.68,gun:.24})[ch.attack.style]||.62;
+const helper=ch=>ch.q.type=='rolls'||ch.e.type=='dance',relT=ch=>({throw:.17,plate:.42,gun:.02})[ch.attack.style]||.38,lenT=ch=>({throw:.5,plate:.68,gun:.24})[ch.attack.style]||.62;
 const viewDir=()=>new T.Vector3(sin(S.yaw)*cos(S.pitch),-sin(S.pitch),cos(S.yaw)*cos(S.pitch));
 // точка, на яку дивиться приціл: ворог, підлога або просто далечінь. Автонаводки немає: постріл летить точно туди
 function sight(){const o=new T.Vector3(P.pos.x,S.eye,P.pos.z),d=viewDir();let t=30;if(d.y<-.001)t=min(t,o.y/-d.y);const a=d.x*d.x+d.z*d.z;
@@ -231,7 +231,7 @@ function fire(big){
 function fireRpg(){const s=P.ch.q,w=V.rpg.localToWorld(s.shell?new T.Vector3(0,.075,-.34):new T.Vector3(0,0,-.5));
   const v=sight().sub(w).normalize();Net.toHost({t:'fire',rpg:1,o:vec(w),v:vec(v)});showRocket(P.ch,w,v.multiplyScalar(s.speed));S.kick=1;S.shake=max(S.shake,.35)}
 function showRocket(ch,w,v){const sh=ch.q.shell,o=sh?ITEMS.shell():ITEMS.rocket();if(sh)o.scale.setScalar(1.25);o.position.copy(w);o.lookAt(w.clone().sub(v));scene.add(o);shots.push({o,v,big:true,rk:true,sh,t:0});const b=v.clone().normalize();if(sh){burst(w,0,0xffb347,8,3,.7);burst(w,0,0xd9d6cf,10,2,.8);tone(120,40,.35,'square',.6)}else burst(w.clone().addScaledVector(b,-1.1),0,0xd9d6cf,16,2.6,2.2);noise(.5,700,1.3);noise(.7,2200,.7);tone(260,60,.5,'sawtooth',.4)}
-function showShot(ch,big,w,v){const c=big?ch.charged:ch.attack,o=ITEMS[c.item]();o.scale.setScalar(c.size);o.position.copy(w);scene.add(o);const mini=ch.attack.style=='mini',gun=!big&&(ch.attack.style=='gun'||mini);if(gun)o.lookAt(w.clone().add(v));shots.push({o,v,big,wet:big,flat:c.flat,gun,t:0});if(mini){noise(.05,1500,.75);tone(210,60,.045,'square',.2);return}if(gun){burst(w,0,0xffd27a,3,1.6,.35);noise(.11,1900,1.3);noise(.2,500,.7);tone(330,70,.09,'square',.45);return}
+function showShot(ch,big,w,v){const c=big?ch.charged:ch.attack,o=ITEMS[c.item]();o.scale.setScalar(c.size);o.position.copy(w);scene.add(o);const mini=ch.attack.style=='mini',gun=!big&&(ch.attack.style=='gun'||mini);if(gun)o.lookAt(w.clone().add(v));shots.push({o,v,big,wet:big,flat:c.flat,pl:c.item=='plate',gun,t:0});if(mini){noise(.05,1500,.75);tone(210,60,.045,'square',.2);return}if(gun){burst(w,0,0xffd27a,3,1.6,.35);noise(.11,1900,1.3);noise(.2,500,.7);tone(330,70,.09,'square',.45);return}
   if(big){for(let i=0;i<14;i++){const d=new T.Mesh(pGeo,new T.MeshBasicMaterial({color:0xe9f1f4}));d.position.copy(w);d.scale.setScalar(.1);scene.add(d);fx.push({o:d,k:.12,v:v.clone().multiplyScalar(.12+Math.random()*.3).add(new T.Vector3((Math.random()-.5)*1.6,Math.random()*1.4,(Math.random()-.5)*1.6)),t:0,d:.45})}noise(.16,2600,1.3);tone(320,90,.12,'triangle',.5)}
   else if(ch.attack.style)noise(.15,1000,.8);
   else{noise(.05,3200,.9);tone(900,300,.06,'triangle',.35)}}
@@ -326,7 +326,7 @@ function gait(h,o,amt,ph,extra){const s=sin(ph),c=cos(ph),b=o.belly?1:0,g=o.stri
 function pose(p,dt){const ch=p.ch,h=p.body,t=p.t;let x={},k=16,amt=clamp(p.speed/4.2,0,1.15);
   if(p.rap>0){const b=S.time*2*PI*92/60;x={aL:[-1.02,0,-.02],eL:[-1.72,0,-.42],hd:[.1*sin(b)+.03,.14*sin(b/2),0],aR:[-.75+.3*sin(b),0,-.45-.18*sin(b/2)],eR:[-1.0+.4*sin(b+.6),0,0]}}
   if(p.charge>=.2){const q=min(1,p.charge/ch.charged.charge),sh=q>=1?.05*sin(S.time*45):0;Object.assign(x,{aR:[-1.0+sh,0,.2],eR:[-2.2,0,.35],hd:[-.12*q,0,0]})}
-  if(p.act=='throw'||p.act=='throw2'){const big=p.act=='throw2',rel=big?.12:relT(ch)-.02,w=t<rel;k=30;if(ch.attack.style=='sponge'){const c=t*26;x=w?{aR:[-.4,0,.22],eR:[-1.3,0,0],aL:[-.42+.1*sin(c),0,-.3+.12*cos(c)],eL:[-1.4,0,0],hd:[.28,0,0]}:{aR:[-.35,0,-.05],eR:[-1.3,0,0],aL:[-1.5,0,-.1],eL:[-.05,0,0],sp:[.12,-.4,0]}}else{x.aR=w?[-2.5,0,-.55]:[-.75,0,.05];x.eR=[w?-1.5:-.08,0,0];x.sp=w?[-.12,big?0:-.55,0]:[big?.42:.25,big?0:.5,0]}}
+  if(p.act=='throw'||p.act=='throw2'){const big=p.act=='throw2',rel=big?.12:relT(ch)-.02,w=t<rel;k=30;if(ch.attack.style=='plate'){const c=t*26,L={aL:[-.42+.1*sin(c),0,-.3+.12*cos(c)],eL:[-1.4,0,0]};x=t<.28?{...L,aR:[-.4,0,.22],eR:[-1.3,0,0],hd:[.28,0,0]}:w?{aL:[-.2,0,-.05],eL:[-1.2,0,0],aR:[-1.05,0,.75],eR:[-1.25,0,0],sp:[.05,.5,0]}:{aL:[.1,0,.25],eL:[-.9,0,0],aR:[-1.5,0,-.3],eR:[-.05,0,0],sp:[.16,-.35,0]}}else{x.aR=w?[-2.5,0,-.55]:[-.75,0,.05];x.eR=[w?-1.5:-.08,0,0];x.sp=w?[-.12,big?0:-.55,0]:[big?.42:.25,big?0:.5,0]}}
   if(p.act=='leap'){amt=0;
     if(t<LC)x={lL:[-.8,0,.1],lR:[-.8,0,-.1],kL:[1.35,0,0],kR:[1.35,0,0],by:[0,-.24,0],sp:[.4,0,0],aL:[.9,0,.4],aR:[.9,0,-.4]};
     else if(t<LC+LF){const s=(t-LC)/LF;x={bd:[lerp(-.15,1.5,smooth(.15,.8,s)),0,0],aL:[-1.5,0,1.25],aR:[-1.5,0,-1.25],eL:[-.2,0,0],eR:[-.2,0,0],lL:[.25,0,.32],lR:[.25,0,-.32],kL:[.6,0,0],kR:[.6,0,0],hd:[-.7,0,0],by:[0,-.45*smooth(.6,1,s),0]}}
@@ -437,11 +437,11 @@ function handsTick(dt){
     else if(spit)Rr={p:[.24*X,-.24,-.26],r:[.3,.2,-.7],f:HF.fist};
     if(vItem!=want){if(using)vItem=want;else{L.p[1]=-.55;if(vL.cur.p[1]<-.42)vItem=want}}
     props.can.visible=vItem=='can';props.mic.visible=vItem=='mic'}
-  else if(ch.attack.style=='sponge'){ // ліва рука водить губкою по тарілці в правій, а тоді вистрілює нею
-    const PL=V.plate,px=.075*X+bx,py=-.135+br-by,wp=thr&&t<.36,go=thr&&t>=.36&&t<.52,low=P.fired&&P.cd>.12&&!go,cc=t*25,ox=wp?.034*cos(cc):.0,oy=wp?.03*sin(cc):-.012;
-    PL.visible=(!P.act||thr)&&!(P.fKey&&nearDown());PL.position.lerp(new T.Vector3(px+(go?.05:0),py-(go?.03:0),-.36),FLT(dt,18));PL.rotation.set(1.2,-.0,.28);PL.scale.setScalar(1.12);
-    Rr={p:[px+.125,py-.055,-.325],r:[.75,.42,-1.15],f:cu(.75,.8,.85,.9,[.55,-.55,-.2])};
-    kl=16;L=go?{p:[-.07*X,-.1,-.4],r:[.15,-.12,.1],f:HF.flat}:low?{p:[-.2*X,-.5,-.3],r:[.7,-.3,.3],f:HF.relax}:{p:[px-.085+ox,py-.09+oy,-.262],r:[.95,-.62,.05],f:cu(.42,.42,.42,.45,[.75,-.5,-.3])};kl=wp?34:go?36:16}
+  else if(ch.attack.style=='plate'){ // ліва рука водить губкою по тарілці в правій; тоді права заводить тарілку до лівого плеча й кидає, як фрисбі, і бере наступну
+    const PL=item,cc=t*25,wp=thr&&t<.28,wd=thr&&t>=.28&&!P.fired,go=thr&&P.fired&&t<.56,low=thr&&t>=.56,ox=wp?.034*cos(cc):0,oy=wp?.03*sin(cc):-.012,px=.075*X+bx,py=-.135+br-by;
+    const q=wd?(t<.36?[-.1*X,-.1,-.27,.5,.35]:[.06*X,-.1,-.44,.3,-.1]):go||low?[.24*X,-.6,-.34,1.2,.28]:[px,py,-.36,1.2,.28],w=go||low?1:FLT(dt,wd?34:15);for(let i=0;i<3;i++)PL.position.setComponent(i,lerp(PL.position.getComponent(i),q[i],w));PL.rotation.set(lerp(PL.rotation.x,q[3],w),0,lerp(PL.rotation.z,q[4],w));
+    const p=PL.position;Rr=go?{p:[.24*X,-.1,-.5],r:[.1,-.25,-.9],f:HF.flat}:low?{p:[.26*X,-.55,-.32],r:[.5,.3,-.8],f:HF.relax}:{p:[p.x+.125,p.y-.055,p.z+.035],r:wd?[.35,.7,-.7]:[.75,.42,-1.15],f:cu(.75,.8,.85,.9,[.55,-.55,-.2])};kr=go?34:low?16:wd?60:thr?30:15;
+    L=wd||go||low?{p:[-.23*X,-.3,-.3],r:[.6,-.4,.3],f:cu(.42,.42,.42,.45,[.75,-.5,-.3])}:{p:[px-.085+ox,py-.09+oy,-.262],r:[.95,-.62,.05],f:cu(.42,.42,.42,.45,[.75,-.5,-.3])};kl=wp?34:16;V.sponge.visible=(!P.act||thr)&&!(P.fist>0)&&!(P.fKey&&nearDown())}
   else if(ch.attack.style=='mini'){ // мініган біля стегна; гармата — у правій руці
     const on=P.act=='rpg',wd=P.act=='ward',f=P.mgT>0&&!on&&!wd,j=f?.007*sin(S.time*97):0,up=on&&t>.18&&t<1.12,rc=on&&P.fired?exp(-(t-RPG.fire)*6):0,low=on||wd,g=item;kl=kr=on?13:22;
     const q=low?[.3*X,-.75,-.2,.5]:[.21*X+bx,-.265+br-by+j,-.46+(f?.02:0),.03+.05*(P.spin<1?P.spin:0)],w=FLT(dt,low?9:16);for(let i=0;i<3;i++)g.position.setComponent(i,lerp(g.position.getComponent(i),q[i],w));g.rotation.set(lerp(g.rotation.x,q[3],w),.12,0);g.barrels.rotation.z+=P.spin*dt*34;g.flash.visible=f&&sin(S.time*110)>-.2;g.flash.rotation.z=S.time*50;
@@ -501,8 +501,8 @@ function fxTick(dt){rollTick(dt);bossFxTick(dt);
     for(let j=0;j<n&&!hit;j++){s.o.position.addScaledVector(s.v,dt/n);if(shotHit(s.o.position,s.big))hit=true;else if(shotOut(s.o.position))break}
     if(s.rk){s.o.rotation.z+=dt*9;const o=new T.Mesh(pGeo,new T.MeshBasicMaterial({color:s.t<.12?0xffb347:0xcfccc6}));o.position.copy(s.o.position).addScaledVector(s.v,-.018);scene.add(o);if(s.t>.05)fx.push({o,v:new T.Vector3((Math.random()-.5)*.5,.35,(Math.random()-.5)*.5),t:0,d:.7,g:-.3,k:1.5});else scene.remove(o);if(hit||s.t>2||s.o.position.y<.03||shotOut(s.o.position)){scene.remove(s.o);shots.splice(i,1)}continue}
     if(s.gun){if(hit||s.t>.6||s.o.position.y<.02||shotOut(s.o.position)){if(!hit&&(s.o.scale.x==1||Math.random()<.3))burst(s.o.position,0,0xcfd3da,s.o.scale.x==1?4:2,1.6,.5);scene.remove(s.o);shots.splice(i,1)}continue}
-    if(s.flat){s.o.rotation.y+=dt*30;s.o.rotation.x=.95}else{s.o.rotation.y+=dt*14;s.o.rotation.x+=dt*13}if(s.wet||(s.t*60|0)%2==0){const o=new T.Mesh(pGeo,new T.MeshBasicMaterial({color:s.wet?0xe9f1f4:0xfbf8f0}));o.position.copy(s.o.position);scene.add(o);fx.push({o,v:new T.Vector3(),t:0,d:.25,g:s.wet?4:0,k:s.wet?.45:.35})}
-    if(hit||s.t>1.4||s.o.position.y<.02||shotOut(s.o.position)){if(!hit)burst(s.o.position,0,0xdfe4f4,5,2);scene.remove(s.o);shots.splice(i,1)}}
+    if(s.flat){s.o.rotation.y+=dt*30;s.o.rotation.x=s.flat===true?.95:s.flat}else{s.o.rotation.y+=dt*14;s.o.rotation.x+=dt*13}if(s.wet||(s.t*60|0)%2==0){const o=new T.Mesh(pGeo,new T.MeshBasicMaterial({color:s.wet?0xe9f1f4:0xfbf8f0}));o.position.copy(s.o.position);scene.add(o);fx.push({o,v:new T.Vector3(),t:0,d:.25,g:s.wet?4:0,k:s.wet?.45:.35})}
+    if(hit||s.t>1.4||s.o.position.y<.02||shotOut(s.o.position)){if(s.pl){const v=P?clamp(1.1-d2(s.o.position,P.pos)/18,.1,.8):.3;burst(s.o.position,0,0xf6f5f1,8,2.6,.8);tone(2600,1900,.07,'triangle',.3*v);noise(.09,4200,.8*v)}else if(!hit)burst(s.o.position,0,0xdfe4f4,5,2);scene.remove(s.o);shots.splice(i,1)}}
   for(let i=fx.length;i--;){const f=fx[i];f.t+=dt;const q=f.t/f.d;if(q>=1){scene.remove(f.o);f.o.material.dispose();if(f.ring)f.o.geometry.dispose();fx.splice(i,1);continue}if(f.ring){f.o.scale.setScalar(.3+f.ring*q**.6);f.o.material.opacity=1-q}else{f.v.y-=(f.g??10)*dt;f.o.position.addScaledVector(f.v,dt);if(f.o.position.y<.03)f.o.position.y=.03;f.o.scale.setScalar((1-q)*(f.k??1))}}}
 
 /* ============ КАМЕРА ============ */

@@ -64,7 +64,7 @@ function slide(f){f.clear();const blk=mat(0x1d1d20,{roughness:.8});
 addChar({
   id:'posuda', name:'Посуда', role:'support',
   hp:100, walk:3.6, run:5.6, scale:.95,
-  attack:{name:'Губка',about:'протирає тарілку й вистрілює губкою',icon:'sponge',style:'sponge',item:'sponge',dmg:8,cd:.8/1.5,anim:1.5,speed:21,size:1.7},
+  attack:{name:'Тарілка',about:'протирає тарілку губкою й кидає її правою рукою',icon:'plate',style:'plate',item:'plate',dmg:8,cd:.8/1.5,anim:1.5,speed:21,size:1.55,flat:.3},
   q:{name:'Сінабон',about:'кидок союзнику з дека',icon:'roll',type:'rolls',count:9,heal:15,cd:10},
   e:{name:'Фонк',about:'союзник танцює: не атакує, але лікується',icon:'phonk',type:'dance',time:5,cd:20},
   hands:{skin:K.skin,bare:true,arm:.68},
@@ -82,7 +82,7 @@ addChar({
     slide(h.J.lL.f);slide(h.J.lR.f);
     const pl=ITEMS.plate(),sp=ITEMS.sponge(),tr=ITEMS.tray(9);pl.position.set(.0,-.17,.06);pl.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(.5,-.45,.74).normalize());h.J.aR.h.add(pl);sp.position.set(-.032,-.09,.02);sp.rotation.set(0,0,PI/2);h.J.aL.h.add(sp);
     tr.position.set(-.1,-.24,.035);tr.rotation.set(PI/2,0,0);h.J.aL.h.add(tr);
-    h.show=p=>{const a=p.act,d=p.dance>0;tr.visible=a=='rolls';tr.show(p.rolls);pl.visible=!d&&a!='rolls'&&a!='cast';sp.visible=pl.visible&&!(a=='throw'&&p.fired)};
+    h.show=p=>{const a=p.act,d=p.dance>0;tr.visible=a=='rolls';tr.show(p.rolls);sp.visible=!d&&a!='rolls'&&a!='cast';pl.visible=sp.visible&&!(a=='throw'&&p.fired)};
     return h},
   props(){return {}}
 });

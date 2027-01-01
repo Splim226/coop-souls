@@ -18,7 +18,7 @@
      ward   аура на time секунд: щосекунди +heal здоров'я собі й союзникам у radius, кожен удар по них слабший на armor
      duel   аура батл (js/duel.js): ритм-гра з ворогом; виграш — win урону йому, програш — lose собі (не вбиває)
      shield щит собі й усім союзникам (shield, time; time:0 — без обмеження в часі)
-   attack.style:'throw' — кидок рукою, 'sponge' — губка з лівої руки й тарілка в правій, 'sword' — ближній удар (reach, arc), 'gun' — пістолет, 'mini' — мініган (spin — розкручування); без нього — постріл пальцями з шайби. charged можна не вказувати. */
+   attack.style:'throw' — кидок рукою, 'plate' — тарілка з правої руки (лівою протирає її губкою), 'sword' — ближній удар (reach, arc), 'gun' — пістолет, 'mini' — мініган (spin — розкручування); без нього — постріл пальцями з шайби. charged можна не вказувати. */
 const ROLES={tank:'Танк',dmg:'Урон',support:'Сапорт'};
 const CHARS=[],addChar=c=>CHARS.push(c),charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 
@@ -143,7 +143,7 @@ function useVM(ch){
     v.item=plain(ITEMS[ch.attack.item]());vR.G.add(v.item);
     v.item.visible=false;if(ch.attack.style=='throw'){v.item.position.set(0,-.05,-.092);v.item.rotation.set(.1,.2,.15)}if(ch.attack.item=='star'){v.item.position.set(-.03,-.012,-.14);v.item.rotation.set(1.05,0,.25);v.item.scale.setScalar(1.7)}
     if(ch.e.type=='shield'){v.jar=ITEMS.stew();plain(v.jar);v.jar.visible=false;g.add(v.jar)}
-    if(ch.attack.style=='sponge'){vL.G.add(v.item);v.item.position.set(-.012,-.036,-.122);v.item.rotation.set(0,.12,0);v.item.scale.setScalar(1.5);v.plate=plain(ITEMS.plate());g.add(v.plate)}
+    if(ch.attack.style=='plate'){g.add(v.item);v.item.scale.setScalar(1.12);const s=v.sponge=plain(ITEMS.sponge());vL.G.add(s);s.position.set(-.012,-.036,-.122);s.rotation.set(0,.12,0);s.scale.setScalar(1.5)}
     if(ch.q.type=='rolls'){v.tray=ITEMS.tray(ch.q.count);plain(v.tray);v.tray.visible=false;v.trayY=-.6;g.add(v.tray);v.roll=plain(ITEMS.roll());v.roll.visible=false;g.add(v.roll)}
     if(ch.q.type=='lick'){v.dish=plain(ITEMS.dish());v.dish.visible=false;g.add(v.dish);v.tongue=plain(new T.Mesh(new T.SphereGeometry(1,20,14),mat(0xd9606a,{roughness:.3})));v.tongue.scale.set(.024,.009,.06);v.tongue.visible=false;g.add(v.tongue)}
     if(ch.e.type=='beer'){v.beer=plain(ITEMS.beer());v.beer.visible=false;v.beer.cap.visible=false;g.add(v.beer)}
