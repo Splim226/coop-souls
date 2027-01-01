@@ -3,7 +3,7 @@
    Перша стадія: кусає, стрибає (приземлення оглушує), підгинає лапи, падає на бік і котиться по двору.
    Коли знято 60% здоров'я, падає на бік: рахуються лише удари по животу. Потім — гвинт на спині, політ, блювотина, какашки, гавкіт.
    Бій рахує головний (dogBrain), інші бачать результат подіями й знімками. Числа можна міняти тут. */
-const DOG={name:'Громадний пес',hp:1000,perPlayer:150,stage:.4, // stage — частка здоров'я, на якій починається перехід
+const DOG={name:'Муся',hp:1000,perPlayer:150,stage:.4, // stage — частка здоров'я, на якій починається перехід
   scale:2.7,r:1.14,h:3.4,mouth:2.05,speed:3.7,home:{x:70,z:-119},yard:{x0:49.9,x1:90.1,z0:-131.2,z1:-101.5},
   bite:{dmg:20,dmg2:30,up:.5,reach:1.75,rest:1},
   jump:{cd:[5,8],up:.75,fly:.95,h:4.6,r:4.2,stun:3,rest:1.15},
@@ -140,7 +140,7 @@ function dogEvent(m){const e=BS,p=PLS.get(m.id),v=dogV();switch(m.t){
     if(m.k){burst(q,h,0x5b3a22,12,2.6,1.1);noise(.14,330,d);tone(120,50,.16,'sine',.5*d);if(m.id==null){const o=new T.Mesh(pooGeo,POOM);o.position.set(q.x,0,q.z);o.scale.set(1.5,.7,1.5);scene.add(o);dFx.push({o,stay:3,t:0})}}
     else{burst(q,h,PUKE[0],14,3.4,1.5);burst(q,h,PUKE[3],6,3,1.2);noise(.3,480,1.1*d);tone(140,50,.2,'square',.25*d);if(m.f){const o=new T.Mesh(shGeo(),new T.MeshStandardMaterial({map:pudTex(),transparent:true,roughness:.25,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));o.rotation.set(-PI/2,0,Math.random()*6);o.position.set(q.x,.05+Math.random()*.01,q.z);o.receiveShadow=true;o.scale.setScalar(.1);scene.add(o);dFx.push({o,pud:1,t:0})}}break}
   case 'dwet':if(p){p.wet=DOG.puddle.slowT;if(p===P&&S.time>(P.pdS||0)){P.pdS=S.time+.5;noise(.15,600,.5)}}break;
-  case 'dbark':e.rage=m.n;bark(v*1.5,3,.2);S.shake=max(S.shake,.25*v);for(const r of [3,5.5,8])wave({x:e.pos.x,y:0,z:e.pos.z},0xff6a3a,r);if(P&&inCourt(P.pos))ui.toast(`Пес розлютився: +${m.n*10}% урону`);break;
+  case 'dbark':e.rage=m.n;bark(v*1.5,3,.2);S.shake=max(S.shake,.25*v);for(const r of [3,5.5,8])wave({x:e.pos.x,y:0,z:e.pos.z},0xff6a3a,r);if(P&&inCourt(P.pos))ui.toast(`Муся розлютилася: +${m.n*10}% урону`);break;
   case 'bdead':e.st='dead';e.hp=0;e.bar=0;e.pt=0;S.bossDone=true;keepSave();for(const s of dFx){scene.remove(s.o);if(s.s)scene.remove(s.s)}dFx.length=0;if(aim_)aim_.visible=false;ui.banner('Боса переможено',4);for(const y of [.6,1.4,2.2])burst(dogY(0),y,0xffcf5a,20,5,1.6);wave(e.pos,0xffcf5a,8);[262,330,392,523].forEach((f,i)=>tone(f,f,.7,'triangle',.45,i*.16));tone(300,80,1.3,'sawtooth',.4);S.shake=max(S.shake,.6)}}
 let shG=null;const shGeo=()=>shG??=new T.CircleGeometry(1,24);
 function dogHit(e,m){e.hit=.18;if(m.b!=null)e.bar=m.b;const b=e.st=='down'||m.a>0;floatNum(dogY(b?.9:1.3+Math.random()*.7),'−'+num(m.d),b?'#ffd76a':m.big?'#ffb347':'#fff6ea');const q=dogY(0);if(b){const k=bellyDir(e);q.x+=k.x;q.z+=k.z}burst(q,b?.8:1.6,b?0xffd76a:m.big?0xff8f1f:0xfff6ea,m.big?18:9,m.big?5.5:4,1);tone(b?520:m.big?240:360,b?160:90,.14,'square',.32);noise(.1,900,.9);if(b&&Math.random()<.4)tone(700,420,.18,'triangle',.3);if(m.big&&P&&m.by===P.id)S.shake=max(S.shake,.22)}
