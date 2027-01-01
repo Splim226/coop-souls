@@ -1,6 +1,6 @@
 /* ============ ЛОКАЦІЯ 3 «ПЛОЩА»: ХВИЛІ ВОРОГІВ ============
    Координати — з плану 6: точка плану × SQ.k = метри; x — схід, z — південь.
-   Ворогів, місця появи й перерву між хвилями міняють у WAVES. Рахує головний, інші отримують події wave, wbreak, wdone. */
+   Ворогів, місця появи й перерву між хвилями міняють у WAVES. Рахує головний, інші отримують події wave, wbreak; після останньої хвилі — бос, див. solomia.js. */
 let squareG=null,squareTick=()=>{};
 const SQ={k:.42,center:{x:89,z:79.8,r:11.3},
   B:(t,d)=>[309+109*t+d*.85,175-175*t+d*.53],                     // інший бік проспекту: t — уздовж, d — упоперек від ближнього краю
@@ -25,18 +25,17 @@ const waveN=(n,pn)=>WAVES[n].n[pn<=2?0:pn<=4?1:pn<=6?2:3],waveHere=()=>S.map=='s
 function waveList(n,pn){const G=WAVES[n].g,c=G.map(()=>0);return Array.from({length:waveN(n,pn)},(_,i)=>{const k=i%G.length,g=SQW.gates[G[k]],j=c[k]++,a=atan2(...g.a),u=((j*.618+.5)%1-.5)*g.w;return {x:g.p[0]*SQ.k+cos(a)*u,z:g.p[1]*SQ.k-sin(a)*u,a,dl:.3+k*.25+j*WAVE.gap}})}
 const waveFoe=(e,o)=>Object.assign(e,{home:null,g:-1,aw:true,back:false,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,kx:0,kz:0,stk:0,dv:0,dvT:0,wasGone:true,vis:0,target:null,think:0,...o});
 // поки хвилі не почалися, ворогів на площі немає
-function placeCalm(pn){S.pn=pn;S.wv=null;setEnemies(waveN(0,pn));for(const e of ES){waveFoe(e,{hp:0,max:hpFor(CFG.enemy,pn),gone:1,st:'dead'});e.pos.set(SQW.gates[0].p[0]*SQ.k,0,SQW.gates[0].p[1]*SQ.k);e.buf.clear()}}
+function placeCalm(pn){warmLady();S.pn=pn;S.wv=null;setEnemies(waveN(0,pn));for(const e of ES){waveFoe(e,{hp:0,max:hpFor(CFG.enemy,pn),gone:1,st:'dead'});e.pos.set(SQW.gates[0].p[0]*SQ.k,0,SQW.gates[0].p[1]*SQ.k);e.buf.clear()}}
 function waveEvent(m){if(S.map!='square')return;
   if(m.t=='wave'){S.wv={n:m.n,pn:m.pn,br:0};S.pn=m.pn;const L=waveList(m.n,m.pn),H=hpFor(CFG.enemy,m.pn);setEnemies(L.length);ES.forEach((e,i)=>{const o=L[i];waveFoe(e,{hp:H,max:H,wait:o.dl,gone:1,fresh:true,ry:o.a});e.pos.set(o.x,0,o.z);e.buf.clear()});P.tgt=null;
     if(!m.j){ui.banner(`Хвиля ${m.n+1} з ${WAVES.length}`,2.6);tone(98,74,1.5,'sawtooth',.4);tone(147,110,1.5,'sawtooth',.25,.08);noise(.8,240,.9)}}
-  else if(m.t=='wbreak'){if(S.wv)S.wv.br=m.s;if(!m.j){ui.toast('Хвилю відбито. Перепочинок '+Math.round(m.s)+' с');tone(392,523,.5,'triangle',.35);tone(523,659,.6,'triangle',.3,.2)}}
-  else{S.bossDone=true;S.wv=null;keepSave();ui.banner('Площу захищено',4);[262,330,392,523].forEach((f,i)=>tone(f,f,.7,'triangle',.45,i*.16))}}
-function waveHost(dt){if(!waveHere()||S.bossDone||S.wipe>0)return;const w=S.wv;if(!w){if(centerN()==PLS.size&&all().every(ground))emit({t:'wave',n:0,pn:PLS.size});return}
-  if(w.br>0){if((w.br-=dt)<=0){w.br=0;emit({t:'wave',n:w.n+1,pn:PLS.size})}return}
+  else if(m.t=='wbreak'){if(S.wv)S.wv.br=m.s;if(!m.j){ui.toast('Хвилю відбито. Перепочинок '+Math.round(m.s)+' с');tone(392,523,.5,'triangle',.35);tone(523,659,.6,'triangle',.3,.2)}}}
+function waveHost(dt){if(!waveHere()||S.bossDone||S.wipe>0)return;const w=S.wv;if(!w){if(centerN()==PLS.size&&all().every(ground))emit(S.bossMet?{t:'lin',pn:PLS.size}:{t:'wave',n:0,pn:PLS.size});return}if(w.boss)return;
+  if(w.br>0){if((w.br-=dt)<=0){w.br=0;emit(w.n+1<WAVES.length?{t:'wave',n:w.n+1,pn:PLS.size}:{t:'lin',pn:PLS.size})}return}
   let any=false;for(const e of ES)if(live(e)){any=true;if(e.wait>0){if((e.wait-=dt)<=0)e.gone=0}
     // застряг далеко від усіх — повертається туди, звідки вийшов
     else if(e.stk>6&&!all().some(p=>d2(p.pos,e.pos)<16)){const g=SQW.gates[WAVES[w.n].g[0]];e.pos.set(g.p[0]*SQ.k,0,g.p[1]*SQ.k);e.stk=0}}
-  if(!any&&all().some(alive))emit(w.n+1<WAVES.length?{t:'wbreak',s:WAVE.rest}:{t:'wdone'})}
+  if(!any&&all().some(alive))emit({t:'wbreak',s:WAVE.rest})}
 /* --- обхід перешкод --- якщо між ворогом і гравцем клумба чи машина, ворог іде найкоротшим шляхом через опорні точки */
 let navG=null;const navFree=(a,b)=>{const l=hypot(b.x-a.x,b.z-a.z)||1,x=(b.z-a.z)/l*.36,z=-(b.x-a.x)/l*.36;return rayHit(a.x+x,a.z+z,b.x+x,b.z+z,.3)==1&&rayHit(a.x-x,a.z-z,b.x-x,b.z-z,.3)==1};
 function navBuild(){const {B,S:St}=SQ,N=[],out=P=>{const cx=P.reduce((s,p)=>s+p[0],0)/P.length,cz=P.reduce((s,p)=>s+p[1],0)/P.length;for(const [x,z] of P){const l=hypot(x-cx,z-cz);N.push([x+(x-cx)/l*4,z+(z-cz)/l*4])}};
@@ -46,7 +45,7 @@ function navBuild(){const {B,S:St}=SQ,N=[],out=P=>{const cx=P.reduce((s,p)=>s+p[
 const arc3=u=>SQ.arc(u,18);
 function squareNav(e,p,dt){if((e.nvT=(e.nvT||0)-dt)>0&&!(e.nv&&d2(e.nv,e.pos)<.6))return e.nv||p;e.nvT=.4+e.i%5*.03;e.nv=null;if(navFree(e.pos,p))return p;const {V,D}=navG||navBuild(),A=V.map(v=>navFree(e.pos,v)?d2(v,e.pos):1e9),B=V.map(v=>navFree(v,p)?d2(v,p):1e9);let b=1e9;
   for(let i=0;i<V.length;i++)if(A[i]<1e9)for(let j=0;j<V.length;j++){const c=A[i]+D[i][j]+B[j];if(c<b){b=c;e.nv=A[i]<.6&&i!=j?null:V[i]}}return e.nv||p}
-const waveHelp=()=>!waveHere()?'':waveWait()?`Чекаємо всіх у центрі площі: ${centerN()} / ${PLS.size}`:S.wv?.br>0?`Наступна хвиля через ${Math.ceil(S.wv.br)} с`:!S.wv&&!S.bossDone&&canAct()&&!inCenter(P)?'Ідіть у центр площі':'';
+const waveHelp=()=>!waveHere()?'':ladyHelp()||(waveWait()?`Чекаємо всіх у центрі площі: ${centerN()} / ${PLS.size}`:S.wv?.br>0?(S.wv.n+1<WAVES.length?'Наступна хвиля через ':'Двері «Дружби» відчиняться через ')+Math.ceil(S.wv.br)+' с':!S.wv&&!S.bossDone&&canAct()&&!inCenter(P)?'Ідіть у центр площі':'');
 
 /* --- сходи біля дверей --- лише вигляд: бій рахується на рівній землі, а малюється на потрібній висоті */
 function floorH(x,z){const k=SQ.k,dx=x-153.5*k,dz=z-165*k,s=abs(dx*.656-dz*.754),d=dx*.754+dz*.656;if(s<7.2&&d>-1.5&&d<4.1)return d<3.05?.45:.45-.15*Math.ceil((d-3.05)/.35);

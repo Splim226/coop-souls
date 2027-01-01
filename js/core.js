@@ -35,10 +35,10 @@ function ringAt(r,t){const n=r.length-1,f=clamp(t)*n,i=min(n-1,f|0),k=f-i,q=j=>r
 // Точка на поверхні: кільця [y, rx, rz, cz, cx], кут 0 = перед
 function surf(r,t,a,fold){const [y,rx,rz,cz,cx]=ringAt(r,t),s=sin(a),c=cos(a),n=.88,f=1+(fold?fold(t,a,y):0);return [cx+Math.sign(s)*abs(s)**n*max(rx,.001)*f,y,cz+Math.sign(c)*abs(c)**n*max(rz,.001)*f]}
 let loftQ=1; // 1 — повна деталізація; менше — простіші моделі для натовпу
-function loft(r,{seg=40,rows=44,tile,fold}={}){if(loftQ<1){seg=max(10,Math.round(seg*loftQ/2)*2);rows=max(8,Math.round(rows*loftQ))}
+function loft(r,{seg=40,rows=44,tile,tu,fold}={}){if(loftQ<1){seg=max(10,Math.round(seg*loftQ/2)*2);rows=max(8,Math.round(rows*loftQ))}
   const P=[],U=[],I=[];let len=0,prev;
   for(let j=0;j<=rows;j++){const q=ringAt(r,j/rows);if(prev)len+=hypot(q[0]-prev[0],q[2]+q[3]-prev[2]-prev[3]);prev=q;
-    for(let i=0;i<=seg;i++){P.push(...surf(r,j/rows,-PI+i/seg*2*PI,fold));U.push(i/seg*(tile?6:1),tile?len/tile:j/rows)}}
+    for(let i=0;i<=seg;i++){P.push(...surf(r,j/rows,-PI+i/seg*2*PI,fold));U.push(i/seg*(tile?tu||6:1),tile?len/tile:j/rows)}}
   const up=r[r.length-1][0]>r[0][0];
   for(let j=0;j<rows;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i,b=a+1,c=a+seg+1,d=c+1;up?I.push(a,b,d,a,d,c):I.push(a,d,b,a,c,d)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();

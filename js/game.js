@@ -19,7 +19,7 @@ function setEnemies(n){n=clamp(Math.round(n)||1,1,110);while(ePool.length<n){con
   ES.length=0;hideBoss();ePool.forEach((e,i)=>{if(i<n)ES.push(e);else hideEnemy(e)});E=ES[0]}
 function hideEnemy(e){e.body.root.visible=e.stars.visible=e.debuff.visible=e.slowM.visible=false;e.tag.style.display='none'}
 const live=e=>e.hp>0,here=e=>e.hp>0&&!(e.gone>0), // here — живий і не забраний колесом апгрейду
-  foeName=e=>e.boss?(e.dog?DOG.name:BOSS.name):CFG.enemy.name+(ES.length>1&&!inTown()?' '+(e.i+1):'');
+  foeName=e=>e.boss?(e.dog?DOG.name:e.lady?LADY.names[e.ph?1:0]:BOSS.name):CFG.enemy.name+(ES.length>1&&!inTown()?' '+(e.i+1):'');
 // ворог, найближчий до напрямку погляду
 function foeBy(f){let b=null,m=1e9;for(const e of ES)if(here(e)){const v=f(e);if(v<m){m=v;b=e}}return b}
 function focusFoe(){if(P.act=='leap'&&P.tgt){E=P.tgt;return}
@@ -104,7 +104,7 @@ if(p.dance>0)return; // хто танцює, той не атакує
     if(big&&p.id!==P.id&&p.chg<ch.charged.charge-.4)big=false; // чи справді стільки заряджав
     p.chg=0;const c=big?ch.charged:ch.attack,o=new T.Vector3(...m.o),v=new T.Vector3(...m.v);if(![...m.o,...m.v].every(Number.isFinite)||v.lengthSq()<.01||hypot(o.x-p.pos.x,o.z-p.pos.z)>2.5)return;
     v.normalize().multiplyScalar(c.speed);hShots.push({p:o.clone(),v,big,dmg:c.dmg,by:p.id,t:0});relay(p,{t:'shot',id:p.id,big,o:vec(o),v:vec(v)});return}
-  const k=m.t=='q'?'q':m.t=='e'?'e':null;if(!k)return;const s=ch[k],h=k=='q'?'hQ':'hE',e=ES[m.e]||ES[0];if(now<p[h]-.3)return;const ally=s.type=='rolls'||s.type=='dance',to=PLS.get(m.to);if(ally&&(!to||!alive(to)))return;if((s.type=='wheel'||s.type=='duel')&&!(here(e)&&gap(e,p.pos)<s.range+1.2))return;p[h]=now+s.cd;
+  const k=m.t=='q'?'q':m.t=='e'?'e':null;if(!k)return;const s=ch[k],h=k=='q'?'hQ':'hE',e=ES[m.e]||ES[0];if(now<p[h]-.3)return;const ally=s.type=='rolls'||s.type=='dance',to=PLS.get(m.to);if(ally&&(!to||!alive(to)))return;if((s.type=='wheel'||s.type=='duel')&&!(here(e)&&!ladyShut(e)&&gap(e,p.pos)<s.range+1.2))return;p[h]=now+s.cd;
   if(s.type=='rolls'){if(p.hR<=0)p.hR=s.count;if(--p.hR>0)p[h]=now+ROLL.len;heals.push({id:to.id,v:s.heal,t:ROLL.rel+(to===p?.12:d2(p.pos,to.pos)/ROLL.speed)})}
   if(s.type=='lick')p.hHs=now+LICK.len+s.time+.3;
   if(s.type=='beer'){if(p.hB<=0)p.hB=s.count;if(--p.hB>0)p[h]=now+DRINK.on+s.time}
@@ -119,7 +119,7 @@ function skillTick(p,dt){const k=p.sk;if(!k)return;k.t+=dt;const s=k.s;
   if(k.type=='leap'){if(k.t>=.95&&!k.done){k.done=true;for(const e of ES){const q=gap(e,p.pos);if(here(e)&&!(e.pos.y>3)&&q<s.radius+(p.id===P.id?0:.6)){const a=q<.35?p.ry:atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z);stunEnemy(e,s.stun);hurtEnemy(e,s.dmg,true,p.id);if(!e.boss){e.pos.x+=sin(a)*1.15;e.pos.z+=cos(a)*1.15}}}}if(k.t>1.3)p.sk=null}
   else if(k.type=='bike'){ // збиває кожного, кого торкнувся на ходу; оглушеного вдруге не чіпає
     if(S.duel){k.t-=dt;return}if(k.t>=s.time+.15){p.sk=null;return}const x1=p.pos.x,z1=p.pos.z,x0=k.px??x1,z0=k.pz??z1,vx=x1-x0,vz=z1-z0,l2=vx*vx+vz*vz;k.px=x1;k.pz=z1;if(k.t<.3||p.speed<2.5&&l2<1||l2>300)return; // відстань рахуємо до всього відрізка шляху: при затримці мережі байк не перестрибне ворога
-    for(const e of ES)if(here(e)&&low(e)&&e.stun<=0&&!(e.boss&&k.bb)){const u=l2>1e-6?clamp(((e.pos.x-x0)*vx+(e.pos.z-z0)*vz)/l2):1,q=hypot(e.pos.x-x0-vx*u,e.pos.z-z0-vz*u);if(q<(p.id===P.id?1.15:1.4)+(e.boss?e.dog?1.4:BOSS.r:0)){if(e.boss)k.bb=1;const f=p.ry,sd=sin(f)*(e.pos.z-p.pos.z)-cos(f)*(e.pos.x-p.pos.x)>0?-1:1;stunEnemy(e,s.stun);e.kx=(sin(f)*.55+cos(f)*sd)*4.2;e.kz=(cos(f)*.55-sin(f)*sd)*4.2;emit({t:'bump',i:e.i,id:p.id})}}}
+    for(const e of ES)if(here(e)&&low(e)&&e.stun<=0&&!(e.boss&&k.bb)){const u=l2>1e-6?clamp(((e.pos.x-x0)*vx+(e.pos.z-z0)*vz)/l2):1,q=hypot(e.pos.x-x0-vx*u,e.pos.z-z0-vz*u);if(q<(p.id===P.id?1.15:1.4)+(e.boss?e.dog?1.4:bossR(e):0)){if(e.boss)k.bb=1;const f=p.ry,sd=sin(f)*(e.pos.z-p.pos.z)-cos(f)*(e.pos.x-p.pos.x)>0?-1:1;stunEnemy(e,s.stun);e.kx=(sin(f)*.55+cos(f)*sd)*4.2;e.kz=(cos(f)*.55-sin(f)*sd)*4.2;emit({t:'bump',i:e.i,id:p.id})}}}
   else if(k.type=='shield'){if(k.t>=.5){for(const q of all())if(alive(q))emit({t:'shield',id:q.id,v:s.shield,time:s.time});p.sk=null}}
   else p.sk=null}
 function hostTick(dt){
@@ -130,8 +130,8 @@ function hostTick(dt){
     if(s.boom){if(hit){hShots.splice(i,1);explode(s)}continue}
     if(hit=='wall'){hShots.splice(i,1);continue}if(hit)hurtEnemy(hit,s.dmg,s.big,s.by);if(hit||s.t>1.4||s.p.y<0)hShots.splice(i,1)}
   spinTick(dt);if(S.duel){duelHost(dt);return}waveHost(dt);healTick(dt);wardTick(dt);for(const e of ES)e.boss?bossBrain(e,dt):brain(e,dt);bossShots(dt);if(S.wipe>0&&(S.wipe-=dt)<=0){S.wipe=0;hostStart(true)}}
-function explode(s){const q=s.p,r=s.boom.radius;emit({t:'boom',x:round2(q.x),y:round2(max(.1,q.y)),z:round2(q.z),r});for(const e of ES){const d=e.dog?hypot(max(0,gap(e,q)),max(0,e.pos.y-q.y,q.y-e.pos.y-DOG.h)):gap(e,q);if(here(e)&&d<r+.25){const a=d>.05?atan2(e.pos.x-q.x,e.pos.z-q.z):atan2(s.v.x,s.v.z);hurtEnemy(e,s.boom.dmg,true,s.by);if(S.duel?.e!==e&&!e.boss){e.pos.x+=sin(a)*.9;e.pos.z+=cos(a)*.9}}}}
-const shotHit=(p,big)=>p.y<9&&p.y>.05?ES.find(e=>here(e)&&p.y<(e.dog?e.pos.y+DOG.h:e.boss?BOSS.h:1.95)&&p.y>e.pos.y-.3&&gap(e,p)<(big?.55:.45)*(e.boss?.6:1)):null;
+function explode(s){const q=s.p,r=s.boom.radius;emit({t:'boom',x:round2(q.x),y:round2(max(.1,q.y)),z:round2(q.z),r});for(const e of ES){const d=e.dog||e.lady?hypot(max(0,gap(e,q)),max(0,e.pos.y-q.y,q.y-e.pos.y-(e.dog?DOG.h:LADY.h))):gap(e,q);if(here(e)&&d<r+.25){const a=d>.05?atan2(e.pos.x-q.x,e.pos.z-q.z):atan2(s.v.x,s.v.z);hurtEnemy(e,s.boom.dmg,true,s.by);if(S.duel?.e!==e&&!e.boss){e.pos.x+=sin(a)*.9;e.pos.z+=cos(a)*.9}}}}
+const shotHit=(p,big)=>p.y<9&&p.y>.05?ES.find(e=>here(e)&&p.y<(e.dog?e.pos.y+DOG.h:e.lady?e.pos.y+LADY.h:e.boss?BOSS.h:1.95)&&p.y>e.pos.y-.3&&gap(e,p)<(big?.55:.45)*(e.boss?.6:1)):null;
 // розум ворога: б'є найближчого, але вороги намагаються розібрати різних гравців
 function brain(e,dt){
   if(e.hp<=0||S.mode!='play')return;if(e.gone>0)return;if(e.stun>0){e.stun=max(0,e.stun-dt);if(e.kx||e.kz){e.pos.x+=e.kx*dt;e.pos.z+=e.kz*dt;const f=exp(-7*dt);e.kx=abs(e.kx)<.05?0:e.kx*f;e.kz=abs(e.kz)<.05?0:e.kz*f;bound(e.pos,true)}e.t=0;e.speed=lerp(e.speed,0,FLT(dt,10));return}
@@ -152,11 +152,11 @@ function onEvent(m){const p=PLS.get(m.id);switch(m.t){
   case 'start':beginMatch(m);break;
   case 'over':finish(m.win);break;
   case 'wipe':ui.fade('Команда загинула',3.4);tone(130,48,1.6,'sine',.6);break;
-  case 'bdrop':case 'bland':case 'bwake':case 'bshot':case 'bpop':case 'barm':case 'bbar':case 'wet':case 'bdead':case 'drise':case 'droar':case 'djump':case 'dland':case 'dbump':case 'daze':case 'ddown':case 'dno':case 'dback':case 'dgrow':case 'dspew':case 'dpoo':case 'dpop':case 'dwet':case 'dbark':bossEvent(m);break;
+  case 'bdrop':case 'bland':case 'bwake':case 'bshot':case 'bpop':case 'barm':case 'bbar':case 'wet':case 'bdead':case 'drise':case 'droar':case 'djump':case 'dland':case 'dbump':case 'daze':case 'ddown':case 'dno':case 'dback':case 'dgrow':case 'dspew':case 'dpoo':case 'dpop':case 'dwet':case 'dbark':case 'lin':case 'lshot':case 'lpop':case 'lbig':case 'lspark':case 'lmark':case 'lflash':case 'llane':case 'lring':case 'lrise':case 'lborn':case 'lfall':bossEvent(m);break;
   case 'say':if(p===P)ui.toast(m.x);break;
   case 'lit':S.lit[m.k]=true;S.fire=m.k;keepSave();{const f=FIRES[m.k];burst({x:f.x,y:0,z:f.z},.4,0xff9a2e,30,4,1.2);wave({x:f.x,z:f.z},0xffb347,5);noise(.7,600,1);tone(220,440,.6,'triangle',.4);ui.toast((p&&p!==P?p.name+' запалює костьор':'Костьор запалено')+'. Гру збережено')}break;
   case 'rest':doRest(m);break;
-  case 'wave':case 'wbreak':case 'wdone':waveEvent(m);break;
+  case 'wave':case 'wbreak':waveEvent(m);break;
   case 'anim':if(p&&p!==P&&!p.down){beginAct(p,m.k,m.s);p.n=m.n||0}break;
   case 'shot':if(p&&p!==P&&p.ch.attack.style=='mini'&&!m.rpg)p.mgT=.16;if(p&&p!==P&&m.rpg)showRocket(p.ch,new T.Vector3(...m.o),new T.Vector3(...m.v));else if(p&&p!==P)showShot(p.ch,m.big,new T.Vector3(...m.o),new T.Vector3(...m.v));break;
   case 'dodge':if(p&&p!==P&&!p.down)playDodge(p,m.a);break;
@@ -195,7 +195,7 @@ function beginMatch(m){endDuel();clearFlights();const town=isLoc(m.map);setWorld
 setEnemies(CFG.enemy.count);
 // здоров'я залежить від кількості гравців; хтось зайшов чи вийшов — головний перераховує, частка лишається та сама
 function hpFor(c,n){return Math.round(c.hp*(1+c.perPlayer*(max(1,n)-1)))}
-function scaleHP(n){for(const e of ES){const m=e.dog?dogHp(n):e.boss?bossHp(n):hpFor(CFG.enemy,n),k=m/e.max;if(k===1)continue;if(e.hp>0)e.hp=max(1,round2(e.hp*k));if(e.dog)e.bar=round2((e.bar||0)*k);e.max=m}}
+function scaleHP(n){for(const e of ES){const m=e.dog?dogHp(n):e.lady?ladyHp(n):e.boss?bossHp(n):hpFor(CFG.enemy,n),k=m/e.max;if(k===1)continue;if(e.hp>0)e.hp=max(1,round2(e.hp*k));if(e.dog)e.bar=round2((e.bar||0)*k);e.max=m}}
 // again — відродження після загибелі всієї команди: та сама локація, останній костьор
 function hostStart(again){const L=all(),sp={},map=again===true?S.map:pickedMap(),town=isLoc(map);S.round=(S.round||0)+1;if(town){startLoc(map,again===true?{k:S.fire,lit:S.lit,boss:S.bossDone,met:S.bossMet}:undefined);return}
   L.forEach((p,i)=>{sp[p.id]=[-7-(i%2)*1.1,L.length>1?(i-(L.length-1)/2)*1.35:0]});emit({t:'start',map:'arena',round:S.round,sp,n:CFG.enemy.count,max:hpFor(CFG.enemy,L.length)})}
@@ -220,7 +220,7 @@ const helper=ch=>ch.q.type=='rolls'||ch.e.type=='dance',relT=ch=>({throw:.17,pla
 const viewDir=()=>new T.Vector3(sin(S.yaw)*cos(S.pitch),-sin(S.pitch),cos(S.yaw)*cos(S.pitch));
 // точка, на яку дивиться приціл: ворог, підлога або просто далечінь. Автонаводки немає: постріл летить точно туди
 function sight(){const o=new T.Vector3(P.pos.x,S.eye,P.pos.z),d=viewDir();let t=30;if(d.y<-.001)t=min(t,o.y/-d.y);const a=d.x*d.x+d.z*d.z;
-  if(a>1e-6)for(const e of ES)if(here(e)){const x=o.x-e.pos.x,z=o.z-e.pos.z,b=x*d.x+z*d.z,q=b*b-a*(x*x+z*z-(e.dog?1.7:e.boss?BOSS.r**2:.16));if(q<0)continue;const k=(-b-Math.sqrt(q))/a,y=o.y+d.y*k-(e.dog?e.pos.y:0);if(k>0&&k<t&&y>(e.dog?-.2:0)&&y<(e.dog?DOG.h:e.boss?BOSS.h:1.95))t=k}
+  if(a>1e-6)for(const e of ES)if(here(e)){const x=o.x-e.pos.x,z=o.z-e.pos.z,b=x*d.x+z*d.z,q=b*b-a*(x*x+z*z-(e.dog?1.7:e.boss?bossR(e)**2:.16));if(q<0)continue;const k=(-b-Math.sqrt(q))/a,y=o.y+d.y*k-(e.dog||e.lady?e.pos.y:0);if(k>0&&k<t&&y>(e.dog?-.2:0)&&y<(e.dog?DOG.h:e.lady?LADY.h:e.boss?BOSS.h:1.95))t=k}
   return o.addScaledVector(d,max(t,1))}
 // мініган: поки кнопка затиснута, розкручується, а тоді сипле кулями
 function miniTick(dt){const a=P.ch.attack;if(P.tap){P.tap=false;P.mgW=a.spin+.12}P.mgW=max(0,P.mgW-dt);const w=(P.held||P.mgW>0)&&!P.act&&!P.fKey,o=P.spin;P.spin=clamp(o+(w?dt/a.spin:-dt/.7));
@@ -240,7 +240,7 @@ function showShot(ch,big,w,v){const c=big?ch.charged:ch.attack,o=ITEMS[c.item]()
   else if(ch.attack.style)noise(.15,1000,.8);
   else{noise(.05,3200,.9);tone(900,300,.06,'triangle',.35)}}
 function useSkill(k){if(!canAct()||P.dance>0||P[k]>0)return;const s=P.ch[k],act=s.type!='rap'&&s.type!='fists'&&s.type!='duel';if(act&&P.act){P.next=k;return}P.next=0;
-  let foe=E;if(s.type=='wheel'||s.type=='duel'){const an=e=>abs(angD(atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z),S.yaw));foe=ES.filter(e=>here(e)&&gap(e,P.pos)<=s.range&&an(e)<.35).sort((a,b)=>an(a)-an(b))[0];if(!foe){ui.toast('Підійди ближче й подивись на ворога');return}if(s.type=='wheel')S.wh={t:0}}
+  let foe=E;if(s.type=='wheel'||s.type=='duel'){const an=e=>abs(angD(atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z),S.yaw));foe=ES.filter(e=>here(e)&&!ladyShut(e)&&gap(e,P.pos)<=s.range&&an(e)<.35).sort((a,b)=>an(a)-an(b))[0];if(!foe){ui.toast('Підійди ближче й подивись на ворога');return}if(s.type=='wheel')S.wh={t:0}}
   if(s.type=='rolls'||s.type=='dance'){const a=P.to=aimAlly();if(!a){ui.toast('Немає живого союзника');return}if(s.type=='rolls'&&!hurtP(a)){ui.toast('Лікувати нікого: здоров’я повне');return}}
   P[k]=s.type=='rolls'&&P.rolls>1?0:s.type=='beer'&&P.beers!=1?DRINK.on+s.time:s.cd;if(act){P.charge=-1;V.item.visible=false}
   if(s.type=='leap'){P.from=P.pos.clone();const w=sight(),a=P.ry=S.yaw;let d=clamp(d2(w,P.pos),.5,s.range);if(inTown())d=max(0,d*min(1,rayHit(P.pos.x,P.pos.z,P.pos.x+sin(a)*(d+.5),P.pos.z+cos(a)*(d+.5),3.2,true)*(d+.5)/d)-.4);P.to=new T.Vector3(P.pos.x+sin(a)*d,0,P.pos.z+cos(a)*d)}
