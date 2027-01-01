@@ -106,7 +106,7 @@ return ()=>{
 let SB=null;function getBoss(){if(SB)return SB;const body=makeBoss();const BS=SB={boss:true,i:0,body,pos:body.root.position,hp:0,max:BOSS.hp,ry:0,st:'chase',t:0,stun:0,hit:0,step:0,speed:0,side:1,db:0,target:null,think:0,stars:makeStars(),debuff:makeDebuff(),slowM:makeSlow(),slow:1,buf:new Smooth(),pt:0,pst:'',shown:-1};BS.debuff.geometry=BS.debuff.geometry.clone().scale(1.9,1.9,1);BS.slowM.geometry=BS.slowM.geometry.clone().scale(1.7,1.7,1);BS.stars.scale.setScalar(1.6);mkTag(BS);return BS}
 function hideBoss(){hideDog();if(!SB)return;hideEnemy(SB);SB.body.hose.visible=SB.body.js.visible=SB.body.lump.visible=false;for(const s of bFx)scene.remove(s.o);bFx.length=bShots.length=0}
 // ставимо боса останнім у списку ворогів
-function placeBoss(pn){hideBoss();if(S.bossDone||!inTown())return;if(S.map=='village')return placeDog(pn);const b=BS=getBoss(),H=bossHp(pn);Object.assign(b,{i:ES.length,hp:H,max:H,home:{...BOSS.home},g:99,aw:false,back:false,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,target:null,think:0,ry:0,bar:0,ph:0,tC:1.5,hC:0,imm:0,lost:0,combo:0,shown:-1,pt:0});b.pos.set(b.home.x,0,b.home.z);b.buf.clear();ES.push(b);if(!S.bossMet){b.st='up';b.gone=1}}
+function placeBoss(pn){hideBoss();if(S.bossDone||!inTown()||S.map=='square')return;if(S.map=='village')return placeDog(pn);const b=BS=getBoss(),H=bossHp(pn);Object.assign(b,{i:ES.length,hp:H,max:H,home:{...BOSS.home},g:99,aw:false,back:false,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,target:null,think:0,ry:0,bar:0,ph:0,tC:1.5,hC:0,imm:0,lost:0,combo:0,shown:-1,pt:0});b.pos.set(b.home.x,0,b.home.z);b.buf.clear();ES.push(b);if(!S.bossMet){b.st='up';b.gone=1}}
 
 /* ============ РОЗУМ (лише в головного) ============ */
 const inYard=p=>p.x>BOSS.yard.x0-3&&p.x<BOSS.yard.x1+3&&p.z<BOSS.yard.z1+.8,bossPrey=()=>all().filter(p=>ground(p)&&inYard(p.pos));
@@ -224,5 +224,5 @@ function fogTick(dt){const F=fogF(),on=fogOn(),G=F==FOGS.town?townG:villageG,tow
   if(town&&BS&&BS.st=='drop'&&canAct()&&ES.includes(BS)){const d=d2(BS.pos,P.pos),v=FLT(dt,5);if(d>1)S.yaw+=angD(atan2(BS.pos.x-P.pos.x,BS.pos.z-P.pos.z),S.yaw)*v;S.pitch=lerp(S.pitch,clamp(atan2(S.eye-BS.pos.y-1.6,max(d,1)),-1.2,.5),v)}}
 // перша зустріч: чекаємо, доки у двір зайдуть усі
 const arrived=()=>S.map=='village'?all().filter(p=>!p.fl&&inCourt(p.pos)).length:all().filter(p=>!p.fl&&p.pos.z<46.6&&p.pos.x>BOSS.yard.x0-3&&p.pos.x<BOSS.yard.x1+3).length,allArrived=()=>arrived()==PLS.size&&all().some(ground);
-const bossWait=()=>inTown()&&!S.bossMet&&!S.bossDone&&PLS.size>1&&(S.map=='village'?inCourt(P.pos):inYard(P.pos))&&!allArrived();
+const bossWait=()=>inTown()&&S.map!='square'&&!S.bossMet&&!S.bossDone&&PLS.size>1&&(S.map=='village'?inCourt(P.pos):inYard(P.pos))&&!allArrived();
 function bossFxTick(dt){fogTick(dt);dogFxTick(dt);for(let i=bFx.length;i--;){const s=bFx[i];s.t+=dt;s.v.y-=BOSS.lump.g*dt;s.o.position.addScaledVector(s.v,dt);s.o.rotation.x+=dt*7;s.o.rotation.z+=dt*4;if(s.o.position.y<-1||s.t>4){scene.remove(s.o);bFx.splice(i,1)}}}

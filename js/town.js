@@ -1,7 +1,7 @@
 /* ============ ЛОКАЦІЯ «ТЕРНІВКА» ============
    Усе місто будується кодом один раз, коли вперше потрібне. Координати — з плану: x — схід, z — південь, метри.
    Нерухомі речі зливаються у великі шматки (Batch), щоб відеокарта малювала їх за кілька викликів. */
-let townG=null,townTick=()=>{};
+let townKit=null,townG=null,townTick=()=>{};
 class Batch{constructor(cell=96){this.m=new Map();this.cell=cell}
   // m — матеріал, g — геометрія, M — матриця, c — колір; o.cast:false — без тіні
   add(m,g,M,c=0xffffff,o={}){const e=M.elements,k=m.uuid+Math.floor(e[12]/this.cell)+'_'+Math.floor(e[14]/this.cell)+(o.cast===false?'n':'');let b=this.m.get(k);if(!b)this.m.set(k,b={m,L:[],v:0,i:0,cast:o.cast!==false});b.L.push([g,M,new T.Color(c)]);b.v+=g.attributes.position.count;b.i+=g.index?g.index.count:g.attributes.position.count}
@@ -406,5 +406,6 @@ function buildTown(){
 
   makeSky();
   main.build(W);for(const o of small.build(W)){o.geometry.computeBoundingSphere();near.push([o,o.geometry.boundingSphere,70])}
+  townKit={cars(G,L,nr){const o=B;B=new Batch(40);for(const a of L)car(...a);for(const m of B.build(G)){m.geometry.computeBoundingSphere();nr.push([m,m.geometry.boundingSphere,150])}B=o}}; // ті самі машини стоять і на площі
   let nt=0;ticks.push(()=>{if(nt++%10)return;const X=cam.position.x,Z=cam.position.z;for(const [o,b,d] of near)o.visible=hypot(b.center.x-X,b.center.z-Z)-b.radius<d});
 }
