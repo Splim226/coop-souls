@@ -1,13 +1,13 @@
 /* ============ БОС «ТЕРНІВКИ»: СЕРИЙ БІЛОБРОНИЙ ============
    Стоїть у дворі за «М'ясорубкою». Рахує бій головний (bossBrain), інші бачать результат подіями й знімками.
    Перша половина бою: кулаки й грудка силікону. Нижче BOSS.armorAt здоров'я — силіконова броня, після неї ще й яблучний сік зі шланга. */
-const BOSS={name:'Серий Білоброний',hp:750,perPlayer:100,armorAt:400/750, // hp — для 1–2 гравців; perPlayer — за кожного наступного
+const BOSS={name:'Серий Білоброний',hp:750,perPlayer:1,armorAt:400/750, // hp — для одного гравця; perPlayer — наскільки більше за кожного додаткового (1 = у сімох ×7)
   punch:{dmg:15,reach:2.1,arc:.95,up:.55,up2:.36,rest:1.05},lump:{dmg:20,cd:[2.6,4.2],up:.7,speed:14,g:9,r:.6},armor:{hp:150,time:1.3},
   juice:{dps:23,tick:.5,time:2,up:.95,range:10,wide:.55,turn:.75,slow:.5,slowT:1.1,cd:[3,5]},
   r:.75,h:3.35,scale:1.85,speed:2.9,stun:.4,stunCd:8,home:{x:197,z:32},drop:{wait:.7,crouch:.8,fly:1.35,y:26.4,z:15.2},yard:{x0:175.2,x1:218.4,z0:18.8,z1:46.6}};
 let BS=null;const bShots=[],bFx=[],bossOn=()=>!!BS&&S.mode=='play'&&BS.aw&&here(BS)&&ES.includes(BS),
   gap=(e,p)=>e.dog?dogGap(e,p):d2(e.pos,p)-(e.boss?BOSS.r:0), // відстань до тіла: бос товстіший за звичайного ворога
-  bossHp=n=>BOSS.hp+BOSS.perPlayer*max(0,n-2),rr=([a,b])=>a+Math.random()*(b-a);
+  bossHp=n=>hpFor(BOSS,n),rr=([a,b])=>a+Math.random()*(b-a);
 
 /* ============ МОДЕЛЬ ============ */
 const JN=22,JR=6; // струмінь: кілець уздовж і граней навколо

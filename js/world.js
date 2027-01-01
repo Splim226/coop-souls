@@ -62,7 +62,7 @@ LOCS.town.squads=[
 function useLoc(m){const L=LOCS[m];if(!L||FIRES===L.fires)return;FIRES=L.fires;SQUADS=L.squads;SOL=L.sol;cells=L.cells;housesN=-1}
 const AGGRO=13,LEASH=34; // з якої відстані помічають; як далеко від свого місця женуться
 function squadList(pn){const c=pn<=2?0:pn<=4?1:pn<=6?2:3;return SQUADS.flatMap((s,g)=>s.at.slice(0,s.n[c]).map(([x,z])=>({x,z,g})))}
-function placeSquads(pn){S.pn=pn;const L=squadList(pn);setEnemies(L.length);ES.forEach((e,i)=>{const h=L[i],C=CFG.enemy;Object.assign(e,{hp:C.hp,max:C.hp,home:h,g:h.g,aw:false,look:i%5*.07,dv:0,dvT:0,stk:0,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,kx:0,kz:0,gone:0,wasGone:false,vis:1,target:null,think:0,hot:1,ry:(i*2.4)%6.28});e.pos.set(h.x,0,h.z);e.buf.clear()});E=ES[0];placeBoss(pn)}
+function placeSquads(pn){S.pn=pn;const L=squadList(pn);setEnemies(L.length);ES.forEach((e,i)=>{const h=L[i],H=hpFor(CFG.enemy,pn);Object.assign(e,{hp:H,max:H,home:h,g:h.g,aw:false,look:i%5*.07,dv:0,dvT:0,stk:0,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,kx:0,kz:0,gone:0,wasGone:false,vis:1,target:null,think:0,hot:1,ry:(i*2.4)%6.28});e.pos.set(h.x,0,h.z);e.buf.clear()});E=ES[0];placeBoss(pn)}
 // на кого ворог може полювати
 const prey=e=>e.home?all().filter(p=>ground(p)&&!safe(p.pos)&&d2(p.pos,e.home)<LEASH):all().filter(ground);
 function wake(g){for(const o of ES)if(o.g===g&&live(o)&&!o.aw){o.aw=true;o.think=0;o.st='chase';o.t=-Math.random()*.4}}
@@ -70,7 +70,7 @@ function wake(g){for(const o of ES)if(o.g===g&&live(o)&&!o.aw){o.aw=true;o.think
 function squadTick(e,dt){const L=prey(e);
   if(e.aw&&!L.length){e.aw=false;e.target=null;e.st='chase';e.look=1}
   if(!e.aw&&(e.look-=dt)<=0){e.look=.3;if(L.some(p=>{const d=d2(p.pos,e.pos);return d<4.5||d<AGGRO&&rayHit(e.pos.x,e.pos.z,p.pos.x,p.pos.z,1.7)==1}))wake(e.g)}
-  if(e.aw)return true;const q=d2(e.home,e.pos);e.hp=min(e.max,round2(e.hp+25*dt));let w=0;
+  if(e.aw)return true;const q=d2(e.home,e.pos);e.hp=min(e.max,round2(e.hp+e.max*.25*dt));let w=0;
   if(q>.5){w=2.4;e.ry+=angD(atan2(e.home.x-e.pos.x,e.home.z-e.pos.z),e.ry)*FLT(dt,6);if(e.stk>4&&!all().some(p=>d2(p.pos,e.pos)<25||d2(p.pos,e.home)<25)){e.pos.set(e.home.x,0,e.home.z);e.stk=0}}
   e.back=q>.5;e.speed=lerp(e.speed,w,FLT(dt,8));stepEnemy(e,dt);bound(e.pos);return false}
 // крок ворога; якщо він уперся в машину — обходить збоку

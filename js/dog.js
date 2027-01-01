@@ -3,7 +3,7 @@
    Перша стадія: кусає, стрибає (приземлення оглушує), підгинає лапи, падає на бік і котиться по двору.
    Коли знято 60% здоров'я, падає на бік: рахуються лише удари по животу. Потім — гвинт на спині, політ, блювотина, какашки, гавкіт.
    Бій рахує головний (dogBrain), інші бачать результат подіями й знімками. Числа можна міняти тут. */
-const DOG={name:'Муся',hp:1500,perPlayer:200,stage:.5, // stage — частка здоров'я, на якій починається перехід
+const DOG={name:'Муся',hp:1500,perPlayer:1,stage:.5, // stage — частка здоров'я, на якій починається перехід
   scale:2.7,r:1.14,h:3.4,mouth:2.05,speed:3.7,home:{x:70,z:-119},yard:{x0:49.9,x1:90.1,z0:-131.2,z1:-101.5},
   bite:{dmg:20,dmg2:30,up:.5,reach:1.75,rest:1},
   jump:{cd:[5,8],up:.75,fly:.95,h:4.6,r:4.2,stun:3,rest:1.15},
@@ -12,7 +12,7 @@ const DOG={name:'Муся',hp:1500,perPlayer:200,stage:.5, // stage — част
   fly:{y:3.7,speed:6.2},spew:{dmg:35,cd:[3.4,5.2],up:.8,gap:.38,speed:15,g:9,r:.62},puddle:{r:1.75,time:5,dmg:10,tick:1,slowT:.7},
   poo:{cd:[1.5,2.7],g:9,r:.9,freeze:7},dive:{cd:[6,9],up:.75,speed:11.5,time:1.7,rest:2.7},bark:{cd:[13,19],add:.1,max:5,len:1.5},
   rise:{sink:1.7,up:2.9,deep:7,r:3.3},stun:.4,stunCd:8};
-const dogHp=n=>DOG.hp+DOG.perPlayer*max(0,n-2),inCourt=p=>p.z<-98.45&&p.x>43&&p.x<97,dogPrey=()=>all().filter(p=>ground(p)&&inCourt(p.pos)),dogMul=e=>1+DOG.bark.add*(e.rage||0),
+const dogHp=n=>hpFor(DOG,n),inCourt=p=>p.z<-98.45&&p.x>43&&p.x<97,dogPrey=()=>all().filter(p=>ground(p)&&inCourt(p.pos)),dogMul=e=>1+DOG.bark.add*(e.rage||0),
   // відстань до тулуба: він довгий, тож міряємо до відрізка від крижів до голови
   dogGap=(e,p)=>{const s=sin(e.ry),c=cos(e.ry),x=p.x-e.pos.x,z=p.z-e.pos.z,t=clamp(x*s+z*c,-1.05,1.5);return hypot(x-s*t,z-c*t)-DOG.r},
   dogMouth=(e,p)=>hypot(p.x-e.pos.x-sin(e.ry)*DOG.mouth,p.z-e.pos.z-cos(e.ry)*DOG.mouth),

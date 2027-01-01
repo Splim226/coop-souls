@@ -192,9 +192,12 @@ function beginMatch(m){endDuel();clearFlights();const town=isLoc(m.map);setWorld
   E=ES[(n-1)/2|0]}P.tgt=null;S.wh=null;
   Object.assign(S,{mode:'play',yaw:A,pitch:.04,shake:0,kick:0,tilt:0,eye:1.62,eyeY:null,overT:0});camKey='';castOff();document.body.classList.remove('boot');P.body.root.visible=true;useVM(P.ch);ui.show('play');if(town)ui.fade(LOCS[S.map].name,2.2);lock()}
 setEnemies(CFG.enemy.count);
+// здоров'я залежить від кількості гравців; хтось зайшов чи вийшов — головний перераховує, частка лишається та сама
+function hpFor(c,n){return Math.round(c.hp*(1+c.perPlayer*(max(1,n)-1)))}
+function scaleHP(n){for(const e of ES){const m=e.dog?dogHp(n):e.boss?bossHp(n):hpFor(CFG.enemy,n),k=m/e.max;if(k===1)continue;if(e.hp>0)e.hp=max(1,round2(e.hp*k));if(e.dog)e.bar=round2((e.bar||0)*k);e.max=m}}
 // again — відродження після загибелі всієї команди: та сама локація, останній костьор
 function hostStart(again){const L=all(),sp={},map=again===true?S.map:pickedMap(),town=isLoc(map);S.round=(S.round||0)+1;if(town){startLoc(map,again===true?{k:S.fire,lit:S.lit,boss:S.bossDone,met:S.bossMet}:undefined);return}
-  L.forEach((p,i)=>{sp[p.id]=[-7-(i%2)*1.1,L.length>1?(i-(L.length-1)/2)*1.35:0]});emit({t:'start',map:'arena',round:S.round,sp,n:CFG.enemy.count,max:Math.round(CFG.enemy.hp*(1+CFG.enemy.perPlayer*(L.length-1)))})}
+  L.forEach((p,i)=>{sp[p.id]=[-7-(i%2)*1.1,L.length>1?(i-(L.length-1)/2)*1.35:0]});emit({t:'start',map:'arena',round:S.round,sp,n:CFG.enemy.count,max:hpFor(CFG.enemy,L.length)})}
 function finish(win){if(S.mode!='play')return;endDuel();S.mode='over';S.overT=0;S.win=win;S.pitch=.2;for(const p of all()){p.charge=-1;p.held=false;p.cheer=win}tone(win?330:220,win?660:80,.5,'triangle',.5)}
 
 /* ============ СВІЙ ПЕРСОНАЖ ============ */
