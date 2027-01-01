@@ -1,13 +1,13 @@
 /* ============ БОС «СЕЛА»: ГРОМАДНИЙ ПЕС ============
    Підіймається круглою плитою з глибини, щойно всі живі зайшли в двір храму.
-   Перша стадія: кусає, стрибає (приземлення оглушує), підгинає лапи й крутиться по двору.
+   Перша стадія: кусає, стрибає (приземлення оглушує), підгинає лапи, падає на бік і котиться по двору.
    Коли знято 60% здоров'я, падає на бік: рахуються лише удари по животу. Потім — гвинт на спині, політ, блювотина, какашки, гавкіт.
    Бій рахує головний (dogBrain), інші бачать результат подіями й знімками. Числа можна міняти тут. */
 const DOG={name:'Громадний пес',hp:1000,perPlayer:150,stage:.4, // stage — частка здоров'я, на якій починається перехід
   scale:2.7,r:1.14,h:3.4,mouth:2.05,speed:3.7,home:{x:70,z:-119},yard:{x0:49.9,x1:90.1,z0:-131.2,z1:-101.5},
   bite:{dmg:20,dmg2:30,up:.5,reach:1.75,rest:1},
   jump:{cd:[5,8],up:.75,fly:.95,h:4.6,r:4.2,stun:3,rest:1.15},
-  spin:{cd:[9,14],up:.9,time:5,speed:10,dmg:[25,30],r:2.7,each:1.1,rest:1.9},
+  spin:{cd:[9,14],up:.9,time:5,speed:10,dmg:[25,30],r:.5,each:1.1,rest:1.9},
   belly:{hp:.1,time:14,mult:1.5,back:.1}, // hp — скільки зняти по животу (частка повного здоров'я); back — скільки повернеться, якщо не встигли
   fly:{y:3.7,speed:6.2},spew:{dmg:35,cd:[3.4,5.2],up:.8,gap:.38,speed:15,g:9,r:.62},puddle:{r:1.75,time:5,dmg:10,tick:1,slowT:.7},
   poo:{cd:[1.5,2.7],g:9,r:.9,freeze:7},dive:{cd:[6,9],up:.75,speed:11.5,time:1.7,rest:2.7},bark:{cd:[13,19],add:.1,max:5,len:1.5},
@@ -78,9 +78,9 @@ function dogBrain(e,dt){const B=DOG,Y=B.yard,go=s=>{e.st=s;e.t=0;e.done=0};if(e.
     case 'jump':{tr=0;e.speed=0;const j=e.j,u=min(1,e.t/B.jump.fly);e.pos.set(lerp(j.x0,j.x1,u),4*B.jump.h*u*(1-u),lerp(j.z0,j.z1,u));yk=0;
       if(u>=1){e.pos.y=0;go('land');emit({t:'dland'});for(const p of L)if(d2(p.pos,e.pos)<B.jump.r)dazePL(p,0,B.jump.stun)}break}
     case 'land':tr=0;if(e.t>B.jump.rest)go('chase');break;
-    case 'curl':tr=2;if(e.t>B.spin.up){go('spin');e.dir=a}break;
-    case 'spin':{tr=0;want=B.spin.speed*min(1,e.t*2)*(e.t>B.spin.time-.5?.4:1);e.dir+=clamp(angD(a,e.dir),-.7*dt,.7*dt);dir=e.dir;
-      for(const p of L)if(d2(p.pos,e.pos)<B.spin.r&&S.time>(p.spI||0)){p.spI=S.time+B.spin.each;hurtPL(p,Math.round(rr(B.spin.dmg)*M))}
+    case 'curl':tr=0;e.ry+=angD(a-PI/2,e.ry)*FLT(dt,7);if(e.t>B.spin.up){go('spin');e.dir=a}break;
+    case 'spin':{tr=0;want=B.spin.speed*min(1,e.t*2)*(e.t>B.spin.time-.5?.4:1);e.dir+=clamp(angD(a,e.dir),-.7*dt,.7*dt);dir=e.dir;e.ry+=angD(e.dir-(cos(angD(e.dir-PI/2,e.ry))<0?-1:1)*PI/2,e.ry)*FLT(dt,6); // тіло — поперек руху, котиться як колода
+      for(const p of L)if(dogGap(e,p.pos)<B.spin.r&&S.time>(p.spI||0)){p.spI=S.time+B.spin.each;hurtPL(p,Math.round(rr(B.spin.dmg)*M))}
       if(e.t>B.spin.time){go('dizzy')}break}
     case 'dizzy':tr=0;if(e.t>B.spin.rest)go('chase');break;
     case 'down':tr=0;if(e.t>B.belly.time){e.bar=0;const h=round2(min(e.max,e.hp+e.max*B.belly.back));emit({t:'dback',v:round2(h-e.hp)});e.hp=h;go('getup')}break; // не встигли: встає, і все спочатку
@@ -170,7 +170,7 @@ function dogPose(e,dt){const b=e.body,B=b.B,on=e.hp>0,play=S.mode=='play',w=S.ti
   else if(e.st=='crouch'){k=10;y=-.26;pit=-.04;P_(DLEG(-.95,1.75,-.7,-.75,1.35,-1.25,.6),{neck:[-.1,0,0],head:[.1,0,0],jaw:[.3,0,0],t1:[-.7,.3*wag,0]})}
   else if(e.st=='jump'){k=14;const u=t/DOG.jump.fly;pit=lerp(-.42,.42,clamp(u));P_(DLEG(-1.1,.35,.2,.95-u*1.4,.2,.1,.2),{neck:[-.1,0,0],jaw:[.7,0,0],t1:[-.9,0,0]})}
   else if(e.st=='land'){k=t<.15?40:7;const q=t<.5;y=q?-.28:-.05;P_(q?DLEG(-.95,1.8,-.7,-.8,1.4,-1.25,.6):{},{neck:[q?.3:0,0,0],jaw:[.3,0,0]})}
-  else if(e.st=='curl'||e.st=='spin'){k=11;y=-.31;pit=.02;P_(DTUCK,{neck:[.55,0,0],head:[.5,0,0],jaw:[0,0,0],t1:[.35,.3,0],t2:[.5,.3,0],t3:[.5,0,0],chest:[.08,0,0]})}
+  else if(e.st=='curl'||e.st=='spin'){k=11;y=0;pit=0;if(e.st=='curl')tz=-PI/2*smooth(.25,.85,t);P_(DTUCK,{neck:[.85,0,0],head:[.1,0,0],jaw:[0,0,0],t1:[.35,.3,0],t2:[.5,.3,0],t3:[.5,0,0],chest:[.08,0,0]})}
   else if(e.st=='dizzy'){k=6;y=-.05;P_({hip:[0,0,.06*sin(w*4)],neck:[.15,.3*sin(w*5),0],head:[.1,.3*sin(w*5+1),.25*sin(w*4)],jaw:[.5,0,0],fLa:[-.1,0,.12],fRa:[.1,0,-.12]})}
   else if(e.st=='down'){k=9;const l=e.side,q=sin(w*9);tz=l*PI/2;P_(DLEG(-.5+.16*q,.7,.1,-.25-.14*q,.45,-.4,.2),{fRa:[-.3-.16*q,0,0],hRa:[-.05+.14*q,0,0],neck:[-.1+.12*sin(w*5),0,0],head:[-.1,0,0],jaw:[.5+.12*sin(w*8),0,0],t1:[-.1,.5*wag,0]})}
   else if(e.st=='getup'){k=5}
@@ -186,9 +186,13 @@ function dogPose(e,dt){const b=e.body,B=b.B,on=e.hp>0,play=S.mode=='play',w=S.ti
   const f=FLT(dt,k);e.step+=e.speed*dt*2.15;for(const o of b.bones){const q=x[o.name]||[0,0,0];for(let i=0;i<3;i++)o.a[i]=lerp(o.a[i],q[i],f);o.rotation.set(o.a[0],o.a[1],o.a[2])}
   const h=B.hip;h.position.y=h.r0.y+(e.hy=lerp(e.hy||0,y,f));b.sk.rotation.x=e.pi=lerp(e.pi||0,pit,f);b.sk.position.y=.7*(1-cos(e.pi));
   // на бік валиться довкола середини тулуба
-  e.tz=lerp(e.tz||0,tz,FLT(dt,on?6:4));{const r=.69,H=lerp(r,.41,clamp(abs(e.tz)/(PI/2)));b.tilt.rotation.z=e.tz;b.tilt.position.set(sin(e.tz)*r,H-cos(e.tz)*r,0)}
-  const sp=e.st=='spin'&&on&&!(e.stun>0);if(sp)e.spA+=dt*15*min(1,t*2);else if(e.spA){const n=Math.ceil(e.spA/(2*PI))*2*PI;e.spA=e.spA+(n-e.spA)*FLT(dt,7);if(n-e.spA<.02)e.spA=0}b.root.rotation.y=e.ry+e.spA;
-  if(sp&&play&&(e.dst=(e.dst||0)-dt)<=0){e.dst=.05;const a=e.spA*1.7;burst({x:e.pos.x+sin(a)*1.5,y:0,z:e.pos.z+cos(a)*1.5},.1,0xb3a78c,2,3,1)}
+  // котиться на боці: кут — від пройденого шляху, тому не ковзає
+  const sp=e.st=='spin'&&on&&!(e.stun>0),RR=.41;{const dx=e.pos.x-(e.lx??e.pos.x),dz=e.pos.z-(e.lz??e.pos.z),go=dx*cos(e.ry)-dz*sin(e.ry);e.lx=e.pos.x;e.lz=e.pos.z;
+    if(sp){if(abs(go)<2){e.tz=(e.tz||0)-go/(RR*DOG.scale);const n=e.spA;e.spA+=abs(go)/(RR*DOG.scale);if(play&&Math.floor(n/PI)!=Math.floor(e.spA/PI)){tone(74,36,.16,'sine',.8*dogV());S.shake=max(S.shake,.1*dogV())}}}
+    else{e.spA=0;e.tz=angD(e.tz||0,0);e.tz=lerp(e.tz,tz,FLT(dt,e.st=='curl'?14:on?6:4))}
+    e.rw=lerp(e.rw||0,sp||e.st=='curl'&&on?1:0,FLT(dt,7));const r=.69,H=lerp(lerp(r,RR,clamp(abs(e.tz)/(PI/2))),RR+.05*max(0,cos(e.tz)),e.rw);b.tilt.rotation.z=e.tz;b.tilt.position.set(sin(e.tz)*r,H-cos(e.tz)*r,0)}
+  b.root.rotation.y=e.ry;
+  if(sp&&play&&(e.dst=(e.dst||0)-dt)<=0){e.dst=.04;const a=rr([-1.3,1.7]);burst({x:e.pos.x+sin(e.ry)*a,y:0,z:e.pos.z+cos(e.ry)*a},.1,0xb3a78c,2,3,1)}
   // гвинт виростає, а розкручений — зливається в диск
   const want=e.ph?(e.st=='grow'?smooth(.5,1.5,t):1):0;e.roK=lerp(e.roK||0,want,FLT(dt,on?8:2));b.ro.visible=e.roK>.02;if(b.ro.visible){b.ro.scale.set(min(1,e.roK*1.4),e.roK,min(1,e.roK*1.4));const sp=on?(e.stun>0?5:e.st=='grow'?34*smooth(1.2,2.2,t):34):0;e.roV=lerp(e.roV||0,sp,FLT(dt,on?3:1));e.roA+=e.roV*dt;b.hub.rotation.y=e.roA;b.disc.material.opacity=.32*clamp((e.roV-12)/16);
     if(on&&play&&(e.rs=(e.rs||0)-dt)<=0&&e.roV>10){e.rs=.085;const v=dogV();noise(.06,170,.5*v);tone(58,44,.06,'sine',.35*v)}
