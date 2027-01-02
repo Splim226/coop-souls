@@ -19,7 +19,7 @@ function setEnemies(n){n=clamp(Math.round(n)||1,1,110);while(ePool.length<n){con
   ES.length=0;hideBoss();ePool.forEach((e,i)=>{if(i<n)ES.push(e);else hideEnemy(e)});E=ES[0]}
 function hideEnemy(e){e.body.root.visible=e.stars.visible=e.debuff.visible=e.slowM.visible=false;e.tag.style.display='none'}
 const live=e=>e.hp>0,here=e=>e.hp>0&&!(e.gone>0), // here — живий і не забраний колесом апгрейду
-  foeName=e=>e.boss?(e.dog?DOG.name:e.lady?LADY.names[e.ph?1:0]:BOSS.name):CFG.enemy.name+(ES.length>1&&!inTown()?' '+(e.i+1):'');
+  foeName=e=>e.boss?(e.dog?DOG.name:e.lady?LADY.names[e.ph?1:0]:e.kal?KAL.name:BOSS.name):CFG.enemy.name+(ES.length>1&&!inTown()?' '+(e.i+1):'');
 // ворог, найближчий до напрямку погляду
 function foeBy(f){let b=null,m=1e9;for(const e of ES)if(here(e)){const v=f(e);if(v<m){m=v;b=e}}return b}
 function focusFoe(){if(P.act=='leap'&&P.tgt){E=P.tgt;return}
@@ -29,7 +29,7 @@ function addPL(id,name,chId){const ch=charById(chId),pl={id,name,ch,body:getBody
 // напівпрозора куля навколо того, хто під щитом
 const bubGeo=new T.SphereGeometry(1,36,26);
 function makeBubble(){const m=new T.Mesh(bubGeo,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{k:{value:0}},vertexShader:'varying float f;void main(){vec4 p=modelViewMatrix*vec4(position,1.);f=1.-abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz)));gl_Position=projectionMatrix*p;}',fragmentShader:'varying float f;uniform float k;void main(){gl_FragColor=vec4(1.,.74,.24,(.1+.75*pow(f,2.2))*k);}'}));m.scale.set(.74,1.12,.74);m.visible=false;scene.add(m);return m}
-function freshPL(p){Object.assign(p,{sh:0,shT:0,hp:p.ch.hp,down:false,rev:0,ry:0,act:null,t:0,cd:0,q:0,e:0,rap:0,fist:0,dance:0,danceN:5,rolls:p.ch.q.count||0,hR:p.ch.q.count||0,to:null,hRk:0,ward:0,wN:0,mgT:0,spin:0,mgA:0,mgW:0,boost:0,haste:0,slur:0,hHs:0,beers:p.ch.e.type=='beer'?p.ch.e.count:0,hB:p.ch.e.type=='beer'?p.ch.e.count:0,n:0,hP:0,hF:0,tap:false,charge:-1,held:false,next:0,fired:false,landed:false,speed:0,step:0,inv:0,dir:0,sk:null,hA:0,hQ:0,hE:0,chg:0,fKey:false,cheer:false,lean:0,blk:0,gd:p.ch.r?.hp||0,gb:false,fl:null,saf:0,wet:0,fogT:0,stn:0,frz:0,dzI:0,pdT:0,pdW:0,spI:0,dg:0,dgA:0,dgW:0,hG:0,ivT:0});p.body.root.rotation.set(0,0,0);p.buf.clear()}
+function freshPL(p){Object.assign(p,{sh:0,shT:0,hp:p.ch.hp,down:false,rev:0,ry:0,act:null,t:0,cd:0,q:0,e:0,rap:0,fist:0,dance:0,danceN:5,rolls:p.ch.q.count||0,hR:p.ch.q.count||0,to:null,hRk:0,ward:0,wN:0,mgT:0,spin:0,mgA:0,mgW:0,boost:0,haste:0,slur:0,hHs:0,beers:p.ch.e.type=='beer'?p.ch.e.count:0,hB:p.ch.e.type=='beer'?p.ch.e.count:0,n:0,hP:0,hF:0,tap:false,charge:-1,held:false,next:0,fired:false,landed:false,speed:0,step:0,inv:0,dir:0,sk:null,hA:0,hQ:0,hE:0,chg:0,fKey:false,cheer:false,lean:0,blk:0,gd:p.ch.r?.hp||0,gb:false,fl:null,saf:0,wet:0,fogT:0,stn:0,frz:0,dh:0,smo:0,smW:0,msT:0,dzI:0,pdT:0,pdW:0,spI:0,dg:0,dgA:0,dgW:0,hG:0,ivT:0});p.body.root.rotation.set(0,0,0);p.buf.clear()}
 function dropPL(id){const p=PLS.get(id);if(!p)return;for(const f of [...flights])if(f.p===p)endFlight(f);p.fl=null;p.body.root.rotation.set(0,0,0);scene.remove(p.bub);scene.remove(p.aura);if(p.bk){scene.remove(p.bk.o);bikeSnd(p.bk,0,0)}if(p.wm)scene.remove(p.wm);freeBody(p.body);p.tag.remove();PLS.delete(id)}
 function setChar(p,chId){if(p.ch.id===chId)return;const x=p.pos.clone(),r=p.ry;freeBody(p.body);p.ch=charById(chId);p.body=getBody(p.ch);p.pos=p.body.root.position;p.pos.copy(x);p.ry=r;p.hp=p.ch.hp}
 function mkTag(p){const d=document.createElement('div');d.className='tag';d.append(document.createElement('b'),document.createElement('i'));$('tags3d').append(d);p.tag=d;return d}
@@ -88,13 +88,14 @@ function intent(p,m){
   if(S.mode!='play'||!ground(p)||(p.stn>0||p.frz>0)&&m.t!='r')return;const now=S.time,ch=p.ch;if(m.t=='rest'){if(!S.duel)hostRest(p);return}
   if(m.t=='aura'||m.t=='aend'){if(S.duel?.p!==p||!Number.isFinite(m.s))return;if(m.t=='aura')emit({t:'aura',id:p.id,s:clamp(m.s),k:m.k?1:0});else closeDuel(m.s>=DUEL.need-1e-6);return}
   if(S.duel)return; // під час аура батлу всі завмирають
+  if(m.t=='mash'||m.t=='free'){kalFree(p,m);return}if(p.smo>.25&&['punch','fire','q','e','anim'].includes(m.t))return;
 if(p.dance>0)return; // хто танцює, той не атакує
   if(m.t=='anim'){relay(p,{t:'anim',id:p.id,k:m.k=='throw2'||m.k=='punch'||m.k=='slash'?m.k:'throw',n:(m.n|0)&3,s:clamp(+m.s||0,0,.3)});return}
   if(p.sk?.type=='bike'&&p.sk.t<p.sk.s.time-.4)return; // за кермом інших дій немає
   if(m.t=='dodge'){if(!Number.isFinite(m.a)||now<p.hG-.3||p.sk?.type=='leap')return;p.hG=now+CFG.dodge.cd;p.ivT=now+CFG.dodge.safe+(p.id===P.id?0:.06);relay(p,{t:'dodge',id:p.id,a:m.a});return}
   if(m.t=='r'){if(ch.r&&!(m.on&&p.gb&&p.gd<ch.r.hp*.95))relay(p,{t:'guard',id:p.id,on:m.on?1:0});return}
   if(m.t=='punch'){ // кулак дістає всіх ворогів перед гравцем
-    const sw=ch.attack.style=='sword',s=sw?ch.attack:ch.q,up=sw&&p.boost>0;if(!sw&&(s.type!='fists'||now>p.hF)||p.act=='block'||now<p.hP-.12||!Number.isFinite(m.ry))return;p.hP=now+(sw?s.cd:s.rate);let any=false;
+    const sw=ch.attack.style=='sword',s=sw?ch.attack:ch.q,up=sw&&p.boost>0;if(!sw&&(s.type!='fists'||now>p.hF)||p.act=='block'||now<p.hP-.12||!Number.isFinite(m.ry))return;p.hP=now+(sw?s.cd:s.rate);let any=false;kalPunch(p,s.reach+(p.id===P.id?0:.5),s.arc,m.ry);
     for(const e of ES){const q=gap(e,p.pos),a=atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z);if(here(e)&&low(e)&&q<s.reach+(p.id===P.id?0:.5)&&(q<.6||abs(angD(a,m.ry))<s.arc)){any=true;hurtEnemy(e,s.dmg+(up?ch.e.bonus:0),!sw||up,p.id);const k=e.boss?0:sw?.12:.3;e.pos.x+=sin(a)*k;e.pos.z+=cos(a)*k}}
     if(any&&up)emit({t:'boost',id:p.id,n:p.boost-1});return}
   if(m.t=='fire'&&m.rpg){const s=ch.q;if(s.type!='rpg'||!(p.hRk>now))return;const o=new T.Vector3(...m.o),v=new T.Vector3(...m.v);if(![...m.o,...m.v].every(Number.isFinite)||v.lengthSq()<.01||hypot(o.x-p.pos.x,o.z-p.pos.z)>2.5)return;p.hRk=0;
@@ -130,8 +131,8 @@ function hostTick(dt){
     if(s.boom){if(hit){hShots.splice(i,1);explode(s)}continue}
     if(hit=='wall'){hShots.splice(i,1);continue}if(hit)hurtEnemy(hit,s.dmg,s.big,s.by);if(hit||s.t>1.4||s.p.y<0)hShots.splice(i,1)}
   spinTick(dt);if(S.duel){duelHost(dt);return}waveHost(dt);healTick(dt);wardTick(dt);for(const e of ES)e.boss?bossBrain(e,dt):brain(e,dt);bossShots(dt);if(S.wipe>0&&(S.wipe-=dt)<=0){S.wipe=0;hostStart(true)}}
-function explode(s){const q=s.p,r=s.boom.radius;emit({t:'boom',x:round2(q.x),y:round2(max(.1,q.y)),z:round2(q.z),r});for(const e of ES){const d=e.dog||e.lady?hypot(max(0,gap(e,q)),max(0,e.pos.y-q.y,q.y-e.pos.y-(e.dog?DOG.h:LADY.h))):gap(e,q);if(here(e)&&d<r+.25){const a=d>.05?atan2(e.pos.x-q.x,e.pos.z-q.z):atan2(s.v.x,s.v.z);hurtEnemy(e,s.boom.dmg,true,s.by);if(S.duel?.e!==e&&!e.boss){e.pos.x+=sin(a)*.9;e.pos.z+=cos(a)*.9}}}}
-const shotHit=(p,big)=>p.y<9&&p.y>.05?ES.find(e=>here(e)&&p.y<(e.dog?e.pos.y+DOG.h:e.lady?e.pos.y+LADY.h:e.boss?BOSS.h:1.95)&&p.y>e.pos.y-.3&&gap(e,p)<(big?.55:.45)*(e.boss?.6:1)):null;
+function explode(s){const q=s.p,r=s.boom.radius;kalPunch({pos:q,id:s.by},r,9,0);emit({t:'boom',x:round2(q.x),y:round2(max(.1,q.y)),z:round2(q.z),r});for(const e of ES){const d=e.dog||e.lady||e.kal?hypot(max(0,gap(e,q)),max(0,e.pos.y-q.y,q.y-e.pos.y-(e.dog?DOG.h:e.kal?KAL.h:LADY.h))):gap(e,q);if(here(e)&&d<r+.25){const a=d>.05?atan2(e.pos.x-q.x,e.pos.z-q.z):atan2(s.v.x,s.v.z);hurtEnemy(e,s.boom.dmg,true,s.by);if(S.duel?.e!==e&&!e.boss){e.pos.x+=sin(a)*.9;e.pos.z+=cos(a)*.9}}}}
+const shotHit=(p,big)=>p.y<9&&p.y>.05?ES.find(e=>here(e)&&p.y<(e.dog?e.pos.y+DOG.h:e.lady?e.pos.y+LADY.h:e.kal?e.pos.y+KAL.h:e.boss?BOSS.h:1.95)&&p.y>e.pos.y-.3&&gap(e,p)<(big?.55:.45)*(e.boss?.6:1)):null;
 // розум ворога: б'є найближчого, але вороги намагаються розібрати різних гравців
 function brain(e,dt){
   if(e.hp<=0||S.mode!='play')return;if(e.gone>0)return;if(e.stun>0){e.stun=max(0,e.stun-dt);if(e.kx||e.kz){e.pos.x+=e.kx*dt;e.pos.z+=e.kz*dt;const f=exp(-7*dt);e.kx=abs(e.kx)<.05?0:e.kx*f;e.kz=abs(e.kz)<.05?0:e.kz*f;bound(e.pos,true)}e.t=0;e.speed=lerp(e.speed,0,FLT(dt,10));return}
@@ -152,7 +153,7 @@ function onEvent(m){const p=PLS.get(m.id);switch(m.t){
   case 'start':beginMatch(m);break;
   case 'over':finish(m.win);break;
   case 'wipe':ui.fade('Команда загинула',3.4);tone(130,48,1.6,'sine',.6);break;
-  case 'bdrop':case 'bland':case 'bwake':case 'bshot':case 'bpop':case 'barm':case 'bbar':case 'wet':case 'bdead':case 'drise':case 'droar':case 'djump':case 'dland':case 'dbump':case 'daze':case 'ddown':case 'dno':case 'dback':case 'dgrow':case 'dspew':case 'dpoo':case 'dpop':case 'dwet':case 'dbark':case 'lin':case 'lshot':case 'lpop':case 'lbig':case 'lspark':case 'lmark':case 'lflash':case 'llane':case 'lring':case 'lrise':case 'lborn':case 'lfall':bossEvent(m);break;
+  case 'bdrop':case 'bland':case 'bwake':case 'bshot':case 'bpop':case 'barm':case 'bbar':case 'wet':case 'bdead':case 'drise':case 'droar':case 'djump':case 'dland':case 'dbump':case 'daze':case 'ddown':case 'dno':case 'dback':case 'dgrow':case 'dspew':case 'dpoo':case 'dpop':case 'dwet':case 'dbark':case 'lin':case 'lshot':case 'lpop':case 'lbig':case 'lspark':case 'lmark':case 'lflash':case 'llane':case 'lring':case 'lrise':case 'lborn':case 'lfall':case 'kdrop':case 'khi':case 'kwake':case 'kback':case 'knote':case 'kpop':case 'ksad':case 'klect':case 'kstop':case 'kbomb':case 'kbfall':case 'keyes':case 'kflash':case 'kfup':case 'kfake':case 'kcopy':case 'kfend':case 'kdish':case 'klink':case 'kcut':case 'kring':case 'ksit':case 'kturn':case 'ksmo':case 'kfree':bossEvent(m);break;
   case 'say':if(p===P)ui.toast(m.x);break;
   case 'lit':S.lit[m.k]=true;S.fire=m.k;keepSave();{const f=FIRES[m.k];burst({x:f.x,y:0,z:f.z},.4,0xff9a2e,30,4,1.2);wave({x:f.x,z:f.z},0xffb347,5);noise(.7,600,1);tone(220,440,.6,'triangle',.4);ui.toast((p&&p!==P?p.name+' запалює костьор':'Костьор запалено')+'. Гру збережено')}break;
   case 'rest':doRest(m);break;
@@ -195,7 +196,7 @@ function beginMatch(m){endDuel();clearFlights();const town=isLoc(m.map);setWorld
 setEnemies(CFG.enemy.count);
 // здоров'я залежить від кількості гравців; хтось зайшов чи вийшов — головний перераховує, частка лишається та сама
 function hpFor(c,n){return Math.round(c.hp*(1+c.perPlayer*(max(1,n)-1)))}
-function scaleHP(n){for(const e of ES){const m=e.dog?dogHp(n):e.lady?ladyHp(n):e.boss?bossHp(n):hpFor(CFG.enemy,n),k=m/e.max;if(k===1)continue;if(e.hp>0)e.hp=max(1,round2(e.hp*k));if(e.dog)e.bar=round2((e.bar||0)*k);e.max=m}}
+function scaleHP(n){for(const e of ES){const m=e.dog?dogHp(n):e.lady?ladyHp(n):e.kal?kalHp(n):e.boss?bossHp(n):hpFor(CFG.enemy,n),k=m/e.max;if(k===1)continue;if(e.hp>0)e.hp=max(1,round2(e.hp*k));if(e.dog)e.bar=round2((e.bar||0)*k);e.max=m}}
 // again — відродження після загибелі всієї команди: та сама локація, останній костьор
 function hostStart(again){const L=all(),sp={},map=again===true?S.map:pickedMap(),town=isLoc(map);S.round=(S.round||0)+1;if(town){startLoc(map,again===true?{k:S.fire,lit:S.lit,boss:S.bossDone,met:S.bossMet}:undefined);return}
   L.forEach((p,i)=>{sp[p.id]=[-7-(i%2)*1.1,L.length>1?(i-(L.length-1)/2)*1.35:0]});emit({t:'start',map:'arena',round:S.round,sp,n:CFG.enemy.count,max:hpFor(CFG.enemy,L.length)})}
@@ -205,13 +206,13 @@ function finish(win){if(S.mode!='play')return;endDuel();S.mode='over';S.overT=0;
 const cv=$('c'),canAct=()=>S.mode=='play'&&!P.down&&!P.fl&&!S.duel&&!(P.fogT>0)&&!(P.stn>0||P.frz>0),locked=()=>document.pointerLockElement===cv;
 const free=()=>!P.act||P.act=='throw'||P.act=='throw2';
 const beginAct=(p,k,t=0)=>{p.act=k;p.t=t||0;p.fired=false;p.landed=false};
-function pressA(){if(S.duel){judge();return}if(!canAct()||P.dance>0)return;P.held=true;if(!P.ch.charged){P.tap=true;return}if(free()&&P.cd<=0&&P.charge<0)P.charge=0}
+function pressA(){if(S.duel){judge();return}if(!canHit()||P.dance>0)return;P.held=true;if(!P.ch.charged){P.tap=true;return}if(free()&&P.cd<=0&&P.charge<0)P.charge=0}
 // перекат: куди йдеш, туди й котишся; стоячи — назад від погляду. Перериває звичайну атаку й щит, а скіл дограє до кінця
 function dodge(){if(canAct()&&!(P.dance>0))P.dgW=.3}
 function dodgeTick(dt){if(!(P.dgW>0))return;P.dgW-=dt;if(!canAct()||P.dance>0||P.dg>0||!(!P.act||['throw','throw2','slash','punch','block'].includes(P.act)))return;
   P.dgW=0;if(P.act=='block')Net.toHost({t:'r',on:0});else if(P.act&&!P.fired)P.cd=min(P.cd,.1);const m=moveVec(),a=m.l>.12?m.a:S.yaw+PI;P.tap=false;P.dg=CFG.dodge.cd;playDodge(P,a);Net.toHost({t:'dodge',a:atan2(sin(a),cos(a))})}
 function playDodge(p,a){const v=p===P?1:P&&d2(p.pos,P.pos)<14?.35:0;beginAct(p,'dodge');p.dgA=a;p.charge=-1;if(v){noise(.16,700,.55*v);noise(.22,300,.7*v,.16)}burst(p.pos,.08,0xcfc4ad,6,1.8,.9)}
-function releaseA(){P.held=false;const c=P.charge;P.charge=-1;if(c<0||!canAct()||!free())return;const big=c>=P.ch.charged.charge,k=big?'throw2':'throw';beginAct(P,k,big?0:min(c,.2));P.cd=P.ch.attack.cd;Net.toHost({t:'anim',k,s:P.t})}
+function releaseA(){P.held=false;const c=P.charge;P.charge=-1;if(c<0||!canHit()||!free())return;const big=c>=P.ch.charged.charge,k=big?'throw2':'throw';beginAct(P,k,big?0:min(c,.2));P.cd=P.ch.attack.cd;Net.toHost({t:'anim',k,s:P.t})}
 // кому допомагаємо: пораненому союзнику, на якого дивишся; інакше — найбільш пораненому; якщо всі союзники здорові — собі
 const hurtP=p=>p.hp<p.ch.hp-.01;
 function aimAlly(){const L=all().filter(p=>p!==P&&ground(p)),a=p=>abs(angD(atan2(p.pos.x-P.pos.x,p.pos.z-P.pos.z),S.yaw)),k=L.filter(p=>a(p)<.28).sort((x,y)=>a(x)-a(y))[0];if(k&&hurtP(k))return k;
@@ -220,7 +221,7 @@ const helper=ch=>ch.q.type=='rolls'||ch.e.type=='dance',relT=ch=>({throw:.17,pla
 const viewDir=()=>{const v=new T.Vector3(sin(S.yaw)*cos(S.pitch),-sin(S.pitch),cos(S.yaw)*cos(S.pitch));return S.map=='campus'?slopeDir(v):v};
 // точка, на яку дивиться приціл: ворог, підлога або просто далечінь. Автонаводки немає: постріл летить точно туди
 function sight(){const o=new T.Vector3(P.pos.x,S.eye,P.pos.z),d=viewDir();let t=30;if(d.y<-.001)t=min(t,o.y/-d.y);const a=d.x*d.x+d.z*d.z;
-  if(a>1e-6)for(const e of ES)if(here(e)){const x=o.x-e.pos.x,z=o.z-e.pos.z,b=x*d.x+z*d.z,q=b*b-a*(x*x+z*z-(e.dog?1.7:e.boss?bossR(e)**2:.16));if(q<0)continue;const k=(-b-Math.sqrt(q))/a,y=o.y+d.y*k-(e.dog||e.lady?e.pos.y:0);if(k>0&&k<t&&y>(e.dog?-.2:0)&&y<(e.dog?DOG.h:e.lady?LADY.h:e.boss?BOSS.h:1.95))t=k}
+  if(a>1e-6)for(const e of ES)if(here(e)){const x=o.x-e.pos.x,z=o.z-e.pos.z,b=x*d.x+z*d.z,q=b*b-a*(x*x+z*z-(e.dog?1.7:e.boss?bossR(e)**2:.16));if(q<0)continue;const k=(-b-Math.sqrt(q))/a,y=o.y+d.y*k-(e.dog||e.lady||e.kal?e.pos.y:0);if(k>0&&k<t&&y>(e.dog?-.2:0)&&y<(e.dog?DOG.h:e.lady?LADY.h:e.kal?KAL.h:e.boss?BOSS.h:1.95))t=k}
   return o.addScaledVector(d,max(t,1))}
 // мініган: поки кнопка затиснута, розкручується, а тоді сипле кулями
 function miniTick(dt){const a=P.ch.attack;if(P.tap){P.tap=false;P.mgW=a.spin+.12}P.mgW=max(0,P.mgW-dt);const w=(P.held||P.mgW>0)&&!P.act&&!P.fKey,o=P.spin;P.spin=clamp(o+(w?dt/a.spin:-dt/.7));
@@ -239,7 +240,7 @@ function showShot(ch,big,w,v){const c=big?ch.charged:ch.attack,o=ITEMS[c.item]()
   if(big){for(let i=0;i<14;i++){const d=new T.Mesh(pGeo,new T.MeshBasicMaterial({color:0xe9f1f4}));d.position.copy(w);d.scale.setScalar(.1);scene.add(d);fx.push({o:d,k:.12,v:v.clone().multiplyScalar(.12+Math.random()*.3).add(new T.Vector3((Math.random()-.5)*1.6,Math.random()*1.4,(Math.random()-.5)*1.6)),t:0,d:.45})}noise(.16,2600,1.3);tone(320,90,.12,'triangle',.5)}
   else if(ch.attack.style)noise(.15,1000,.8);
   else{noise(.05,3200,.9);tone(900,300,.06,'triangle',.35)}}
-function useSkill(k){if(!canAct()||P.dance>0||P[k]>0)return;const s=P.ch[k],act=s.type!='rap'&&s.type!='fists'&&s.type!='duel';if(act&&P.act){P.next=k;return}P.next=0;
+function useSkill(k){if(!canHit()||P.dance>0||P[k]>0)return;const s=P.ch[k],act=s.type!='rap'&&s.type!='fists'&&s.type!='duel';if(act&&P.act){P.next=k;return}P.next=0;
   let foe=E;if(s.type=='wheel'||s.type=='duel'){const an=e=>abs(angD(atan2(e.pos.x-P.pos.x,e.pos.z-P.pos.z),S.yaw));foe=ES.filter(e=>here(e)&&!ladyShut(e)&&gap(e,P.pos)<=s.range&&an(e)<.35).sort((a,b)=>an(a)-an(b))[0];if(!foe){ui.toast('Підійди ближче й подивись на ворога');return}if(s.type=='wheel')S.wh={t:0}}
   if(s.type=='rolls'||s.type=='dance'){const a=P.to=aimAlly();if(!a){ui.toast('Немає живого союзника');return}if(s.type=='rolls'&&!hurtP(a)){ui.toast('Лікувати нікого: здоров’я повне');return}}
   P[k]=s.type=='rolls'&&P.rolls>1?0:s.type=='beer'&&P.beers!=1?DRINK.on+s.time:s.cd;if(act){P.charge=-1;V.item.visible=false}
@@ -303,12 +304,12 @@ function actTick(p,dt){const me=p===P,s=p.actS;p.t+=(S.duel&&p.act=='bike'?0:dt)
 function localTick(dt){
   if(P.fl){flyTick(P);P.speed=0;P.charge=-1;P.tap=P.held=false;actTick(P,dt);pose(P,dt);return}
   dodgeTick(dt);const ch=P.ch,C=ch.charged?.charge;if(P.charge>=0&&canAct()){const o=P.charge;P.charge+=dt;if(o<C&&P.charge>=C)tone(520,1040,.18,'triangle',.5)}
-  if(ch.r&&canAct()){const g=S.rh&&!P.gb&&!(P.dance>0)&&!P.fKey&&(!P.act||P.act=='slash'&&P.t>SLASH.hit+.05);
+  if(ch.r&&canAct()){const g=S.rh&&!(P.smo>0)&&!P.gb&&!(P.dance>0)&&!P.fKey&&(!P.act||P.act=='slash'&&P.t>SLASH.hit+.05);
     if(g){beginAct(P,'block');guardSnd(1);Net.toHost({t:'r',on:1})}else if(P.act=='block'&&(!S.rh||P.fKey||P.next)){P.act=null;Net.toHost({t:'r',on:0})}}
-  if(canAct()&&!(P.dance>0)){if(P.next&&!P.act)useSkill(P.next);if(P.fist>0){if((P.held||P.tap)&&P.cd<=0&&!P.act){P.tap=false;const n=P.n?0:1;beginAct(P,'punch');P.n=n;P.cd=ch.q.rate;noise(.1,700,.6);Net.toHost({t:'anim',k:'punch',n,s:0})}}else if(ch.attack.style=='sword'){if(P.act=='block'||P.act=='wheel'||P.act=='bike')P.tap=false;if((P.held||P.tap)&&P.cd<=0&&!P.act){P.tap=false;const n=P.combo=((P.combo??-1)+1)&3;beginAct(P,'slash');P.n=n;P.hs=false;P.cd=ch.attack.cd;noise(.2,[1400,1700,1100,1900][n],.65);Net.toHost({t:'anim',k:'slash',n,s:0})}}else if(ch.attack.style=='mini')miniTick(dt);else if(!ch.charged){if((P.held||P.tap)&&P.cd<=0&&!P.act){P.tap=false;beginAct(P,'throw');P.cd=ch.attack.cd/(P.haste>0?ch.q.mult:1);Net.toHost({t:'anim',k:'throw',s:0})}}else if(P.held&&P.charge<0&&P.cd<=0&&!P.act)P.charge=0} // натиснуте під час кидка виконається одразу після нього
+  if(canHit()&&!(P.dance>0)){if(P.next&&!P.act)useSkill(P.next);if(P.fist>0){if((P.held||P.tap)&&P.cd<=0&&!P.act){P.tap=false;const n=P.n?0:1;beginAct(P,'punch');P.n=n;P.cd=ch.q.rate;noise(.1,700,.6);Net.toHost({t:'anim',k:'punch',n,s:0})}}else if(ch.attack.style=='sword'){if(P.act=='block'||P.act=='wheel'||P.act=='bike')P.tap=false;if((P.held||P.tap)&&P.cd<=0&&!P.act){P.tap=false;const n=P.combo=((P.combo??-1)+1)&3;beginAct(P,'slash');P.n=n;P.hs=false;P.cd=ch.attack.cd;noise(.2,[1400,1700,1100,1900][n],.65);Net.toHost({t:'anim',k:'slash',n,s:0})}}else if(ch.attack.style=='mini')miniTick(dt);else if(!ch.charged){if((P.held||P.tap)&&P.cd<=0&&!P.act){P.tap=false;beginAct(P,'throw');P.cd=ch.attack.cd/(P.haste>0?ch.q.mult:1);Net.toHost({t:'anim',k:'throw',s:0})}}else if(P.held&&P.charge<0&&P.cd<=0&&!P.act)P.charge=0} // натиснуте під час кидка виконається одразу після нього
   P.fKey=canAct()&&!(P.dance>0)&&P.act!='bike'&&P.act!='dodge'&&!!keys.KeyF;
   const m=moveVec(),fast=keys.ShiftLeft||keys.ShiftRight,mov=!P.act||P.act=='throw'||P.act=='throw2'||P.act=='shield'||P.act=='punch'||P.act=='rolls'||P.act=='dance'||P.act=='lick'||P.act=='beer'||P.act=='slash'||P.act=='block'||P.act=='wheel'||P.act=='rpg'||P.act=='ward';
-  const sp=m.l>.12&&mov?min(1,m.l)*(P.dance>0?ch.walk*.7:fast?ch.run:ch.walk)*(P.charge>.2||P.fKey||P.act=='block'||P.act=='rpg'?.5:P.spin>.5?.62:1)*(P.wet>0?BOSS.juice.slow:1):0;
+  const sp=m.l>.12&&mov?min(1,m.l)*(P.dance>0?ch.walk*.7:fast?ch.run:ch.walk)*(P.charge>.2||P.fKey||P.act=='block'||P.act=='rpg'?.5:P.spin>.5?.62:1)*(P.wet>0?BOSS.juice.slow:1)*kalSlow():0;
   if(P.act=='bike'){ // газ відкрито завжди: кермо — погляд і A/D, назад — гальмо
     const go=canAct(),x=go?(keys.KeyD?1:0)-(keys.KeyA?1:0):0,br=go&&keys.KeyS;if(go)S.yaw-=x*2.1*dt;
     P.speed=lerp(P.speed,!go?0:P.actS.speed*(br?.35:1)*smooth(.1,.7,P.t),FLT(dt,br?4:5));P.dir=S.yaw}

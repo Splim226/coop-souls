@@ -18,7 +18,7 @@ const LADY={names:['Маргаріта','Соломія'],hp:2000,perPlayer:1,st
 let LD=null;const lShots=[],lBig=[],lDrops=[],lRings=[],lFires=[],lFx=[];let lId=0;
 const ladyHp=n=>hpFor(LADY,n),ladyPrey=()=>all().filter(ground),ladyFly={up:1,orbit:1,aim:1,fall:1,lane:1,rise:1,cocoon:1,born:1},
   LHARD={enter:1,pose:1,rise:1,cocoon:1,born:1}, // у цих станах її не поранити
-  LBUSY={...LHARD,...ladyFly,laneup:1},ladyShut=e=>!!(e.lady&&LBUSY[e.st]), // і не зупинити оглушенням чи аура батлом
+  LBUSY={...LHARD,...ladyFly,laneup:1},ladyShut=e=>!!(e.lady&&LBUSY[e.st]||e.kal&&(KHARD[e.st]||e.st=='fake'||e.st=='press')), // і не зупинити оглушенням чи аура батлом
   ladyGate=()=>{const g=SQW.gates[0];return {x:g.p[0]*SQ.k,z:g.p[1]*SQ.k,a:atan2(...g.a)}};
 
 /* ============ МОДЕЛЬ ============ */

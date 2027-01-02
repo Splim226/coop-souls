@@ -35,7 +35,7 @@ function duelTick(dt){const d=S.duel;if(!d)return;
   // усі повертаються до танцюристів
   if(!P.down){const tx=d.mine?d.e.pos.x:(d.p.pos.x+d.e.pos.x)/2,tz=d.mine?d.e.pos.z:(d.p.pos.z+d.e.pos.z)/2;S.yaw+=angD(atan2(tx-P.pos.x,tz-P.pos.z),S.yaw)*FLT(dt,5);S.pitch=lerp(S.pitch,.08,FLT(dt,5));P.ry=S.yaw}}
 /* --- головний --- */
-function startDuel(p,e){const a=atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z),R=1.95+(e.dog?2.3:e.lady?.3:e.boss?1:0),q={x:p.pos.x+sin(a)*R,z:p.pos.z+cos(a)*R};bound(q);emit({t:'duel',k:pickTrack(),id:p.id,e:e.i,x:round2(q.x),z:round2(q.z)})}
+function startDuel(p,e){const a=atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z),R=1.95+(e.dog?2.3:e.lady?.3:e.kal?.9:e.boss?1:0),q={x:p.pos.x+sin(a)*R,z:p.pos.z+cos(a)*R};bound(q);emit({t:'duel',k:pickTrack(),id:p.id,e:e.i,x:round2(q.x),z:round2(q.z)})}
 function duelHost(dt){const d=S.duel,{p,e}=d,k=FLT(dt,5);
   e.st='rest';e.t=0;const far=hypot(d.x-e.pos.x,d.z-e.pos.z);e.speed=far>.12?3:0;e.pos.x=lerp(e.pos.x,d.x,k);e.pos.z=lerp(e.pos.z,d.z,k);if(e.dog||e.lady)e.pos.y=lerp(e.pos.y,0,k);e.ry+=angD(atan2(p.pos.x-e.pos.x,p.pos.z-e.pos.z),e.ry)*FLT(dt,8);
   const mx=(p.pos.x+d.x)/2,mz=(p.pos.z+d.z)/2;for(const o of ES)if(o!==e&&here(o)){o.speed=0;const q=hypot(o.pos.x-mx,o.pos.z-mz),a=q>.01?atan2(o.pos.x-mx,o.pos.z-mz):o.i;o.ry+=angD(a+PI,o.ry)*FLT(dt,6);if(q<2.7){o.pos.x+=sin(a)*2.6*dt;o.pos.z+=cos(a)*2.6*dt;o.speed=2;bound(o.pos)}}

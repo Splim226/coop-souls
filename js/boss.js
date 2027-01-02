@@ -7,7 +7,7 @@ const BOSS={name:'Серий Білоброний',hp:750,perPlayer:1,armorAt:40
   r:.75,h:3.35,scale:1.85,speed:2.9,stun:.4,stunCd:8,home:{x:197,z:32},drop:{wait:.7,crouch:.8,fly:1.35,y:26.4,z:15.2},yard:{x0:175.2,x1:218.4,z0:18.8,z1:46.6}};
 let BS=null;const bShots=[],bFx=[],bossOn=()=>!!BS&&S.mode=='play'&&BS.aw&&here(BS)&&ES.includes(BS),
   gap=(e,p)=>e.dog?dogGap(e,p):d2(e.pos,p)-(e.boss?bossR(e):0), // відстань до тіла: бос товстіший за звичайного ворога
-  bossHp=n=>hpFor(BOSS,n),bossR=e=>e.lady?LADY.r:BOSS.r,rr=([a,b])=>a+Math.random()*(b-a);
+  bossHp=n=>hpFor(BOSS,n),bossR=e=>e.lady?LADY.r:e.kal?KAL.r:BOSS.r,rr=([a,b])=>a+Math.random()*(b-a);
 
 /* ============ МОДЕЛЬ ============ */
 const JN=22,JR=6; // струмінь: кілець уздовж і граней навколо
@@ -104,17 +104,17 @@ return ()=>{
   scene.add(h.root);const hs=hose();hs.scale.setScalar(1.5);hs.visible=false;hs.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(hs);const js=stream();scene.add(js);const lump=new T.Mesh(lumpGeo,lumpMat);lump.castShadow=true;lump.visible=false;scene.add(lump);
   return {...h,pl,order,hose:hs,js,lump}}})();
 let SB=null;function getBoss(){if(SB)return SB;const body=makeBoss();const BS=SB={boss:true,i:0,body,pos:body.root.position,hp:0,max:BOSS.hp,ry:0,st:'chase',t:0,stun:0,hit:0,step:0,speed:0,side:1,db:0,target:null,think:0,stars:makeStars(),debuff:makeDebuff(),slowM:makeSlow(),slow:1,buf:new Smooth(),pt:0,pst:'',shown:-1};BS.debuff.geometry=BS.debuff.geometry.clone().scale(1.9,1.9,1);BS.slowM.geometry=BS.slowM.geometry.clone().scale(1.7,1.7,1);BS.stars.scale.setScalar(1.6);mkTag(BS);return BS}
-function hideBoss(){hideDog();hideLady();if(!SB)return;hideEnemy(SB);SB.body.hose.visible=SB.body.js.visible=SB.body.lump.visible=false;for(const s of bFx)scene.remove(s.o);bFx.length=bShots.length=0}
+function hideBoss(){hideDog();hideLady();hideKal();if(!SB)return;hideEnemy(SB);SB.body.hose.visible=SB.body.js.visible=SB.body.lump.visible=false;for(const s of bFx)scene.remove(s.o);bFx.length=bShots.length=0}
 // ставимо боса останнім у списку ворогів
-function placeBoss(pn){hideBoss();if(S.bossDone||!inTown()||S.map=='square'||S.map=='campus')return;if(S.map=='village')return placeDog(pn);const b=BS=getBoss(),H=bossHp(pn);Object.assign(b,{i:ES.length,hp:H,max:H,home:{...BOSS.home},g:99,aw:false,back:false,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,target:null,think:0,ry:0,bar:0,ph:0,tC:1.5,hC:0,imm:0,lost:0,combo:0,shown:-1,pt:0});b.pos.set(b.home.x,0,b.home.z);b.buf.clear();ES.push(b);if(!S.bossMet){b.st='up';b.gone=1}}
+function placeBoss(pn){hideBoss();if(S.bossDone||!inTown()||S.map=='square')return;if(S.map=='village')return placeDog(pn);if(S.map=='campus')return placeKal(pn);const b=BS=getBoss(),H=bossHp(pn);Object.assign(b,{i:ES.length,hp:H,max:H,home:{...BOSS.home},g:99,aw:false,back:false,st:'chase',t:0,stun:0,hit:0,speed:0,db:0,gone:0,wasGone:false,target:null,think:0,ry:0,bar:0,ph:0,tC:1.5,hC:0,imm:0,lost:0,combo:0,shown:-1,pt:0});b.pos.set(b.home.x,0,b.home.z);b.buf.clear();ES.push(b);if(!S.bossMet){b.st='up';b.gone=1}}
 
 /* ============ РОЗУМ (лише в головного) ============ */
 const inYard=p=>p.x>BOSS.yard.x0-3&&p.x<BOSS.yard.x1+3&&p.z<BOSS.yard.z1+.8,bossPrey=()=>all().filter(p=>ground(p)&&inYard(p.pos));
 // шкода босові: спершу броня. З-за меж двору його не дістати
-function hurtBoss(e,d,big,by){if(e.dog)return hurtDog(e,d,big,by);if(e.lady)return hurtLady(e,d,big,by);if(!bossPrey().length)return;d=round2(d*(1+e.db));const a=min(e.bar||0,d);e.bar=round2((e.bar||0)-a);e.hp=max(0,round2(e.hp-(d-a)));emit({t:'hit',i:e.i,d,a,b:e.bar,big:!!big,by});
+function hurtBoss(e,d,big,by){if(e.dog)return hurtDog(e,d,big,by);if(e.lady)return hurtLady(e,d,big,by);if(e.kal)return hurtKal(e,d,big,by);if(!bossPrey().length)return;d=round2(d*(1+e.db));const a=min(e.bar||0,d);e.bar=round2((e.bar||0)-a);e.hp=max(0,round2(e.hp-(d-a)));emit({t:'hit',i:e.i,d,a,b:e.bar,big:!!big,by});
   if(e.hp<=0){e.st='dead';e.t=0;e.stun=0;e.bar=0;bShots.length=0;emit({t:'bdead'})}}
-function stunBoss(e,s){if(e.dog)return stunDog(e,s);if(e.lady)return stunLady(e,s);if(e.hp<=0||S.time<e.imm||e.st=='armor'||e.st=='land')return;e.stun=max(e.stun,s*BOSS.stun);e.imm=S.time+BOSS.stunCd;if(e.st=='juice'||e.st=='juiceup')e.hC=rr(BOSS.juice.cd);e.st='chase';e.t=0}
-function bossBrain(e,dt){if(e.dog)return dogBrain(e,dt);if(e.lady)return ladyBrain(e,dt);const B=BOSS,Y=B.yard,go=(s)=>{e.st=s;e.t=0;e.done=false};if(e.hp<=0||S.mode!='play')return;
+function stunBoss(e,s){if(e.dog)return stunDog(e,s);if(e.lady)return stunLady(e,s);if(e.kal)return stunKal(e,s);if(e.hp<=0||S.time<e.imm||e.st=='armor'||e.st=='land')return;e.stun=max(e.stun,s*BOSS.stun);e.imm=S.time+BOSS.stunCd;if(e.st=='juice'||e.st=='juiceup')e.hC=rr(BOSS.juice.cd);e.st='chase';e.t=0}
+function bossBrain(e,dt){if(e.dog)return dogBrain(e,dt);if(e.lady)return ladyBrain(e,dt);if(e.kal)return kalBrain(e,dt);const B=BOSS,Y=B.yard,go=(s)=>{e.st=s;e.t=0;e.done=false};if(e.hp<=0||S.mode!='play')return;
   if(e.st=='up'){e.t=allArrived()?e.t+dt:0;if(e.t>B.drop.wait){go('drop');e.aw=true;emit({t:'bdrop'})}return}
   if(e.st=='drop'){e.t+=dt;if(e.t>=B.drop.crouch+B.drop.fly){go('land');e.gone=0;e.lost=0;e.tC=1.5;e.pos.set(e.home.x,0,e.home.z);emit({t:'bland'})}return}
   const L=bossPrey();
@@ -144,12 +144,12 @@ function bossBrain(e,dt){if(e.dog)return dogBrain(e,dt);if(e.lady)return ladyBra
   if(want){e.stk=hypot(e.pos.x-ox,e.pos.z-oz)<e.speed*dt*.5?(e.stk||0)+dt:max(0,(e.stk||0)-dt);if(e.stk>.25&&!(e.dvT>0)){e.dv=(e.dv>0?-1:1)*1.3;e.dvT=.9;e.stk=0}}}
 function juiceHits(e,p){const J=BOSS.juice,q=d2(e.pos,p.pos),x=angD(atan2(p.pos.x-e.pos.x,p.pos.z-e.pos.z),e.ry);return ground(p)&&p.pos.y<1.6&&q<J.range&&abs(x)<1.2&&q*abs(sin(x))<J.wide+(p.id===P.id?0:.15)&&rayHit(e.pos.x,e.pos.z,p.pos.x,p.pos.z,1.2)>=1}
 function throwLump(e,g){const L=BOSS.lump,f=e.ry,o=new T.Vector3(e.pos.x+sin(f)*.9-cos(f)*.6,3.1,e.pos.z+cos(f)*.9+sin(f)*.6),dx=g.pos.x-o.x,dz=g.pos.z-o.z,T_=max(.28,hypot(dx,dz)/L.speed),v=new T.Vector3(dx/T_,(.95-o.y+.5*L.g*T_*T_)/T_,dz/T_);bShots.push({p:o.clone(),v:v.clone(),t:0});emit({t:'bshot',o:vec(o),v:vec(v)})}
-function bossShots(dt){if(S.map=='village')return dogShots(dt);if(S.map=='square')return ladyShots(dt);const L=BOSS.lump;for(let i=bShots.length;i--;){const s=bShots[i],n=max(1,Math.ceil(s.v.length()*dt/.25));s.t+=dt;let hit=null;for(let j=0;j<n&&!hit;j++){s.v.y-=L.g*dt/n;s.p.addScaledVector(s.v,dt/n);hit=all().find(p=>ground(p)&&d2(p.pos,s.p)<L.r&&s.p.y<p.pos.y+1.9&&s.p.y>p.pos.y)||(s.p.y<.15||s.t>4||s.t>.12&&solidAt(s.p))}
+function bossShots(dt){if(S.map=='village')return dogShots(dt);if(S.map=='square')return ladyShots(dt);if(S.map=='campus')return BS?.kal&&kalShots(dt);const L=BOSS.lump;for(let i=bShots.length;i--;){const s=bShots[i],n=max(1,Math.ceil(s.v.length()*dt/.25));s.t+=dt;let hit=null;for(let j=0;j<n&&!hit;j++){s.v.y-=L.g*dt/n;s.p.addScaledVector(s.v,dt/n);hit=all().find(p=>ground(p)&&d2(p.pos,s.p)<L.r&&s.p.y<p.pos.y+1.9&&s.p.y>p.pos.y)||(s.p.y<.15||s.t>4||s.t>.12&&solidAt(s.p))}
     if(!hit)continue;bShots.splice(i,1);emit({t:'bpop',o:vec(s.p)});if(hit.pos)hurtPL(hit,L.dmg)}}
 
 /* ============ ПОДІЇ ============ */
 const bossV=()=>P&&BS?clamp(1.35-d2(P.pos,BS.pos)/26,.25,1.2):.5,bossAt=y=>({x:BS.pos.x,y:y+BS.pos.y,z:BS.pos.z});
-function bossEvent(m){if(m.t=='lin'||BS?.lady)return ladyEvent(m);if(BS?.dog)return dogEvent(m);const p=PLS.get(m.id),e=BS;if(!e)return;const v=bossV();switch(m.t){
+function bossEvent(m){if(m.t=='lin'||BS?.lady)return ladyEvent(m);if(BS?.dog)return dogEvent(m);if(BS?.kal)return kalEvent(m);const p=PLS.get(m.id),e=BS;if(!e)return;const v=bossV();switch(m.t){
   case 'bdrop':S.bossMet=true;keepSave();e.st='drop';e.aw=true;e.gone=1;noise(1.6,160,1.1);tone(52,44,2,'sawtooth',.35);tone(420,120,1.3,'sine',.22,BOSS.drop.crouch);S.shake=max(S.shake,.2);break;
   case 'bland':e.st='land';e.gone=0;e.pos.set(e.home?.x??BOSS.home.x,0,e.home?.z??BOSS.home.z);ui.banner(BOSS.name,3);S.shake=max(S.shake,.95);tone(70,26,.9,'sine',1.2);tone(98,46,1.4,'sawtooth',.35,.1);noise(.7,240,1.5);wave(e.pos,0xe9dfcb,8);wave(e.pos,0xb7a98c,4.5);for(let i=0;i<10;i++){const a=i/10*2*PI;burst({x:e.pos.x+sin(a)*1.6,y:0,z:e.pos.z+cos(a)*1.6},.25,i%2?0xa99c80:0x8a7f68,7,4.6,1.7)}break;
   case 'bwake':ui.banner(BOSS.name,2.6);tone(98,46,1.6,'sawtooth',.4);tone(147,70,1.4,'square',.2,.1);noise(.8,300,.9);S.shake=max(S.shake,.35);break;
@@ -159,7 +159,7 @@ function bossEvent(m){if(m.t=='lin'||BS?.lady)return ladyEvent(m);if(BS?.dog)ret
   case 'bbar':e.bar=m.v;for(const y of [.8,1.7,2.6])burst(bossAt(0),y,0xf1f3f2,16,4.4,1.9);wave(e.pos,0xf1f3f2,4.5);tone(120,40,.6,'sine',v);noise(.3,900,1.2*v);S.shake=max(S.shake,.4*v);if(P&&inYard(P.pos))ui.toast('Силіконова броня: '+m.v);break;
   case 'wet':if(p){p.wet=BOSS.juice.slowT;burst(p.pos,1.1,0xf7c531,9,2.6,.8);if(p===P)noise(.25,1500,.8)}break;
   case 'bdead':e.st='dead';e.hp=0;e.bar=0;S.bossDone=true;keepSave();ui.banner('Боса переможено',4);for(const y of [.6,1.4,2.2,3])burst(bossAt(0),y,0xffcf5a,20,5,1.6);wave(e.pos,0xffcf5a,8);[262,330,392,523].forEach((f,i)=>tone(f,f,.7,'triangle',.45,i*.16));tone(90,30,1.6,'sine',.8);S.shake=max(S.shake,.6)}}
-function bossHit(e,m){if(e.dog)return dogHit(e,m);if(e.lady)return ladyHit(e,m);e.hit=.18;if(m.b!=null)e.bar=m.b;const c=m.a>=m.d?'#dfe8ee':m.big?'#ffb347':'#fff6ea';floatNum(bossAt(1.1+Math.random()*.7),'−'+num(m.d),c);burst(bossAt(0),1.9,m.a?0xf1f3f2:m.big?0xff8f1f:0xfff6ea,m.big?20:10,m.big?5.5:4.2,m.a?1.3:1);
+function bossHit(e,m){if(e.dog)return dogHit(e,m);if(e.lady)return ladyHit(e,m);if(e.kal)return kalHit(e,m);e.hit=.18;if(m.b!=null)e.bar=m.b;const c=m.a>=m.d?'#dfe8ee':m.big?'#ffb347':'#fff6ea';floatNum(bossAt(1.1+Math.random()*.7),'−'+num(m.d),c);burst(bossAt(0),1.9,m.a?0xf1f3f2:m.big?0xff8f1f:0xfff6ea,m.big?20:10,m.big?5.5:4.2,m.a?1.3:1);
   if(m.a&&!m.b){burst(bossAt(0),2,0xf1f3f2,34,6,2);noise(.4,1300,1.4);tone(700,80,.45,'square',.35);S.shake=max(S.shake,.35);ui.toast('Броню розбито')}
   tone(m.a?680:m.big?240:360,m.a?300:90,.14,'square',.32);noise(.1,m.a?2300:900,.9);if(m.big&&P&&m.by===P.id)S.shake=max(S.shake,.22)}
 
@@ -167,7 +167,7 @@ function bossHit(e,m){if(e.dog)return dogHit(e,m);if(e.lady)return ladyHit(e,m);
 // стрибок із даху будинку в центр двору
 function dropPos(e,t){const D=BOSS.drop,u=clamp((t-D.crouch)/D.fly);e.ry=0;e.pos.set(BOSS.home.x,D.y*(1-u*u)+10*u*(1-u),lerp(D.z,BOSS.home.z,u))}
 const jA=new T.Vector3(),jB=new T.Vector3(),jQ=new T.Vector3(),jN=new T.Vector3(),hP=new T.Vector3();
-function bossPose(e,dt){if(e.dog)return dogPose(e,dt);if(e.lady)return ladyPose(e,dt);const b=e.body,on=e.hp>0,s=e.side,play=S.mode=='play';b.root.visible=true;e.tag.style.display='none';lodAt(b,e.pos,.7);
+function bossPose(e,dt){if(e.dog)return dogPose(e,dt);if(e.lady)return ladyPose(e,dt);if(e.kal)return kalPose(e,dt);const b=e.body,on=e.hp>0,s=e.side,play=S.mode=='play';b.root.visible=true;e.tag.style.display='none';lodAt(b,e.pos,.7);
   if(e.pst!==e.st){e.pst=e.st;e.pt=0;if(play&&on){const v=bossV();if(e.st=='windup')tone(120,180,.3,'triangle',.3*v);if(e.st=='strike')noise(.16,900,v);if(e.st=='juiceup'){tone(140,520,.85,'sawtooth',.28*v);noise(.8,1100,.4*v)}if(e.st=='aim')noise(.3,500,.5*v)}}
   e.pt+=dt;e.hit-=dt;const t=e.pt,dr=e.st=='drop',vis=e.st=='up'?0:dr?2:seen(e.pos); // up — ще не зістрибнув
   if(dr)dropPos(e,t);else e.pos.y=0;
@@ -203,16 +203,17 @@ function juiceFx(e,dt,on,t){const m=e.body.js;m.visible=on;if(!on)return;const J
   if((e.sp_=(e.sp_||0)-dt)<=0){e.sp_=.05;at(1,jB);burst({x:jB.x,y:0,z:jB.z},jB.y+.05,0xf7c531,4,2.8,.8);if((e.sn=(e.sn||0)+1)%3==0)noise(.17,1900,.45*bossV())}}
 /* ============ БІЛА СТІНА НА ВХОДІ ============
    З'являється, щойно бос уперше зістрибнув, і стоїть, поки його не переможено. Ззовні крізь неї проходять на F, назад виходу немає. */
-const FOGS={town:{x0:189.4,x1:204.6,z:49.2,h:8,near:2.4,to:46.9,len:5.4,hw:8},village:{x0:67.9,x1:72.1,z:-97.98,d:.12,h:6.4,near:2.4,to:-99.9,len:2.6,hw:2.3}},FOG={speed:2,o:0},fogF=()=>FOGS[S.map]||FOGS.town;
+const FOGS={town:{x0:189.4,x1:204.6,z:49.2,h:8,near:2.4,to:46.9,len:5.4,hw:8},village:{x0:67.9,x1:72.1,z:-97.98,d:.12,h:6.4,near:2.4,to:-99.9,len:2.6,hw:2.3},
+  campus:{x0:37.9,x1:44.6,z:237.4,h:7,near:2.4,to:239,len:4,hw:4.2,dir:1,y:CP.low[1]}},FOG={speed:2,o:0},fogF=()=>FOGS[S.map]||FOGS.town,fogG=()=>({town:townG,village:villageG,campus:campusG})[S.map]; // dir: 1 — заходять на південь; y — висота підлоги
 for(const [m,F] of Object.entries(FOGS)){F.k=0;F.w=null;F.s={x:(F.x0+F.x1)/2,z:F.z,hw:F.hw,hd:.25,c:1,s:0,h:99,jump:false};const o=[SOL,cells];SOL=LOCS[m].sol;cells=LOCS[m].cells;addSolid(F.s);[SOL,cells]=o;F.s.hw=-9;F.s.h=-1}let fogW=null,fogS=FOGS.town.s;
-const fogOn=()=>S.mode=='play'&&(S.map=='town'||S.map=='village')&&S.bossMet&&!S.bossDone,
-  fogNear=()=>fogOn()&&canAct()&&P.act!='bike'&&P.act!='leap'&&(F=>P.pos.z>F.z&&P.pos.z<F.z+F.near&&P.pos.x>F.x0-.5&&P.pos.x<F.x1+.5)(fogF());
+const fogOn=()=>S.mode=='play'&&!!FOGS[S.map]&&S.bossMet&&!S.bossDone,
+  fogNear=()=>fogOn()&&canAct()&&P.act!='bike'&&P.act!='leap'&&(F=>(P.pos.z-F.z)*(F.dir?-1:1)>0&&abs(P.pos.z-F.z)<F.near&&P.pos.x>F.x0-.5&&P.pos.x<F.x1+.5)(fogF());
 function enterFog(){if(!fogNear())return;P.act=null;P.next=0;P.charge=-1;P.held=P.tap=false;P.fogT=.001;noise(1.5,380,.6);tone(180,320,1.4,'sine',.2)}
 // прохід крізь стіну: герой іде сам, керування повертається за нею
-function fogWalk(dt){P.fogT+=dt;S.yaw+=angD(PI,S.yaw)*FLT(dt,5);S.pitch=lerp(S.pitch,0,FLT(dt,4));P.ry=S.yaw;P.dir=PI;P.speed=lerp(P.speed,FOG.speed,FLT(dt,8));if(P.pos.z<=fogF().to||P.fogT>4||!fogOn()||P.down)P.fogT=0}
-function fogTick(dt){const F=fogF(),on=fogOn(),G=F==FOGS.town?townG:villageG,town=S.mode=='play'&&(S.map=='town'||S.map=='village')&&G;for(const X of Object.values(FOGS))if(X!==F){X.k=0;X.s.hw=-9;X.s.h=-1;if(X.w)X.w.visible=false}fogS=F.s;fogW=F.w;fogS.hw=on?F.hw:-9;fogS.h=on?99:-1;F.k=clamp(F.k+(on?dt:-dt)/1.2);
-  if(on&&!fogW&&G){fogW=F.w=new T.Group();G.add(fogW);
-    const vs='varying vec3 w;varying float d;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;p=viewMatrix*p;d=-p.z;gl_Position=projectionMatrix*p;}',
+function fogWalk(dt){P.fogT+=dt;const F=fogF(),A=F.dir?0:PI;S.yaw+=angD(A,S.yaw)*FLT(dt,5);S.pitch=lerp(S.pitch,0,FLT(dt,4));P.ry=S.yaw;P.dir=A;P.speed=lerp(P.speed,FOG.speed,FLT(dt,8));if((F.dir?P.pos.z>=F.to:P.pos.z<=F.to)||P.fogT>4||!fogOn()||P.down)P.fogT=0}
+function fogTick(dt){const F=fogF(),on=fogOn(),G=fogG(),town=S.mode=='play'&&G;for(const X of Object.values(FOGS))if(X!==F){X.k=0;X.s.hw=-9;X.s.h=-1;if(X.w)X.w.visible=false}fogS=F.s;fogW=F.w;fogS.hw=on?F.hw:-9;fogS.h=on?99:-1;F.k=clamp(F.k+(on?dt:-dt)/1.2);
+  if(on&&!fogW&&G){fogW=F.w=new T.Group();fogW.position.y=F.y||0;G.add(fogW);
+    const vs='varying vec3 w;varying float d;uniform float H;void main(){vec4 p=modelMatrix*vec4(position,1.);w=vec3(p.x,position.y+H*.5,p.z);p=viewMatrix*p;d=-p.z;gl_Position=projectionMatrix*p;}',
       fs='varying vec3 w;varying float d;uniform float t,k,s,H,Z0,L;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}'
         +'void main(){float q,f;if(s<3.5){vec2 p=vec2(w.x*.62+s*7.,w.y*.26-t*(.22+.07*s));p.x+=.5*n(vec2(w.y*.5,t*.25+s));q=n(p)*.5+n(p*2.7+t*.05)*.32+n(p*6.3)*.18;float y=w.y/H;f=smoothstep(.08,.42,q+.12)*(1.-smoothstep(.62,.99,y+(q-.5)*.5))*smoothstep(.05,.8,d);}'
         +'else{q=n(w.xz*vec2(.7,1.1)+vec2(t*.1,t*.16))*.6+n(w.xz*2.1-t*.12)*.4;f=.85*smoothstep(0.,1.,1.-abs(w.z-Z0)/L-q*.55);}gl_FragColor=vec4(mix(vec3(.77,.81,.86),vec3(1.),smoothstep(.22,.66,q)),f*k*.93);}';
@@ -223,6 +224,6 @@ function fogTick(dt){const F=fogF(),on=fogOn(),G=F==FOGS.town?townG:villageG,tow
   // поки бос летить, погляд сам повертається до нього
   if(town&&BS&&BS.st=='drop'&&canAct()&&ES.includes(BS)){const d=d2(BS.pos,P.pos),v=FLT(dt,5);if(d>1)S.yaw+=angD(atan2(BS.pos.x-P.pos.x,BS.pos.z-P.pos.z),S.yaw)*v;S.pitch=lerp(S.pitch,clamp(atan2(S.eye-BS.pos.y-1.6,max(d,1)),-1.2,.5),v)}}
 // перша зустріч: чекаємо, доки у двір зайдуть усі
-const arrived=()=>S.map=='village'?all().filter(p=>!p.fl&&inCourt(p.pos)).length:all().filter(p=>!p.fl&&p.pos.z<46.6&&p.pos.x>BOSS.yard.x0-3&&p.pos.x<BOSS.yard.x1+3).length,allArrived=()=>arrived()==PLS.size&&all().some(ground);
-const bossWait=()=>(S.map=='town'||S.map=='village')&&!S.bossMet&&!S.bossDone&&PLS.size>1&&(S.map=='village'?inCourt(P.pos):inYard(P.pos))&&!allArrived();
-function bossFxTick(dt){fogTick(dt);dogFxTick(dt);ladyFxTick(dt);for(let i=bFx.length;i--;){const s=bFx[i];s.t+=dt;s.v.y-=BOSS.lump.g*dt;s.o.position.addScaledVector(s.v,dt);s.o.rotation.x+=dt*7;s.o.rotation.z+=dt*4;if(s.o.position.y<-1||s.t>4){scene.remove(s.o);bFx.splice(i,1)}}}
+const arrived=()=>S.map=='campus'?all().filter(p=>!p.fl&&inArena4(p.pos)).length:S.map=='village'?all().filter(p=>!p.fl&&inCourt(p.pos)).length:all().filter(p=>!p.fl&&p.pos.z<46.6&&p.pos.x>BOSS.yard.x0-3&&p.pos.x<BOSS.yard.x1+3).length,allArrived=()=>arrived()==PLS.size&&all().some(ground);
+const bossWait=()=>!!FOGS[S.map]&&!S.bossMet&&!S.bossDone&&PLS.size>1&&(S.map=='campus'?inArena4(P.pos):S.map=='village'?inCourt(P.pos):inYard(P.pos))&&!allArrived();
+function bossFxTick(dt){fogTick(dt);dogFxTick(dt);ladyFxTick(dt);kalFxTick(dt);for(let i=bFx.length;i--;){const s=bFx[i];s.t+=dt;s.v.y-=BOSS.lump.g*dt;s.o.position.addScaledVector(s.v,dt);s.o.rotation.x+=dt*7;s.o.rotation.z+=dt*4;if(s.o.position.y<-1||s.t>4){scene.remove(s.o);bFx.splice(i,1)}}}
